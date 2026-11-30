@@ -13,7 +13,10 @@
 
     // If the realtime connection (a WebSocket) cannot be opened, for example on a network that blocks
     // WebSockets, fall back to polling so the screen and the votes keep flowing.
-    function withFallback(channel, load, everyMs) {
+    // A connection can also look fine while the updates never arrive (a proxy that holds them back, a laptop
+    // that slept, a tab in the background). So there is a safety net as well: a check every `safetyMs` even
+    // while the live connection says it is fine, and a check straight away when the page comes back into view.
+    function withFallback(channel, load, everyMs, safetyMs = 0) {
       let live = false, timer = null;
       const startPolling = () => { if (!timer && !live) timer = setInterval(load, everyMs); };
       const stopPolling = () => { clearInterval(timer); timer = null; };
@@ -23,7 +26,11 @@
       });
       setTimeout(startPolling, 4000);
       load();
-      return () => { stopPolling(); sb.removeChannel(channel); };
+      const safety = safetyMs ? setInterval(() => { if (live) load(); }, safetyMs) : null;
+      const onShow = () => { if (document.visibilityState === 'visible') load(); };
+      document.addEventListener('visibilitychange', onShow);
+      addEventListener('online', load);
+      return () => { stopPolling(); clearInterval(safety); document.removeEventListener('visibilitychange', onShow); removeEventListener('online', load); sb.removeChannel(channel); };
     }
 
     function stateRef() {
@@ -41,7 +48,7 @@
               const row = p.new;
               if (row && row.id === 'main') deliver(row.data, row.updated_at);
             });
-          return withFallback(ch, load, 2000);
+          return withFallback(ch, load, 2000, hostKey ? 2000 : 8000);
         },
         async set(obj) {
           const { error } = await sb.rpc('pulse_set_state', { p_key: hostKey, p_data: obj });
@@ -97,7 +104,7 @@
                 known.set(r.token, r.updated_at);
                 emit([{ type: t, doc: voteDoc(r) }]);
               });
-            return withFallback(ch, load, 1500);
+            return withFallback(ch, load, 1500, hostKey ? 2500 : 0);
           },
         };
       },

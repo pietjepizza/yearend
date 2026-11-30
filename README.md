@@ -82,7 +82,7 @@ The main parts of `questions.json`:
 - `scripts/build-pages.js` builds `docs/` for GitHub Pages with **no content inside**. It fails if any text from `questions.json` would end up in a public page. `scripts/content.js` uploads and downloads the content.
 - `supabase/`: the database. `pulse_live_voting.sql` holds the screen state and the anonymous answers; `pulse_private_content.sql` holds the content behind the presenter key and the join code. The presenter key and the join code are stored only as SHA-256 hashes. Never commit the key.
 
-If a network blocks WebSockets, the pages fall back to checking every couple of seconds; reactions and the "connected" counter need the live connection.
+If a network blocks WebSockets, the pages fall back to checking every couple of seconds; reactions and the "connected" counter need the live connection. The presenter screens also check every few seconds while the live connection looks fine, and right away when the tab comes back into view, so a connection that silently stops delivering (a proxy, a laptop that slept, a background tab) never leaves the big screen behind: kudos, Q&A, votes and the phone remote keep coming through.
 
 ## Privacy
 
