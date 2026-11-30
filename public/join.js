@@ -21,17 +21,17 @@
       </section>
 
       <section id="pick" hidden>
-        <div class="anon st" style="--i:0"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Anonymous: nobody sees who answered what</div>
-        <div><span class="q-k st" style="--i:0" id="qk"></span></div>
+        <div class="q-head st" style="--i:0"><span class="q-k" id="qk"></span><span class="anon" title="Nobody sees who answered what"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Anonymous</span></div>
         <h1 class="q-t st" style="--i:1" id="qt"></h1>
         <p class="q-ctx st" style="--i:1" id="qctx" hidden></p>
         <div class="opts" id="opts" role="radiogroup"></div>
         <div class="field st" id="wordField">
           <label for="word" id="wordLabel">One word (optional)</label>
-          <input id="word" maxlength="24" autocomplete="off" autocapitalize="off" enterkeyhint="done">
-          <div class="note-s">Your word floats onto the big screen.</div>
+          <input id="word" maxlength="24" autocomplete="off" autocapitalize="off" enterkeyhint="done" placeholder="It floats onto the big screen">
         </div>
         <p class="err" id="err" hidden></p>
+        <!-- right under the answers; on a short screen it sticks to the bottom, so it is always in view -->
+        <div class="cta-wrap" id="ctaWrap" hidden><button class="cta" id="send" disabled>Lock it in!</button></div>
       </section>
 
       <section id="done" class="done" hidden>
@@ -110,7 +110,6 @@
         </div>
       </section>
     </main>
-    <div class="cta-wrap" id="ctaWrap" hidden><button class="cta" id="send" disabled>Lock it in!</button></div>
   </div>
   <canvas id="confetti" aria-hidden="true"></canvas>`;
 
