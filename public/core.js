@@ -37,6 +37,7 @@
   function analyse(q, byToken, hidden) {
     const hide = new Set((hidden || []).map(norm));
     const answers = Object.values(byToken || {});
+    q = q.options ? q : { ...q, options: [] };   // a rating question has criteria instead of options
     const counts = Object.fromEntries(q.options.map(o => [o.id, 0]));
     const words = {};
     let scoreSum = 0, scored = 0, topBoxN = 0;
@@ -68,7 +69,7 @@
       .sort((a, b) => b.ts - a.ts).slice(0, max).map(a => a.word);
   }
 
-  // The running order. config.show lists every screen of the all-hands (slides, polls, recap, roadmap,
+  // The running order. config.show lists every screen of the meeting (slides, polls, recap, roadmap,
   // finale). Without it: lobby, then each question, then the outro screens.
   // state.current is a position in this list; answers, reveals and clears are keyed by question index (qi).
   const SPECIAL = ['lobby', 'recap', 'roadmap', 'finale'];
@@ -105,7 +106,7 @@
     return out;
   }
   const lastIndex = config => steps(config).length - 1;
-  // Next and previous stay inside their part of the show: the main all-hands, or the extra check-in steps
+  // Next and previous stay inside their part of the show: the main meeting, or the extra check-in steps
   // (which the presenter opens with "goto"), so "next" after the finale never runs into the check-in.
   function nextIndex(config, i) {
     const S = steps(config), cur = clampIndex(config, i);
@@ -116,7 +117,7 @@
     return cur > 0 && !!S[cur - 1].extra === !!S[cur].extra ? cur - 1 : cur;
   }
   const firstExtra = config => steps(config).findIndex(st => st.extra);
-  // Questions are numbered within their group: the all-hands polls, the award, the check-in.
+  // Questions are numbered within their group: the meeting polls, the award, the check-in, the AI warm-up.
   const groupOf = q => (q.type === 'award' ? 'award' : q.group || 'main');
   function numbering(config, qi) {
     const Q = config.questions, g = groupOf(Q[qi]);
@@ -159,13 +160,75 @@
     return out.sort((p, q) => q.ts - p.ts);
   }
 
+  // Improvement Awards: after each improvement presentation, phones rate it 1-5 on a few criteria.
+  // responses[qi][token] = { ratings: { [criterion]: 1-5 }, ts }. There is no total and no ranking: the results
+  // show each improvement's strengths side by side, and every presenter gets two category awards.
+  const DEFAULT_CRITERIA = [
+    { id: 'impact', label: 'Business Impact', icon: 'help:target', award: 'Business Impact Award' },
+    { id: 'efficiency', label: 'Efficiency', icon: 'help:boost', award: 'Efficiency Award' },
+    { id: 'innovation', label: 'Innovation', icon: 'help:spark', award: 'Innovation Award' },
+    { id: 'collaboration', label: 'Collaboration', icon: 'help:team', award: 'Collaboration Award' },
+    { id: 'inspiration', label: 'Inspiration', icon: 'help:heart', award: 'Inspiration Award' },
+  ];
+  const criteriaOf = (config, q) => (q && q.criteria) || (config && config.criteria) || DEFAULT_CRITERIA;
+  // only whole scores from 1 to 5 for the known criteria; a rating counts when every criterion has one
+  function cleanRatings(criteria, r) {
+    const out = {};
+    for (const c of criteria) { const v = Number(r && r[c.id]); if (Number.isInteger(v) && v >= 1 && v <= 5) out[c.id] = v; }
+    return Object.keys(out).length === criteria.length ? out : null;
+  }
+  function analyseRate(config, q, byToken) {
+    const criteria = criteriaOf(config, q), sum = {}, cnt = {};
+    let n = 0;
+    for (const a of Object.values(byToken || {})) {
+      const r = a && cleanRatings(criteria, a.ratings);
+      if (!r) continue;
+      n++;
+      for (const c of criteria) { sum[c.id] = (sum[c.id] || 0) + r[c.id]; cnt[c.id] = (cnt[c.id] || 0) + 1; }
+    }
+    const avg = Object.fromEntries(criteria.map(c => [c.id, cnt[c.id] ? +(sum[c.id] / cnt[c.id]).toFixed(2) : null]));
+    return { n, avg };
+  }
+  // every rating question in the order of the show, with its results so far
+  function rateList(config, state) {
+    const Q = config.questions, order = steps(config).filter(st => st.kind === 'question' && Q[st.qi].type === 'rate').map(st => st.qi);
+    Q.forEach((q, i) => { if (q.type === 'rate' && !order.includes(i)) order.push(i); });
+    return order.map((qi, k) => {
+      const q = Q[qi];
+      return { qi, id: q.id, k, title: q.title, presenter: q.presenter || '', team: q.team || '', idea: q.idea || '', ...analyseRate(config, q, (state.responses || {})[qi]) };
+    });
+  }
+  // Two category awards per improvement: its criteria furthest above its own average. Where possible every award
+  // goes to one improvement only (with two improvements and five criteria, all four awards differ).
+  function rateAwards(config, state) {
+    const list = rateList(config, state), criteria = criteriaOf(config, list[0] && config.questions[list[0].qi]);
+    const rated = list.filter(x => x.n > 0);
+    const cap = rated.length ? Math.ceil((2 * rated.length) / criteria.length) : 1;
+    const cand = [];
+    for (const x of rated) {
+      const vals = criteria.map(c => x.avg[c.id]).filter(v => v != null);
+      x.mean = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+      for (const c of criteria) if (x.avg[c.id] != null) cand.push({ x, c, rel: x.avg[c.id] - x.mean, score: x.avg[c.id] });
+    }
+    cand.sort((a, b) => (b.rel - a.rel) || (b.score - a.score) || (a.x.k - b.x.k));
+    const got = new Map(), used = {};
+    for (const { x, c, rel, score } of cand) {
+      const mine = got.get(x.qi) || [];
+      if (mine.length >= 2 || (used[c.id] || 0) >= cap) continue;
+      mine.push({ id: c.id, label: c.label, award: c.award || `${c.label} Award`, icon: c.icon, score: +score.toFixed(1), rel: +rel.toFixed(2) });
+      got.set(x.qi, mine); used[c.id] = (used[c.id] || 0) + 1;
+    }
+    return { criteria, list: list.map(x => ({ ...x, awards: got.get(x.qi) || [] })) };
+  }
+
   // Everything worth keeping after the event, for the downloadable summary.
   function summary(config, state) {
     const Q = config.questions;
     return {
       team: config.team, event: config.event, at: Date.now(),
       participants: new Set(Object.entries(state.responses || {}).filter(([k]) => k !== 'ask').flatMap(([, r]) => Object.keys(r || {}))).size,
-      questions: Q.map((q, i) => ({ id: q.id, title: q.title, type: q.type || 'poll', group: groupOf(q), pledge: q.pledge, options: q.options, ...analyse(q, (state.responses || {})[i], state.hidden) })),
+      questions: Q.map((q, i) => ({ id: q.id, title: q.title, type: q.type || 'poll', group: groupOf(q), pledge: q.pledge, sentence: q.sentence, options: q.options || [], presenter: q.presenter, team: q.team, ...analyse(q, (state.responses || {})[i], state.hidden), ...(q.type === 'rate' ? { rate: analyseRate(config, q, (state.responses || {})[i]) } : {}) })),
+      improvements: Q.some(q => q.type === 'rate') ? rateAwards(config, state) : null,
       qa: qaList((state.responses || {}).ask, state.qa),
       kudos: kudosList((state.responses || {}).kudos, state.kudosHidden),
       tug: state.tug && state.tug.final ? { teams: ((config.show || []).find(st => st.type === 'tug') || {}).teams || ['Debit', 'Credit'], final: state.tug.final } : null,
@@ -213,16 +276,27 @@
       // a "nominees" slide shows the candidates of the award vote it names
       const aw = step.slide.type === 'nominees' ? Q.find(x => x.id === step.slide.question) || Q.find(x => x.type === 'award') : null;
       const type = step.slide.type;
+      // the improvements to meet, the one presenting now, and the category awards
+      const rates = ['nominees', 'presenting', 'awards'].includes(type) && Q.some(x => x.type === 'rate') ? rateAwards(config, state) : null;
+      const nomineesRate = rates && type === 'nominees' && !aw ? rates.list.map(x => ({ id: x.id, label: x.title, team: [x.presenter, x.team].filter(Boolean).join(' · '), idea: x.idea })) : undefined;
+      const presenting = rates && type === 'presenting' ? (rates.list.find(x => x.id === step.slide.question) || rates.list[0]) : undefined;
       const qa = type === 'qa' ? qaList((state.responses || {}).ask, state.qa) : undefined;
       const tug = type === 'tug' ? tugState((state.responses || {}).tug, state.tug) : undefined;
       const kudos = type === 'kudos' ? kudosList((state.responses || {}).kudos, state.kudosHidden) : undefined;
-      return { ...base, stage: 'slide', slide: step.slide, nominees: aw ? aw.options : undefined, qa, tug, kudos, participants };
+      return { ...base, stage: 'slide', slide: step.slide, nominees: aw ? aw.options : nomineesRate, qa, tug, kudos, participants,
+        ...(presenting ? { presenting: { ...presenting, of: rates.list.length, criteria: rates.criteria } } : {}),
+        ...(rates && type === 'awards' ? { awards: rates } : {}) };
     }
     if (step.kind !== 'question') {
       const items = Q.map((q, i) => groupOf(q) !== 'main' ? null : ({ title: q.title, options: q.options, pledge: q.pledge, ...analyse(q, state.responses[i], state.hidden) })).filter(Boolean);
       return { ...base, stage: step.kind, recap: config.recap || {}, roadmap: config.roadmap || {}, finale: config.finale || {}, items, participants };
     }
     const ci = q.compareWith ? Q.findIndex(x => x.id === q.compareWith) : -1;
+    if (q.type === 'rate') {
+      const all = rateAwards(config, state), me = all.list.find(x => x.qi === qi);
+      return { ...base, stage: 'question', question: q, counts: {}, words: {}, stats: { n: me ? me.n : 0 }, takeaway: null, recent: [],
+        rate: { criteria: all.criteria, list: all.list, current: qi, n: me ? me.n : 0 } };
+    }
     return {
       ...base, stage: 'question', question: q,
       ...analyse(q, state.responses[qi], state.hidden),
@@ -231,5 +305,5 @@
     };
   }
 
-  return { norm, clean, analyse, publicState, enter, steps, lastIndex, nextIndex, prevIndex, firstExtra, qiAt, navLabel, numbering, qaList, summary, teamOf, tugState, kudosList, makePlayer, cleanPlayer, playerName, ADJ, NOUN };
+  return { norm, clean, analyse, analyseRate, cleanRatings, criteriaOf, rateList, rateAwards, DEFAULT_CRITERIA, publicState, enter, steps, lastIndex, nextIndex, prevIndex, firstExtra, qiAt, navLabel, numbering, qaList, summary, teamOf, tugState, kudosList, makePlayer, cleanPlayer, playerName, ADJ, NOUN };
 });

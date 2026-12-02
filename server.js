@@ -1,4 +1,4 @@
-// Year-end all-hands "Mood Pulse": anonymous live check-in with a consulting-style presenter screen.
+// "Pulse": an anonymous live meeting deck with a presenter screen; phones join by QR code.
 // Zero-framework Node server: static pages + JSON API + Server-Sent Events. Survey logic lives in public/core.js.
 const http = require('http');
 const fs = require('fs');
@@ -133,8 +133,15 @@ const server = http.createServer(async (req, res) => {
     const qi = qiNow();
     if (Number(b.index) !== state.current || qi < 0) return json(res, 409, { error: 'question changed' });
     const q = QUESTIONS[qi];
-    if (!q.options.some(o => o.id === b.option)) return json(res, 400, { error: 'unknown option' });
-    const answer = { option: b.option, word: Core.clean(b.word, 24), ts: Date.now() };
+    let answer;
+    if (q.type === 'rate') {
+      const ratings = Core.cleanRatings(Core.criteriaOf(CONFIG, q), b.ratings);
+      if (!ratings) return json(res, 400, { error: 'rate every criterion from 1 to 5' });
+      answer = { ratings, ts: Date.now() };
+    } else {
+      if (!q.options.some(o => o.id === b.option)) return json(res, 400, { error: 'unknown option' });
+      answer = { option: b.option, word: Core.clean(b.word, 24), ts: Date.now() };
+    }
     (state.responses[qi] ||= {})[id] = answer;
     save();
     send(toHosts, publicState({ pop: answer.option }));

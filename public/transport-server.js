@@ -53,6 +53,12 @@
           return r.ok ? 'ok' : r.status === 409 ? 'moved' : 'error';
         } catch { return 'error'; }
       },
+      async rate(index, ratings) {
+        try {
+          const r = await fetch('/api/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, index, ratings }) });
+          return r.ok ? 'ok' : r.status === 409 ? 'moved' : r.status === 400 ? 'short' : 'error';
+        } catch { return 'error'; }
+      },
       async ask(text) {
         try {
           const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, text }) });

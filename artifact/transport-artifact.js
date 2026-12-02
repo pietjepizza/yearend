@@ -129,6 +129,16 @@
       if (bc) bc.postMessage({ t: 'vote', token, v: body });
       return 'ok';
     }
+    // Improvement Awards: a phone's ratings of the improvement on screen, 1-5 per criterion.
+    async function rate(index, ratings) {
+      const qi = qiNow();
+      if (index !== control.current || qi < 0) return 'moved';
+      const r = Core.cleanRatings(Core.criteriaOf(config, config.questions[qi]), ratings);
+      if (!r) return 'short';
+      if (mine.epoch !== control.epoch) mine = { epoch: control.epoch, answers: {} };
+      mine.answers[qi] = { ratings: r, ts: Date.now() };
+      return saveMine();
+    }
     // Q&A: a phone keeps its own questions and upvotes under answers.ask, written like a vote.
     async function saveMine() {
       const body = { epoch: mine.epoch, answers: mine.answers };
@@ -306,10 +316,17 @@
         const q = config.questions[qi];
         const open = [];
         for (let k = 0; k < sim.connected; k++) if (!(sim.answers['bot' + k] || {})[qi]) open.push(k);
-        if (open.length) {
+        if (open.length && q.type === 'rate') {
+          // a simulated colleague rates around the demo means (or 3.8), with some spread
+          const k = open[(Math.random() * open.length) | 0], means = (q.demo && q.demo.means) || {};
+          const ratings = Object.fromEntries(Core.criteriaOf(config, q).map(c => [c.id, Math.max(1, Math.min(5, Math.round((means[c.id] ?? 3.8) + (Math.random() - .5) * 2.2)))]));
+          (sim.answers['bot' + k] ||= {})[qi] = { ratings, ts: Date.now() };
+          emit();
+        } else if (open.length) {
           const k = open[(Math.random() * open.length) | 0], words = (q.demo && q.demo.words) || [];
           const option = weighted(q);
-          (sim.answers['bot' + k] ||= {})[qi] = { option, word: words.length && Math.random() < .68 ? words[(Math.random() * words.length) | 0] : '', ts: Date.now() };
+          const always = q.type === 'nextword';
+          (sim.answers['bot' + k] ||= {})[qi] = { option, word: words.length && (always || Math.random() < .68) ? words[(Math.random() * words.length) | 0] : '', ts: Date.now() };
           emit({ pop: option });
         }
       }
@@ -372,7 +389,7 @@
       controlHint: '',
       qrHtml: () => '',
       subscribe(onState, onReact) { subs.state.push(onState); if (onReact) subs.react.push(onReact); emit(); },
-      act, vote, react, getState, ask, upvote, tugJoin, tugTap, sendKudos,
+      act, vote, rate, react, getState, ask, upvote, tugJoin, tugTap, sendKudos,
       config,
       summary: () => Core.summary(config, stateObj()),
       simulate: role === 'host' && !opts.noSim ? simulate : undefined,

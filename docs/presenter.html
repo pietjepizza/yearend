@@ -577,6 +577,13 @@ body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
 .s-agenda .time { font-family: var(--display); font-weight: 600; font-size: calc(var(--u) * 1.5); color: var(--sky); }
 .s-agenda .what b { display: block; font-family: var(--display); font-weight: 600; font-size: calc(var(--u) * 1.7); }
 .s-agenda .what small { font-size: calc(var(--u) * 1.05); color: var(--fg-3); font-weight: 500; }
+/* a long agenda (eight items or more) gets compact rows so it still fits */
+.s-agenda.dense ol { gap: calc(var(--u) * .32); }
+.s-agenda.dense li { padding: calc(var(--u) * .42) calc(var(--u) * 1.2); }
+.s-agenda.dense .time { font-size: calc(var(--u) * 1.3); }
+.s-agenda.dense .what b { font-size: calc(var(--u) * 1.42); }
+.s-agenda.dense .what small { font-size: calc(var(--u) * .95); }
+.s-agenda.dense .live-tag { font-size: calc(var(--u) * .8); }
 .live-tag { font-size: calc(var(--u) * .9); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--bg); background: var(--sky); border-radius: 999px; padding: .3em .9em; box-shadow: 0 0 calc(var(--u) * 1) rgba(95, 184, 255, .6); }
 
 .s-points { flex: 1; display: grid; grid-template-columns: repeat(min(var(--n), 4), 1fr); gap: calc(var(--u) * 1.6); align-content: center; }
@@ -1307,6 +1314,168 @@ body.notes-mode { background: #07062f; overflow: auto; }
 @keyframes chup { from { opacity: 0; transform: translateY(calc(var(--u) * 1)); } to { opacity: 1; transform: none; } }
 @keyframes chpop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
 
+/* ---------- AI warm-up: guess the next word ---------- */
+.nw { flex: 1; display: flex; flex-direction: column; gap: calc(var(--u) * 1.4); min-height: 0; }
+.nw-sent { display: flex; align-items: center; gap: calc(var(--u) * 2); padding: calc(var(--u) * 1.3) calc(var(--u) * 2); }
+.nw-text { flex: 1; margin: 0; font-family: var(--display); font-weight: 600; font-size: calc(var(--u) * 2.8); line-height: 1.2; letter-spacing: -.01em; }
+.nw-blank { display: inline-flex; align-items: center; justify-content: center; gap: .14em; min-width: 4.2em; height: 1.2em; vertical-align: -.16em; margin-left: .12em; padding: 0 .3em; border-bottom: 3px dashed var(--sky); color: var(--gold); }
+.nw-blank:not(.filled) { align-items: flex-end; padding-bottom: .24em; }
+.nw-blank i { width: .13em; height: .13em; border-radius: 50%; background: var(--sky); animation: nwdot 1.2s ease-in-out infinite; }
+.nw-blank i:nth-child(2), .nw-dots i:nth-child(2) { animation-delay: .15s; }
+.nw-blank i:nth-child(3), .nw-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes nwdot { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-.25em); } }
+.nw-blank.filled { border-bottom-color: var(--gold); text-shadow: 0 0 calc(var(--u) * 1.2) rgba(255, 196, 0, .5); animation: nwfill .7s var(--spring) both .3s; }
+@keyframes nwfill { from { opacity: 0; transform: translateY(.3em) scale(.8); } to { opacity: 1; transform: none; } }
+.nw-scan { flex: none; display: flex; align-items: center; gap: calc(var(--u) * 1); }
+.nw-scan .qr { width: calc(var(--u) * 6.2); background: #fff; padding: calc(var(--u) * .4); border-radius: calc(var(--u) * .5); }
+.nw-scan b { display: block; font-family: var(--display); font-size: calc(var(--u) * 2.4); line-height: 1; }
+.nw-scan span { font-size: calc(var(--u) * 1); color: var(--fg-2); font-weight: 600; }
+.nw-grid { flex: 1; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: calc(var(--u) * 1.6); min-height: 0; }
+.nw-model { display: flex; flex-direction: column; }
+.nw-wait { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1); color: var(--fg-3); font-weight: 600; font-size: calc(var(--u) * 1.15); }
+.nw-dots { display: flex; gap: calc(var(--u) * .6); font-size: calc(var(--u) * 3); }
+.nw-dots i { width: .35em; height: .35em; border-radius: 50%; background: var(--sky); animation: nwdot 1.2s ease-in-out infinite; }
+.nw-bars { display: none; flex-direction: column; gap: calc(var(--u) * .55); margin-top: calc(var(--u) * .1); }
+.nw.revealed .nw-wait { display: none; }
+.nw.revealed .nw-bars { display: flex; }
+.nw-bar { display: grid; grid-template-columns: minmax(0, 8.5em) 1fr 3em; align-items: center; gap: calc(var(--u) * .8); font-size: calc(var(--u) * 1.25); font-weight: 600; opacity: 0; animation: chup .5s var(--ease) forwards; animation-delay: calc(var(--k) * 180ms + .4s); }
+.nw-w { font-family: var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nw-track { height: calc(var(--u) * 1.1); border-radius: 999px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.nw-track i { display: block; height: 100%; width: calc(var(--p) * 1%); border-radius: inherit; background: var(--sky); transform-origin: left; transform: scaleX(0); animation: nwgrow .9s var(--ease) forwards; animation-delay: calc(var(--k) * 180ms + .55s); }
+@keyframes nwgrow { to { transform: scaleX(1); } }
+.nw-bar b { text-align: right; font-variant-numeric: tabular-nums; color: var(--fg-2); }
+.nw-bar.top .nw-w, .nw-bar.top b { color: var(--gold); }
+.nw-bar.top .nw-track i { background: var(--gold); }
+.nw-lesson { display: none; margin: auto 0 0; padding-top: calc(var(--u) * .8); border-top: 1px solid var(--line); font-size: calc(var(--u) * 1.12); line-height: 1.45; opacity: 0; }
+.nw.revealed .nw-lesson { display: block; animation: chfade .7s ease forwards 1.8s; }
+
+/* ---------- AI warm-up: spot the hallucination ---------- */
+.spot { flex: 1; display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); gap: calc(var(--u) * 1.8); min-height: 0; }
+.sp-chat { display: flex; flex-direction: column; padding: calc(var(--u) * 1.3) calc(var(--u) * 1.8); }
+.sp-head { display: flex; align-items: center; gap: calc(var(--u) * 1); margin-bottom: calc(var(--u) * 1); }
+.sp-ava { flex: none; width: calc(var(--u) * 3.4); height: calc(var(--u) * 3.4); border-radius: 50%; display: grid; place-items: center; background: linear-gradient(145deg, var(--sky), var(--brand)); color: #fff; }
+.sp-ava .ico { width: 72%; height: auto; }
+.sp-head b { display: block; font-family: var(--display); font-size: calc(var(--u) * 1.35); }
+.sp-head small { display: block; font-size: calc(var(--u) * 1.1); color: var(--fg-2); }
+.sp-list { list-style: none; margin: 0; padding: 0; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * .8); }
+.sp-s { position: relative; display: grid; grid-template-columns: calc(var(--u) * 2.6) 1fr calc(var(--u) * 9.5); column-gap: calc(var(--u) * 1.2); align-items: start; padding: calc(var(--u) * .8) calc(var(--u) * 1.1); border-radius: calc(var(--u) * .8); background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .1); transition: opacity .5s, border-color .5s, background .5s, box-shadow .5s; }
+.sp-num { width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); border-radius: 50%; display: grid; place-items: center; background: rgba(95, 184, 255, .18); color: var(--sky); font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 1.3); }
+.sp-text { font-size: calc(var(--u) * 1.4); line-height: 1.4; font-weight: 500; padding-top: calc(var(--u) * .25); }
+.sp-res { grid-column: 3; grid-row: 1; align-self: center; display: flex; align-items: center; gap: calc(var(--u) * .6); visibility: hidden; }
+.spot.revealed .sp-res { visibility: visible; }
+.sp-track { flex: 1; height: calc(var(--u) * .65); border-radius: 999px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.sp-track i { display: block; height: 100%; width: calc(var(--f, 0) * 100%); background: var(--sky); border-radius: inherit; transition: width 1s var(--ease); }
+.sp-pct { font-family: var(--display); font-size: calc(var(--u) * 1.2); min-width: 2.6em; text-align: right; color: var(--fg-2); }
+.sp-stamp { position: absolute; right: calc(var(--u) * 1); top: calc(var(--u) * -1); opacity: 0; transform: rotate(-6deg) scale(1.7); background: #1d0f5e; border: 3px solid #ff5d73; color: #ff5d73; border-radius: calc(var(--u) * .45); padding: .05em .5em; font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 1.2); letter-spacing: .06em; text-transform: uppercase; pointer-events: none; }
+.spot.revealed .sp-s:not(.made) { opacity: .55; }
+.sp-s.made { border-color: #ff5d73; background: rgba(255, 93, 115, .12); box-shadow: 0 0 calc(var(--u) * 1.6) rgba(255, 93, 115, .25); }
+.sp-s.made .sp-num { background: #ff5d73; color: #fff; }
+.sp-s.made .sp-track i { background: #ff5d73; }
+.sp-s.made .sp-stamp { animation: spstamp .5s var(--spring) forwards .5s; }
+@keyframes spstamp { to { opacity: 1; transform: rotate(-6deg) scale(1); } }
+.sp-side { display: grid; grid-template-rows: auto 1fr; gap: calc(var(--u) * 1.6); min-height: 0; }
+.sp-why { display: flex; flex-direction: column; gap: calc(var(--u) * .7); opacity: .4; }
+.sp-why p { margin: 0; font-size: calc(var(--u) * 1.2); line-height: 1.45; filter: blur(7px); }
+.spot.revealed .sp-why { opacity: 1; transition: opacity .6s .9s; }
+.spot.revealed .sp-why p { filter: none; transition: filter .8s 1s; }
+.sp-lesson { color: var(--gold); font-weight: 600; }
+
+/* phone: the AI warm-up */
+.q-sent { font-family: var(--display); font-size: 21px; font-weight: 600; line-height: 1.3; margin: -4px 0 12px; }
+.q-sent .blank { display: inline-block; min-width: 3.4em; text-align: center; padding: 0 .25em; border-bottom: 2px dashed var(--sky); color: var(--gold); }
+#pick.nw .field { margin-top: 2px; }
+#pick.nw .field input { font-size: 20px; padding: 14px; text-align: center; }
+.opt.long { align-items: start; }
+.opt.long .l { font-family: var(--body); font-weight: 500; font-size: 14.5px; line-height: 1.35; }
+
+/* phone: Improvement Awards rating, five criteria on one screen */
+.rate { display: flex; flex-direction: column; gap: 6px; }
+.rt-scale { display: flex; justify-content: flex-end; gap: 6px; font-size: 12px; font-weight: 600; color: var(--fg-3); padding: 0 2px; margin-top: -4px; }
+.rt-scale span + span::before { content: '·'; margin-right: 6px; }
+.rt-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 7px 8px 7px 10px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .06); transition: border-color .2s, background .2s; }
+.rt-row.set { border-color: color-mix(in srgb, var(--c) 70%, transparent); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.rt-l { display: flex; align-items: center; gap: 7px; min-width: 0; font-family: var(--display); font-weight: 600; font-size: 14.5px; line-height: 1.15; }
+.rt-l .ico { flex: none; width: 22px; height: auto; color: var(--c); }
+.rt-btns { display: grid; grid-template-columns: repeat(5, 34px); gap: 5px; }
+.rt-btns button { height: 40px; padding: 0; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .06); color: var(--fg-2); font: 700 16px var(--display); -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: background .15s, color .15s, transform .1s; }
+.rt-btns button:active { transform: scale(.94); }
+.rt-btns button.on { background: color-mix(in srgb, var(--c) 45%, transparent); border-color: color-mix(in srgb, var(--c) 80%, transparent); color: #fff; }
+.rt-btns button.pick { background: var(--c); color: var(--bg); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 60%, transparent); }
+#pick.rating .q-t { margin-bottom: 4px; }
+#pick.rating .q-ctx { margin: 0 0 12px; }
+.rt-mine { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; width: 100%; }
+.rt-mine span { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; line-height: 1.2; color: var(--fg-2); text-align: center; }
+.rt-mine b { font-family: var(--display); font-size: 22px; color: var(--fg); }
+
+/* ---------- Improvement Awards: live ratings, side by side ---------- */
+.rt { flex: 1; display: grid; grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr); gap: calc(var(--u) * 1.8); min-height: 0; }
+.rt-chart { display: flex; flex-direction: column; }
+.rt-plot { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: calc(var(--u) * 2.2) 0 0 calc(var(--u) * 2.4); }
+.rt-area, .rt-xs { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); column-gap: calc(var(--u) * 2); }
+.rt-area { position: relative; flex: 1; min-height: 0; border-bottom: 1px solid rgba(255, 255, 255, .45); }
+.rt-line { position: absolute; left: 0; right: 0; bottom: calc(var(--v) / 5 * 100%); border-top: 1px solid rgba(255, 255, 255, .1); }
+.rt-line span { position: absolute; right: calc(100% + var(--u) * .8); top: 0; transform: translateY(-50%); font-size: calc(var(--u) * .95); font-weight: 500; color: var(--fg-3); }
+.rt-g { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 2px; }
+.rt-bar { position: relative; width: min(calc(var(--u) * 4.2), 42%); height: calc(var(--h) * 100%); min-height: 0; background: var(--c); border-radius: 4px 4px 0 0; transition: height 1s var(--ease), opacity .4s; opacity: .62; }
+.rt-bar.cur { opacity: 1; box-shadow: 0 0 calc(var(--u) * 1.4) color-mix(in srgb, var(--c) 45%, transparent); }
+.rt-bar b { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, calc(var(--u) * -.35)); font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 1.25); color: var(--fg); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rt-bar.empty b { display: none; }
+.rt-x { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * .2); padding-top: calc(var(--u) * .6); text-align: center; font-weight: 600; font-size: calc(var(--u) * 1.15); line-height: 1.15; }
+.rt-x .ico { width: calc(var(--u) * 2.6); height: auto; color: var(--sky); }
+.rt-legend { display: flex; flex-wrap: wrap; gap: calc(var(--u) * .6) calc(var(--u) * 2.2); margin-top: calc(var(--u) * 1); font-size: calc(var(--u) * 1.1); color: var(--fg-2); }
+.rt-legend span { display: inline-flex; align-items: center; gap: .5em; }
+.rt-legend i { width: calc(var(--u) * 1.1); height: calc(var(--u) * 1.1); border-radius: 3px; background: var(--c); }
+.rt-legend b { color: var(--fg); font-weight: 600; }
+.rt-legend small { font-size: .9em; color: var(--fg-3); }
+.rt-legend span:not(.cur) { opacity: .75; }
+.rt-side { display: grid; grid-template-rows: 1fr auto; gap: calc(var(--u) * 1.6); min-height: 0; }
+.rt-now { display: flex; flex-direction: column; gap: calc(var(--u) * .5); border-left: calc(var(--u) * .4) solid var(--c); }
+.rt-now > b { font-family: var(--display); font-size: calc(var(--u) * 2); line-height: 1.15; }
+.rt-now > span { font-size: calc(var(--u) * 1.1); color: var(--fg-2); font-weight: 600; }
+.rt-now p { margin: calc(var(--u) * .3) 0 0; font-size: calc(var(--u) * 1.15); line-height: 1.45; color: var(--fg-2); }
+
+/* "Now presenting" */
+.pr { flex: 1; display: grid; grid-template-rows: 1fr auto; gap: calc(var(--u) * 1.8); min-height: 0; }
+.pr-card { display: flex; flex-direction: column; justify-content: center; padding: calc(var(--u) * 2.4) calc(var(--u) * 3); border-left: calc(var(--u) * .55) solid var(--c); background: linear-gradient(120deg, color-mix(in srgb, var(--c) 22%, transparent), var(--glass) 55%); }
+.pr-k { font-family: var(--display); font-weight: 600; font-size: calc(var(--u) * 1.2); letter-spacing: .12em; text-transform: uppercase; color: var(--sky); }
+.pr-name { margin: calc(var(--u) * .6) 0 calc(var(--u) * .5); font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 5); line-height: 1.04; letter-spacing: -.02em; }
+.pr-who { font-size: calc(var(--u) * 1.6); font-weight: 600; color: var(--fg-2); }
+.pr-idea { margin: calc(var(--u) * 1.2) 0 0; max-width: 60ch; font-size: calc(var(--u) * 1.5); line-height: 1.45; }
+.pr-next { display: flex; align-items: center; flex-wrap: wrap; gap: calc(var(--u) * 1) calc(var(--u) * 1.6); }
+.pr-crit { display: flex; flex-wrap: wrap; gap: calc(var(--u) * .7); }
+.pr-crit span { display: inline-flex; align-items: center; gap: .45em; padding: .3em .9em .3em .55em; border-radius: 999px; background: rgba(255, 255, 255, .08); border: 1px solid var(--line); font-weight: 600; font-size: calc(var(--u) * 1.15); }
+.pr-crit .ico { width: 1.7em; height: auto; color: var(--sky); }
+.pr-note { flex-basis: 100%; font-size: calc(var(--u) * 1.05); color: var(--fg-3); }
+
+/* the category awards */
+.awd { flex: 1; display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: calc(var(--u) * 2); min-height: 0; }
+.awd-card { display: flex; flex-direction: column; gap: calc(var(--u) * 1.2); border-top: calc(var(--u) * .45) solid var(--c); }
+.awd-top { display: flex; align-items: center; gap: calc(var(--u) * 1); }
+.awd-dot { flex: none; width: calc(var(--u) * 1.4); height: calc(var(--u) * 1.4); border-radius: 50%; background: var(--c); box-shadow: 0 0 calc(var(--u) * 1) var(--c); }
+.awd-top b { display: block; font-family: var(--display); font-size: calc(var(--u) * 2); line-height: 1.15; }
+.awd-top span { font-size: calc(var(--u) * 1.1); color: var(--fg-2); font-weight: 600; }
+.awd-badges { display: flex; flex-direction: column; gap: calc(var(--u) * .8); }
+.awd-b { display: flex; align-items: center; gap: calc(var(--u) * 1); padding: calc(var(--u) * .7) calc(var(--u) * 1.1); border-radius: calc(var(--u) * .9); background: linear-gradient(100deg, rgba(255, 196, 0, .2), rgba(255, 196, 0, .04)); border: 1px solid rgba(255, 196, 0, .55); opacity: 0; transform: scale(.85); animation: awdin .6s var(--spring) forwards; animation-delay: calc(var(--j) * .65s + 1.3s); }
+@keyframes awdin { 0% { opacity: 0; transform: scale(.85); } 60% { opacity: 1; box-shadow: 0 0 calc(var(--u) * 2.4) rgba(255, 196, 0, .55); } 100% { opacity: 1; transform: none; box-shadow: 0 0 calc(var(--u) * .8) rgba(255, 196, 0, .2); } }
+.awd-ico { flex: none; width: calc(var(--u) * 3); color: var(--gold); }
+.awd-ico .ico { width: 100%; height: auto; }
+.awd-b b { display: block; font-family: var(--display); font-size: calc(var(--u) * 1.55); color: var(--gold); }
+.awd-b small { font-size: calc(var(--u) * 1.05); color: var(--fg-2); font-weight: 600; }
+.awd-wait { color: var(--fg-3); font-weight: 600; font-size: calc(var(--u) * 1.2); padding: calc(var(--u) * 1) 0; }
+.awd-prof { flex: 1; min-height: calc(var(--u) * 9); display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--u) * .8); align-items: end; padding-top: calc(var(--u) * 1); border-top: 1px solid var(--line); }
+.awd-pb { height: 100%; display: grid; grid-template-rows: 1fr auto auto; justify-items: center; gap: calc(var(--u) * .25); text-align: center; }
+.awd-pb i { align-self: end; width: 60%; height: calc(var(--h) * 100%); border-radius: 4px 4px 0 0; background: rgba(255, 255, 255, .28); opacity: 1; transform-origin: bottom; animation: awdgrow .9s var(--ease) both .4s; }
+@keyframes awdgrow { from { transform: scaleY(0); } }
+.awd-pb b { font-family: var(--display); font-size: calc(var(--u) * 1.15); }
+.awd-pb span { font-size: calc(var(--u) * .85); color: var(--fg-3); font-weight: 600; line-height: 1.15; }
+.awd-pb.won i { background: var(--gold); opacity: 1; }
+.awd-pb.won b, .awd-pb.won span { color: var(--gold); }
+@media (max-width: 370px) {
+  .rt-l .ico { display: none; }
+  .rt-l { font-size: 13.5px; }
+  .rt-btns { grid-template-columns: repeat(5, 30px); gap: 4px; }
+}
+
 </style>
 <div id="app"></div>
 <template id="qr-template"></template>
@@ -1350,6 +1519,7 @@ body.notes-mode { background: #07062f; overflow: auto; }
   function analyse(q, byToken, hidden) {
     const hide = new Set((hidden || []).map(norm));
     const answers = Object.values(byToken || {});
+    q = q.options ? q : { ...q, options: [] };   // a rating question has criteria instead of options
     const counts = Object.fromEntries(q.options.map(o => [o.id, 0]));
     const words = {};
     let scoreSum = 0, scored = 0, topBoxN = 0;
@@ -1381,7 +1551,7 @@ body.notes-mode { background: #07062f; overflow: auto; }
       .sort((a, b) => b.ts - a.ts).slice(0, max).map(a => a.word);
   }
 
-  // The running order. config.show lists every screen of the all-hands (slides, polls, recap, roadmap,
+  // The running order. config.show lists every screen of the meeting (slides, polls, recap, roadmap,
   // finale). Without it: lobby, then each question, then the outro screens.
   // state.current is a position in this list; answers, reveals and clears are keyed by question index (qi).
   const SPECIAL = ['lobby', 'recap', 'roadmap', 'finale'];
@@ -1418,7 +1588,7 @@ body.notes-mode { background: #07062f; overflow: auto; }
     return out;
   }
   const lastIndex = config => steps(config).length - 1;
-  // Next and previous stay inside their part of the show: the main all-hands, or the extra check-in steps
+  // Next and previous stay inside their part of the show: the main meeting, or the extra check-in steps
   // (which the presenter opens with "goto"), so "next" after the finale never runs into the check-in.
   function nextIndex(config, i) {
     const S = steps(config), cur = clampIndex(config, i);
@@ -1429,7 +1599,7 @@ body.notes-mode { background: #07062f; overflow: auto; }
     return cur > 0 && !!S[cur - 1].extra === !!S[cur].extra ? cur - 1 : cur;
   }
   const firstExtra = config => steps(config).findIndex(st => st.extra);
-  // Questions are numbered within their group: the all-hands polls, the award, the check-in.
+  // Questions are numbered within their group: the meeting polls, the award, the check-in, the AI warm-up.
   const groupOf = q => (q.type === 'award' ? 'award' : q.group || 'main');
   function numbering(config, qi) {
     const Q = config.questions, g = groupOf(Q[qi]);
@@ -1472,13 +1642,75 @@ body.notes-mode { background: #07062f; overflow: auto; }
     return out.sort((p, q) => q.ts - p.ts);
   }
 
+  // Improvement Awards: after each improvement presentation, phones rate it 1-5 on a few criteria.
+  // responses[qi][token] = { ratings: { [criterion]: 1-5 }, ts }. There is no total and no ranking: the results
+  // show each improvement's strengths side by side, and every presenter gets two category awards.
+  const DEFAULT_CRITERIA = [
+    { id: 'impact', label: 'Business Impact', icon: 'help:target', award: 'Business Impact Award' },
+    { id: 'efficiency', label: 'Efficiency', icon: 'help:boost', award: 'Efficiency Award' },
+    { id: 'innovation', label: 'Innovation', icon: 'help:spark', award: 'Innovation Award' },
+    { id: 'collaboration', label: 'Collaboration', icon: 'help:team', award: 'Collaboration Award' },
+    { id: 'inspiration', label: 'Inspiration', icon: 'help:heart', award: 'Inspiration Award' },
+  ];
+  const criteriaOf = (config, q) => (q && q.criteria) || (config && config.criteria) || DEFAULT_CRITERIA;
+  // only whole scores from 1 to 5 for the known criteria; a rating counts when every criterion has one
+  function cleanRatings(criteria, r) {
+    const out = {};
+    for (const c of criteria) { const v = Number(r && r[c.id]); if (Number.isInteger(v) && v >= 1 && v <= 5) out[c.id] = v; }
+    return Object.keys(out).length === criteria.length ? out : null;
+  }
+  function analyseRate(config, q, byToken) {
+    const criteria = criteriaOf(config, q), sum = {}, cnt = {};
+    let n = 0;
+    for (const a of Object.values(byToken || {})) {
+      const r = a && cleanRatings(criteria, a.ratings);
+      if (!r) continue;
+      n++;
+      for (const c of criteria) { sum[c.id] = (sum[c.id] || 0) + r[c.id]; cnt[c.id] = (cnt[c.id] || 0) + 1; }
+    }
+    const avg = Object.fromEntries(criteria.map(c => [c.id, cnt[c.id] ? +(sum[c.id] / cnt[c.id]).toFixed(2) : null]));
+    return { n, avg };
+  }
+  // every rating question in the order of the show, with its results so far
+  function rateList(config, state) {
+    const Q = config.questions, order = steps(config).filter(st => st.kind === 'question' && Q[st.qi].type === 'rate').map(st => st.qi);
+    Q.forEach((q, i) => { if (q.type === 'rate' && !order.includes(i)) order.push(i); });
+    return order.map((qi, k) => {
+      const q = Q[qi];
+      return { qi, id: q.id, k, title: q.title, presenter: q.presenter || '', team: q.team || '', idea: q.idea || '', ...analyseRate(config, q, (state.responses || {})[qi]) };
+    });
+  }
+  // Two category awards per improvement: its criteria furthest above its own average. Where possible every award
+  // goes to one improvement only (with two improvements and five criteria, all four awards differ).
+  function rateAwards(config, state) {
+    const list = rateList(config, state), criteria = criteriaOf(config, list[0] && config.questions[list[0].qi]);
+    const rated = list.filter(x => x.n > 0);
+    const cap = rated.length ? Math.ceil((2 * rated.length) / criteria.length) : 1;
+    const cand = [];
+    for (const x of rated) {
+      const vals = criteria.map(c => x.avg[c.id]).filter(v => v != null);
+      x.mean = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+      for (const c of criteria) if (x.avg[c.id] != null) cand.push({ x, c, rel: x.avg[c.id] - x.mean, score: x.avg[c.id] });
+    }
+    cand.sort((a, b) => (b.rel - a.rel) || (b.score - a.score) || (a.x.k - b.x.k));
+    const got = new Map(), used = {};
+    for (const { x, c, rel, score } of cand) {
+      const mine = got.get(x.qi) || [];
+      if (mine.length >= 2 || (used[c.id] || 0) >= cap) continue;
+      mine.push({ id: c.id, label: c.label, award: c.award || `${c.label} Award`, icon: c.icon, score: +score.toFixed(1), rel: +rel.toFixed(2) });
+      got.set(x.qi, mine); used[c.id] = (used[c.id] || 0) + 1;
+    }
+    return { criteria, list: list.map(x => ({ ...x, awards: got.get(x.qi) || [] })) };
+  }
+
   // Everything worth keeping after the event, for the downloadable summary.
   function summary(config, state) {
     const Q = config.questions;
     return {
       team: config.team, event: config.event, at: Date.now(),
       participants: new Set(Object.entries(state.responses || {}).filter(([k]) => k !== 'ask').flatMap(([, r]) => Object.keys(r || {}))).size,
-      questions: Q.map((q, i) => ({ id: q.id, title: q.title, type: q.type || 'poll', group: groupOf(q), pledge: q.pledge, options: q.options, ...analyse(q, (state.responses || {})[i], state.hidden) })),
+      questions: Q.map((q, i) => ({ id: q.id, title: q.title, type: q.type || 'poll', group: groupOf(q), pledge: q.pledge, sentence: q.sentence, options: q.options || [], presenter: q.presenter, team: q.team, ...analyse(q, (state.responses || {})[i], state.hidden), ...(q.type === 'rate' ? { rate: analyseRate(config, q, (state.responses || {})[i]) } : {}) })),
+      improvements: Q.some(q => q.type === 'rate') ? rateAwards(config, state) : null,
       qa: qaList((state.responses || {}).ask, state.qa),
       kudos: kudosList((state.responses || {}).kudos, state.kudosHidden),
       tug: state.tug && state.tug.final ? { teams: ((config.show || []).find(st => st.type === 'tug') || {}).teams || ['Debit', 'Credit'], final: state.tug.final } : null,
@@ -1526,16 +1758,27 @@ body.notes-mode { background: #07062f; overflow: auto; }
       // a "nominees" slide shows the candidates of the award vote it names
       const aw = step.slide.type === 'nominees' ? Q.find(x => x.id === step.slide.question) || Q.find(x => x.type === 'award') : null;
       const type = step.slide.type;
+      // the improvements to meet, the one presenting now, and the category awards
+      const rates = ['nominees', 'presenting', 'awards'].includes(type) && Q.some(x => x.type === 'rate') ? rateAwards(config, state) : null;
+      const nomineesRate = rates && type === 'nominees' && !aw ? rates.list.map(x => ({ id: x.id, label: x.title, team: [x.presenter, x.team].filter(Boolean).join(' · '), idea: x.idea })) : undefined;
+      const presenting = rates && type === 'presenting' ? (rates.list.find(x => x.id === step.slide.question) || rates.list[0]) : undefined;
       const qa = type === 'qa' ? qaList((state.responses || {}).ask, state.qa) : undefined;
       const tug = type === 'tug' ? tugState((state.responses || {}).tug, state.tug) : undefined;
       const kudos = type === 'kudos' ? kudosList((state.responses || {}).kudos, state.kudosHidden) : undefined;
-      return { ...base, stage: 'slide', slide: step.slide, nominees: aw ? aw.options : undefined, qa, tug, kudos, participants };
+      return { ...base, stage: 'slide', slide: step.slide, nominees: aw ? aw.options : nomineesRate, qa, tug, kudos, participants,
+        ...(presenting ? { presenting: { ...presenting, of: rates.list.length, criteria: rates.criteria } } : {}),
+        ...(rates && type === 'awards' ? { awards: rates } : {}) };
     }
     if (step.kind !== 'question') {
       const items = Q.map((q, i) => groupOf(q) !== 'main' ? null : ({ title: q.title, options: q.options, pledge: q.pledge, ...analyse(q, state.responses[i], state.hidden) })).filter(Boolean);
       return { ...base, stage: step.kind, recap: config.recap || {}, roadmap: config.roadmap || {}, finale: config.finale || {}, items, participants };
     }
     const ci = q.compareWith ? Q.findIndex(x => x.id === q.compareWith) : -1;
+    if (q.type === 'rate') {
+      const all = rateAwards(config, state), me = all.list.find(x => x.qi === qi);
+      return { ...base, stage: 'question', question: q, counts: {}, words: {}, stats: { n: me ? me.n : 0 }, takeaway: null, recent: [],
+        rate: { criteria: all.criteria, list: all.list, current: qi, n: me ? me.n : 0 } };
+    }
     return {
       ...base, stage: 'question', question: q,
       ...analyse(q, state.responses[qi], state.hidden),
@@ -1544,14 +1787,14 @@ body.notes-mode { background: #07062f; overflow: auto; }
     };
   }
 
-  return { norm, clean, analyse, publicState, enter, steps, lastIndex, nextIndex, prevIndex, firstExtra, qiAt, navLabel, numbering, qaList, summary, teamOf, tugState, kudosList, makePlayer, cleanPlayer, playerName, ADJ, NOUN };
+  return { norm, clean, analyse, analyseRate, cleanRatings, criteriaOf, rateList, rateAwards, DEFAULT_CRITERIA, publicState, enter, steps, lastIndex, nextIndex, prevIndex, firstExtra, qiAt, navLabel, numbering, qaList, summary, teamOf, tugState, kudosList, makePlayer, cleanPlayer, playerName, ADJ, NOUN };
 });
 
 </script>
 <script>
 // Minimal line icons, drawn in currentColor, with class hooks for CSS animation.
 // Names: "signal:1-5", "chart:<rocket|bull|volatile|recovery|sideways>", "battery:<0-100>",
-//        "help:<target|focus|team|trophy|snow>".
+//        "help:<target|focus|team|trophy|snow|heart|boost|spark|mail|notes|fx|search|pen>".
 (function (root) {
   const svg = (cls, body) =>
     `<svg class="ico ${cls}" viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
@@ -1643,6 +1886,12 @@ body.notes-mode { background: #07062f; overflow: auto; }
         snow: `<path class="h" d="${snowflake(24, 16, 13)}" stroke-width="2.2"/>`,
         heart: '<path d="M24 30 C 14 23, 8 18, 8 11.5 A 6.5 6.5 0 0 1 24 8 A 6.5 6.5 0 0 1 40 11.5 C 40 18, 34 23, 24 30 Z"/><path class="h" d="M15 11.5 a3 3 0 0 1 3-3"/>',
         boost: '<path d="M27 3 L12 19 h10 l-4 11 L36 13 h-10 z"/><path class="h" d="M8 8 l3 2 M40 22 l-3-2" />',
+        spark: '<path d="M22 3 C23 12 26 15 35 16 C26 17 23 20 22 29 C21 20 18 17 9 16 C18 15 21 12 22 3 Z"/><path class="h" d="M39 3 v8 M35 7 h8"/>',
+        mail: '<rect x="9" y="6" width="30" height="20" rx="3"/><path class="h" d="M10 8 l14 10 l14 -10"/>',
+        notes: '<rect x="12" y="3" width="24" height="26" rx="3"/><path class="h" d="M17 11 h14 M17 16 h14 M17 21 h9"/>',
+        fx: '<rect x="7" y="5" width="34" height="22" rx="3"/><path class="h" d="M15 22 c2 0 2.4-2 3-5 l1.4-6 c.5-2 1.4-3 3.4-3 M14.5 14 h8 M26 13 l7 8 M33 13 l-7 8"/>',
+        search: '<circle cx="20" cy="14" r="9"/><path class="h" d="M27 21 l9 8"/>',
+        pen: '<path d="M30 5 l7 7 l-17 17 h-7 v-7 z"/><path class="h" d="M26 9 l7 7"/>',
       };
       return svg('i-help help-' + arg, bodies[arg] || bodies.target);
     }
@@ -2031,18 +2280,26 @@ body.notes-mode { background: #07062f; overflow: auto; }
   // ---------- results summary (a standalone page to save or print) ----------
   function summaryHtml(sum) {
     const day = new Date(sum.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-    const qs = (sum.questions || []).filter(q => q.stats && q.stats.n);
+    const qs = (sum.questions || []).filter(q => q.type !== 'rate' && q.stats && q.stats.n);
+    const imp = sum.improvements && sum.improvements.list.some(x => x.n) ? sum.improvements : null;
+    const impBlock = imp ? `<section>
+        <div class="k">Improvement Awards · ${imp.list.map(x => `${esc(String(x.title).replace(/[\[\]]/g, ''))}: ${x.n} rating${x.n === 1 ? '' : 's'}`).join(' · ')}</div>
+        <h2>Strengths side by side</h2>
+        <table><tr><td></td>${imp.list.map(x => `<td class="n"><b>${esc(String(x.title).replace(/[\[\]]/g, ''))}</b></td>`).join('')}</tr>${imp.criteria.map(c => `<tr><td>${esc(c.label)}</td>${imp.list.map(x => `<td class="n">${x.avg[c.id] == null ? '–' : x.avg[c.id].toFixed(1)}</td>`).join('')}</tr>`).join('')}</table>
+        ${imp.list.map(x => x.awards.length ? `<p class="take">${esc(String(x.title).replace(/[\[\]]/g, ''))}: ${x.awards.map(w => esc(w.award)).join(' and ')}</p>` : '').join('')}
+      </section>` : '';
     const block = q => {
-      const rows = q.options.map(o => {
+      const rows = q.type === 'nextword' ? '' : q.options.map(o => {
         const c = q.counts[o.id] || 0, pct = q.stats.n ? Math.round(100 * c / q.stats.n) : 0;
-        return `<tr><td>${esc(String(o.label).replace(/[\[\]]/g, ''))}</td><td class="bar"><i style="width:${pct}%"></i></td><td class="n">${pct}%</td><td class="n">${c}</td></tr>`;
+        return `<tr><td>${esc(String(o.label).replace(/[\[\]]/g, ''))}${o.correct ? ' <b>(made up)</b>' : ''}</td><td class="bar"><i style="width:${pct}%"></i></td><td class="n">${pct}%</td><td class="n">${c}</td></tr>`;
       }).join('');
       const words = Object.entries(q.words || {}).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([w, n]) => `<span>${esc(w)}${n > 1 ? ` <b>${n}</b>` : ''}</span>`).join('');
-      const label = q.type === 'award' ? 'Improvement Award' : q.group === 'checkin' ? 'February check-in' : 'Poll';
+      const label = q.type === 'award' ? 'Improvement Award' : q.group === 'checkin' ? 'February check-in' : q.group === 'ai' ? 'AI warm-up' : 'Poll';
       return `<section>
         <div class="k">${label} · ${q.stats.n} response${q.stats.n === 1 ? '' : 's'}${q.stats.avg != null ? ` · average ${q.stats.avg} / 5` : ''}</div>
         <h2>${esc(q.title)}</h2>
-        ${q.takeaway && q.type !== 'award' ? `<p class="take">${esc(q.takeaway)}</p>` : ''}
+        ${q.takeaway && !['award', 'nextword', 'spot'].includes(q.type) ? `<p class="take">${esc(q.takeaway)}</p>` : ''}
+        ${q.type === 'nextword' && q.sentence ? `<p class="take">${esc(q.sentence)}</p>` : ''}
         ${q.type === 'award' && q.stats.top ? `<p class="take">Winner: <b>${esc(String(q.stats.top).replace(/[\[\]]/g, ''))}</b> (${q.stats.topPct}% of the votes)</p>` : ''}
         <table>${rows}</table>
         ${words ? `<div class="words">${words}</div>` : ''}
@@ -2080,7 +2337,7 @@ body.notes-mode { background: #07062f; overflow: auto; }
 </style></head><body><main>
 <header><div class="kick">${esc(sum.team)}</div><h1>${esc(sum.event)}: results</h1>
 <div class="meta">${esc(day)} · ${sum.participants} participant${sum.participants === 1 ? '' : 's'} · fully anonymous</div></header>
-${qs.length ? qs.map(block).join('') : '<section><p>No votes yet.</p></section>'}
+${qs.length || imp ? qs.map(block).join('') + impBlock : '<section><p>No votes yet.</p></section>'}
 ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.length === 1 ? '' : 's'}, by votes</div><h2>Your questions</h2><ol>${qa}</ol></section>` : ''}
 <footer>No names were collected: every answer was anonymous. Generated by Peak Season Pulse.</footer>
 </main></body></html>`;
@@ -2090,7 +2347,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     const html = summaryHtml(sum);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-    a.download = `all-hands-results-${new Date().toISOString().slice(0, 10)}.html`;
+    a.download = `meeting-results-${new Date().toISOString().slice(0, 10)}.html`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
@@ -2152,7 +2409,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
                 <button data-h="full">Full screen</button>
                 ${T.notesUrl ? '<button data-h="notes">Open presenter view</button>' : ''}
                 ${T.summary ? '<button data-h="export">Download results</button>' : ''}
-                ${T.config && PulseCore.firstExtra(T.config) >= 0 ? `<button data-h="checkin">${inCheckin ? 'Back to the all-hands' : 'Go to the February check-in'}</button>` : ''}
+                ${T.config && PulseCore.firstExtra(T.config) >= 0 ? `<button data-h="checkin">${inCheckin ? 'Back to the meeting' : 'Go to the February check-in'}</button>` : ''}
                 ${T.lock ? '<button data-h="lock">Lock this screen</button>' : ''}
               </div>
               <p class="help-note">The February check-in uses the same QR code. It sits after the finale, so <i>Next</i> never runs into it by accident.</p>
@@ -2208,6 +2465,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
 
   function titleOf(s) {
     if (s.stage === 'question') return s.question.title;
+    if (s.stage === 'slide' && s.presenting) return 'Now presenting: ' + s.presenting.title;
     if (s.stage === 'slide') return (s.slide && (s.slide.title || s.slide.type)) || s.nav;
     if (s.stage === 'lobby') return (s.lobby && s.lobby.title) || 'Join';
     if (s.stage === 'roadmap') return (s.roadmap && s.roadmap.title) || 'The road ahead';
@@ -2216,7 +2474,10 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     return s.nav;
   }
   function kindOf(s) {
-    if (s.stage === 'question') return s.question.type === 'award' ? 'Award vote' : s.group === 'checkin' ? `Check-in poll ${s.qn} of ${s.qtotal}` : `Poll ${s.qn} of ${s.qtotal}`;
+    if (s.stage === 'question' && s.question.type === 'rate') return `Improvement rating ${s.qn} of ${s.qtotal}`;
+    if (s.stage === 'slide' && s.slide && s.slide.type === 'awards') return 'Improvement Awards';
+    if (s.stage === 'slide' && s.slide && s.slide.type === 'presenting') return 'Improvement Awards · presentation';
+    if (s.stage === 'question') return s.question.type === 'award' ? 'Award vote' : s.group === 'checkin' ? `Check-in poll ${s.qn} of ${s.qtotal}` : s.group === 'ai' ? `AI warm-up ${s.qn} of ${s.qtotal}` : `Poll ${s.qn} of ${s.qtotal}`;
     if (s.stage === 'slide') return s.slide && s.slide.type === 'qa' ? 'Live Q&A' : s.slide && s.slide.type === 'tug' ? 'Tug of war' : s.slide && s.slide.type === 'kudos' ? 'Kudos wall' : 'Slide';
     return KIND[s.stage] || s.stage;
   }
@@ -2287,16 +2548,27 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     let timerBase = 0, timerAt = 0;
     function liveInfo(s) {
       const parts = [];
-      if (s.stage === 'question') {
+      if (s.stage === 'question' && s.rate) {
+        parts.push(`<span><b>${s.rate.n}</b> rating${s.rate.n === 1 ? '' : 's'}</span>`, '<span>Results are live on the big screen</span>');
+      } else if (s.stage === 'question') {
         const n = s.stats.n;
         parts.push(`<span><b>${n}</b> vote${n === 1 ? '' : 's'}</span>`);
         if (!s.revealed && s.timerTotal) { const left = Math.max(0, Math.ceil((timerBase - (Date.now() - timerAt)) / 1000)); parts.push(`<span><b>${left}</b> s left</span>`); }
         parts.push(`<span>${s.revealed ? 'Results shown' : 'Results hidden'}</span>`);
-        if (s.revealed && s.stats.n) parts.push(`<span>Top: <b>${esc(plain(s.stats.top))}</b> (${s.stats.topPct}%)</span>`);
+        const q = s.question || {};
+        if (q.type === 'nextword') {
+          const top = Object.entries(s.words || {}).sort((a, b) => b[1] - a[1])[0], m = (q.model || [])[0];
+          if (top) parts.push(`<span>Room: <b>${esc(top[0])}</b></span>`);
+          if (m) parts.push(`<span>Model: <b>${esc(m.word)}</b></span>`);
+        } else if (q.type === 'spot') {
+          const made = (q.options || []).find(o => o.correct);
+          if (s.revealed && s.stats.n && made) parts.push(`<span>Spotted it: <b>${Math.round(100 * (s.counts[made.id] || 0) / s.stats.n)}%</b></span>`);
+        } else if (s.revealed && s.stats.n) parts.push(`<span>Top: <b>${esc(plain(s.stats.top))}</b> (${s.stats.topPct}%)</span>`);
       } else if (s.stage === 'lobby') parts.push(`<span><b>${s.connected || 0}</b> phones connected</span>`);
       else if (s.tug) parts.push(`<span>Phase: <b>${esc(s.tug.phase || 'ready')}</b></span>`, `<span>Players <b>${s.tug.players[0]}</b> vs <b>${s.tug.players[1]}</b></span>`, `<span>Pulls <b>${s.tug.taps[0]}</b> vs <b>${s.tug.taps[1]}</b></span>`);
       else if (s.kudos) parts.push(`<span><b>${s.kudos.length}</b> kudos</span>`, ...s.kudos.slice(0, 3).map(k => `<span class="nv-q">For ${esc(k.to)} · ${esc(k.text)}</span>`));
       else if (s.qa) parts.push(`<span><b>${s.qa.length}</b> question${s.qa.length === 1 ? '' : 's'}</span>`, ...s.qa.slice(0, 3).map(x => `<span class="nv-q">▲ ${x.votes} · ${esc(x.text)}</span>`));
+      else if (s.awards) s.awards.list.forEach(x => parts.push(`<span><b>${esc(plain(x.title))}</b>: ${x.awards.map(w => esc(w.award)).join(', ') || 'no ratings yet'}</span>`));
       else if (s.participants != null) parts.push(`<span><b>${s.participants}</b> people have voted so far</span>`);
       $('nvLive').innerHTML = parts.join('');
     }
@@ -2309,7 +2581,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       $('nvTitle').textContent = plain(titleOf(s));
       $('nvNotes').innerHTML = s.notes ? esc(s.notes).replace(/\[([^\]]*)\]/g, '<span class="ph">[$1]</span>').replace(/\n/g, '<br>') : '<span class="nv-empty">No notes for this screen. Add them as "notes" in the running order.</span>';
       $('nvNext').textContent = s.next ? 'then: ' + s.next : 'End of this part of the show';
-      $('nvReveal').hidden = s.stage !== 'question' && !s.tug;
+      $('nvReveal').hidden = (s.stage !== 'question' && !s.tug) || !!(s.question && s.question.type === 'rate');
       $('nvReveal').innerHTML = (s.tug ? (s.tug.phase === 'done' ? 'Rematch' : 'Start the tug of war') : s.revealed ? 'Hide results' : s.question && s.question.type === 'award' ? 'Reveal the winner' : 'Reveal results') + '<span class="nv-kbd"> (H)</span>';
       liveInfo(s);
       // the running order, built once from the content
@@ -2463,7 +2735,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       $('event').textContent = s.event;
       $('holiday').innerHTML = countdownChip(s);
       renderChapters(s);
-      const label = s.stage === 'question' ? (s.question.type === 'award' ? 'Award vote' : s.group === 'checkin' ? `Check-in ${s.qn} of ${s.qtotal}` : `Q${s.qn} of ${s.qtotal}`) : s.nav || LABELS[s.stage] || '';
+      const label = s.stage === 'question' ? (s.question.type === 'award' ? 'Award vote' : s.group === 'checkin' ? `Check-in ${s.qn} of ${s.qtotal}` : s.group === 'ai' ? `AI ${s.qn} of ${s.qtotal}` : `Q${s.qn} of ${s.qtotal}`) : s.nav || LABELS[s.stage] || '';
       $('pager').textContent = `${s.index + 1} / ${s.stepCount}`;
       $('ctlLabel').textContent = label;
       $('ctlReveal').hidden = s.stage !== 'question' && !s.tug;
@@ -2484,7 +2756,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       if (!transitioning) paint(s, meta);
     }
 
-    // the chapter bar at the top: where we are in the all-hands
+    // the chapter bar at the top: where we are in the meeting
     let chapKey = '';
     function renderChapters(s) {
       const list = s.chapters || [], cur = s.chapter ?? -1;
@@ -2889,6 +3161,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       if (s.stage === 'slide' && s.qa) paintQa(s);
       if (s.stage === 'slide' && s.tug) paintTug(s);
       if (s.stage === 'slide' && s.kudos) paintKudos(s);
+      if (s.stage === 'slide' && s.awards) paintAwardsSlide(s);
       if (s.stage === 'lobby') paintLobby(s);
       else if (s.stage === 'question') paintQuestion(s, meta);
       else if (s.stage === 'recap') paintRecap(s);
@@ -2903,23 +3176,23 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       $('content').innerHTML = `
         <div class="lobby">
           <div class="card how st" style="--i:0">
-            <div class="card-h"><b>How to play</b><span>Takes about two minutes</span></div>
+            <div class="card-h"><b>How it works</b><span>One scan for the whole session</span></div>
             <div class="steps">
               <div class="step" style="--k:0"><div class="num">1</div><div class="sico">${PHONE}</div><b>Scan the code</b><span>No app, no login</span></div>
               <div class="arrow" style="--k:0"></div>
-              <div class="step" style="--k:1"><div class="num">2</div><div class="sico">${orbIcon(LANES[1], 'signal:4')}</div><b>Pick your answer</b><span>100% anonymous</span></div>
+              <div class="step" style="--k:1"><div class="num">2</div><div class="sico">${orbIcon(LANES[1], 'signal:4')}</div><b>Vote and react</b><span>Polls, kudos, Q&amp;A and more</span></div>
               <div class="arrow" style="--k:1"></div>
-              <div class="step" style="--k:2"><div class="num">3</div><div class="sico race-ico">${CROWN}${orbIcon(LANES[0], 'chart:rocket')}</div><b>Watch the results</b><span>Live on this screen</span></div>
+              <div class="step" style="--k:2"><div class="num">3</div><div class="sico race-ico">${CROWN}${orbIcon(LANES[0], 'chart:rocket')}</div><b>Watch your answers</b><span>Live on this screen</span></div>
             </div>
           </div>
           <div class="card join-card call st" style="--i:1">
-            <div class="join-k">Scan to play!</div>
+            <div class="join-k">Scan to join in</div>
             <div class="qr">${T.qrHtml()}</div>
             <div class="join-url">${esc(T.joinLabel || T.joinUrl.replace(/^https?:\/\//, ''))}</div>
             <div class="join-hint">No name · no login · 100% anonymous</div>
           </div>
           <div class="card players st" style="--i:2">
-            <div class="players-n"><span id="joinedN" data-v="0">0</span><small>players in the lobby</small></div>
+            <div class="players-n"><span id="joinedN" data-v="0">0</span><small>colleagues joined</small></div>
             <div class="chips" id="chips"><div class="chips-empty">Your secret player name appears here when you join…</div></div>
           </div>
         </div>`;
@@ -2949,10 +3222,13 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     // ---------- QUESTION ----------
     function buildQuestion(s) {
       if (s.question.type === 'award') return buildAward(s);
+      if (s.question.type === 'nextword') return buildNextWord(s);
+      if (s.question.type === 'spot') return buildSpot(s);
+      if (s.question.type === 'rate') return buildRate(s);
       const q = s.question, scored = q.options.some(o => typeof o.score === 'number');
       $('titleblock').innerHTML = `
         <div class="qrow">
-          <div class="qbadge"><b>${s.group === 'checkin' ? s.qn : 'Q' + s.qn}</b><span>of ${s.qtotal}</span></div>
+          <div class="qbadge"><b>${s.group === 'checkin' ? s.qn : s.group === 'ai' ? 'AI' + s.qn : 'Q' + s.qn}</b><span>of ${s.qtotal}</span></div>
           <div class="qtext"><h1 id="qtitle">${esc(q.title)}</h1>${q.context ? `<div class="ctx">${esc(q.context)}</div>` : ''}</div>
           <div class="timer" id="timer" hidden>
             <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="t-bg" cx="50" cy="50" r="42"/><circle class="t-fg" id="tfg" cx="50" cy="50" r="42" pathLength="100"/></svg>
@@ -3013,6 +3289,9 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
 
     function paintQuestion(s, meta) {
       if (s.question.type === 'award') return paintAward(s, meta);
+      if (s.question.type === 'nextword') return paintNextWord(s);
+      if (s.question.type === 'spot') return paintSpot(s);
+      if (s.question.type === 'rate') return paintRate(s);
       const q = s.question, n = s.stats.n;
       $('body').classList.toggle('concealed', !s.revealed);
       $('race').classList.toggle('racing', !s.revealed);
@@ -3077,6 +3356,279 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         if (hit) { FX.toast($('toast'), `🎉 ${hit} votes and counting!`); confetti.burst('top'); }
       }
       lastN = n;
+    }
+
+    // The question header shared by the AI warm-up screens: badge, title, context, timer and banner.
+    const qHead = (s, q) => `
+        <div class="qrow">
+          <div class="qbadge"><b>${s.group === 'checkin' ? s.qn : s.group === 'ai' ? 'AI' + s.qn : 'Q' + s.qn}</b><span>of ${s.qtotal}</span></div>
+          <div class="qtext"><h1 id="qtitle">${esc(q.title)}</h1>${q.context ? `<div class="ctx">${esc(q.context)}</div>` : ''}</div>
+          <div class="timer" id="timer" hidden>
+            <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="t-bg" cx="50" cy="50" r="42"/><circle class="t-fg" id="tfg" cx="50" cy="50" r="42" pathLength="100"/></svg>
+            <b id="tnum">25</b>
+          </div>
+        </div>
+        <div class="banner" id="banner"></div>`;
+    function setBanner(key, html, result) {
+      if (key === titleKey) return;
+      titleKey = key;
+      const b = $('banner');
+      b.className = 'banner ' + (result ? 'result' : 'hint');
+      b.innerHTML = html;
+      if (result) FX.splitWords(b, 45);
+      b.classList.remove('in'); void b.offsetWidth; b.classList.add('in');
+    }
+    // timer, the reveal moment and the vote milestones, as on a normal poll
+    function questionTail(s, n) {
+      if (!s.revealed && s.timeLeft > 0) startTimer(s.timeLeft, s.timerTotal);
+      else stopTimer(!s.revealed && s.timerTotal > 0);
+      if (revealedPrev === false && s.revealed) revealMoment(timesUp ? "TIME'S UP!" : 'REVEAL!');
+      revealedPrev = s.revealed;
+      if (lastN !== null && n > lastN) {
+        const hit = [10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500].find(m => lastN < m && n >= m);
+        if (hit) FX.toast($('toast'), `${hit} answers and counting!`);
+      }
+      lastN = n;
+    }
+
+    // ---------- AI WARM-UP: guess the next word ----------
+    // question = { type: 'nextword', sentence: 'The results were better than ___', options: [{ id: 'w', label: 'Your word' }],
+    //              model: [{ word, p }], lesson }. Phones type one word; the room's words form the cloud. On the reveal
+    // the blank fills with the model's pick and its ranking (an illustration) appears next to the room's words.
+    const sentenceHtml = (q, fill) => {
+      const [a, b = ''] = String(q.sentence || '').split(/_{2,}/);
+      return `${esc(a)}<span class="nw-blank${fill ? ' filled' : ''}">${fill ? esc(fill) : '<i></i><i></i><i></i>'}</span>${esc(b)}`;
+    };
+    function buildNextWord(s) {
+      const q = s.question;
+      $('titleblock').innerHTML = qHead(s, q);
+      $('content').innerHTML = `
+        <div class="nw" id="nw">
+          <div class="card nw-sent st" style="--i:0">
+            <p class="nw-text" id="nwText">${sentenceHtml(q)}</p>
+            <div class="nw-scan"><div class="qr">${T.qrHtml()}</div><div><b id="k-n" data-v="0">0</b><span>answers</span></div></div>
+          </div>
+          <div class="nw-grid">
+            <div class="card words st" style="--i:1">
+              <div class="card-h"><b>The room</b><span id="wlabel"></span></div>
+              <div class="cloud ${T.canControl ? 'can-edit' : ''}" id="cloud"><div class="w" id="measure" style="visibility:hidden;transition:none"><i></i></div></div>
+              <div class="cloud-empty" id="cloudEmpty">Type your next word on your phone<br>and watch the room's words appear</div>
+            </div>
+            <div class="card nw-model st" style="--i:2" id="nwModel">
+              <div class="card-h"><b>A language model</b><span>Illustration</span></div>
+              <div class="nw-wait" id="nwWait"><div class="nw-dots"><i></i><i></i><i></i></div><span>Its pick is revealed after yours</span></div>
+              <div class="nw-bars" id="nwBars">${(q.model || []).map((m, k) => `
+                <div class="nw-bar ${k === 0 ? 'top' : ''}" style="--k:${k};--p:${Math.max(0, Math.min(100, Number(m.p) || 0))}">
+                  <span class="nw-w">${esc(m.word)}</span><span class="nw-track"><i></i></span><b>${Math.round(Number(m.p) || 0)}%</b>
+                </div>`).join('')}</div>
+              ${q.lesson ? `<p class="nw-lesson" id="nwLesson">${esc(q.lesson)}</p>` : ''}
+            </div>
+          </div>
+        </div>`;
+      $('source').textContent = 'AI warm-up';
+      $('ticker').innerHTML = '';
+    }
+    function paintNextWord(s) {
+      const q = s.question, n = s.stats.n;
+      const top = Object.entries(s.words || {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+      const total = Object.values(s.words || {}).reduce((a, c) => a + c, 0);
+      const model = (q.model || [])[0];
+      FX.tween($('k-n'), n);
+      $('nw').classList.toggle('revealed', !!s.revealed);
+      const fill = s.revealed && model ? model.word : '';
+      const txt = $('nwText');
+      if (txt.dataset.f !== fill) { txt.dataset.f = fill; txt.innerHTML = sentenceHtml(q, fill); }
+      if (s.revealed) {
+        const same = top && model && norm(top[0]) === norm(model.word);
+        const pct = top && total ? Math.round(100 * top[1] / total) : 0;
+        const html = !top ? emphasise(`A language model would pick “${model ? model.word : '?'}”`)
+          : same ? emphasise(`${pct}% of you picked “${top[0]}”. So would a language model.`)
+          : emphasise(`You picked “${top[0]}”. A language model would pick “${model ? model.word : '?'}”.`);
+        setBanner('r:' + html, html, true);
+      } else setBanner(n ? 'v' : 'w', n ? 'Words are coming in… what is the most likely next word?' : 'Grab your phone and finish the sentence with one word', false);
+      scheduleCloud(s);
+      $('source').textContent = 'AI warm-up';
+      questionTail(s, n);
+    }
+    const norm = w => String(w || '').toLowerCase().trim();
+
+    // ---------- AI WARM-UP: spot the hallucination ----------
+    // question = { type: 'spot', prompt, options: [{ id, label (a sentence), correct? }], explain, lesson }.
+    // The big screen shows an assistant's answer; phones pick the sentence they think is made up. On the reveal the
+    // made-up sentence is marked, with how many spotted it and why it is wrong. "correct" never goes to the phones.
+    function buildSpot(s) {
+      const q = s.question;
+      $('titleblock').innerHTML = qHead(s, q);
+      $('content').innerHTML = `
+        <div class="spot" id="sp">
+          <div class="card sp-chat st" style="--i:0">
+            <div class="sp-head"><span class="sp-ava">${icon('help:spark')}</span><div><b>AI assistant</b>${q.prompt ? `<small>${esc(q.prompt)}</small>` : ''}</div></div>
+            <ol class="sp-list">${q.options.map((o, k) => `
+              <li class="sp-s" data-id="${esc(o.id)}" style="--k:${k}">
+                <span class="sp-num">${k + 1}</span>
+                <span class="sp-text">${esc(String(o.label).replace(/[\[\]]/g, ''))}</span>
+                <span class="sp-res"><span class="sp-track"><i></i></span><b class="sp-pct">0%</b></span>
+                <span class="sp-stamp">Made up</span>
+              </li>`).join('')}</ol>
+          </div>
+          <div class="sp-side">
+            <div class="card mini qr-mini st" style="--i:1">
+              <div class="mini-k">Which one is made up?</div>
+              <div class="qr">${T.qrHtml()}</div>
+              <div class="mini-n"><b id="k-n" data-v="0">0</b> answers</div>
+            </div>
+            <div class="card sp-why st" style="--i:2" id="spWhy">
+              <div class="mini-k">Why it is wrong</div>
+              <p>${esc(q.explain || '')}</p>
+              ${q.lesson ? `<p class="sp-lesson">${esc(q.lesson)}</p>` : ''}
+            </div>
+          </div>
+        </div>`;
+      $('source').textContent = 'AI warm-up';
+      $('ticker').innerHTML = '';
+    }
+    function paintSpot(s) {
+      const q = s.question, n = s.stats.n, made = q.options.find(o => o.correct);
+      FX.tween($('k-n'), n);
+      $('sp').classList.toggle('revealed', !!s.revealed);
+      document.querySelectorAll('.sp-s').forEach(li => {
+        const c = s.counts[li.dataset.id] || 0, pct = n ? Math.round(100 * c / n) : 0;
+        li.classList.toggle('made', !!(s.revealed && made && made.id === li.dataset.id));
+        li.style.setProperty('--f', s.revealed ? pct / 100 : 0);
+        FX.tween(li.querySelector('.sp-pct'), s.revealed ? pct : 0, v => Math.round(v) + '%');
+      });
+      if (s.revealed) {
+        const pct = n && made ? Math.round(100 * (s.counts[made.id] || 0) / n) : 0;
+        const html = !n ? emphasise('The made-up sentence is marked') : pct >= 60 ? emphasise(`Sharp eyes: ${pct}% spotted it`)
+          : pct >= 30 ? emphasise(`${pct}% spotted it. Convincing, right?`) : emphasise(`Only ${pct}% spotted it. That is how convincing AI can sound.`);
+        setBanner('r:' + html, html, true);
+      } else setBanner(n ? 'v' : 'w', n ? 'Answers are coming in… which sentence did the AI make up?' : 'One sentence is made up. Find it on your phone', false);
+      questionTail(s, n);
+    }
+
+    // ---------- IMPROVEMENT AWARDS: rate each improvement on five criteria ----------
+    // One colour per improvement, the same on every screen. Blue, orange and aqua from the validated reference
+    // palette (dataviz validator, against the dark slide surface: all checks pass, also for colour blindness).
+    const SERIES = ['#338ced', '#e76624', '#00a888'];
+    const serie = k => SERIES[k % SERIES.length];
+    const plainTxt = t => String(t || '').replace(/[\[\]]/g, '');
+    const whoOf = x => [x.presenter, x.team].filter(Boolean).map(ph).join(' · ');
+    function buildRate(s) {
+      const q = s.question, R = s.rate, me = R.list.find(x => x.qi === R.current) || R.list[0];
+      $('titleblock').innerHTML = `
+        <div class="qrow">
+          <div class="qbadge award"><span class="aw-ico">${TROPHY}</span><span>${me.k + 1} of ${R.list.length}</span></div>
+          <div class="qtext"><h1 id="qtitle">Rate: ${ph(q.title)}</h1>${whoOf(me) ? `<div class="ctx">${whoOf(me)}</div>` : ''}</div>
+        </div>
+        <div class="banner" id="banner"></div>`;
+      const C = R.criteria.length;
+      $('content').innerHTML = `
+        <div class="rt" id="rt">
+          <div class="card rt-chart st" style="--i:0">
+            <div class="card-h"><b>Strengths side by side</b><span>Average rating from 1 to 5 · no totals, no ranking</span></div>
+            <div class="rt-plot" style="--n:${C}">
+              <div class="rt-area">
+                ${[1, 2, 3, 4, 5].map(v => `<i class="rt-line" style="--v:${v}"><span>${v}</span></i>`).join('')}
+                ${R.criteria.map(c => `<div class="rt-g" data-c="${esc(c.id)}">${R.list.map(x => `
+                  <div class="rt-bar ${x.qi === R.current ? 'cur' : ''}" data-q="${x.qi}" style="--c:${serie(x.k)};--h:0"><b data-v="0"></b></div>`).join('')}</div>`).join('')}
+              </div>
+              <div class="rt-xs">${R.criteria.map(c => `<div class="rt-x">${icon(c.icon || 'help:target')}<span>${esc(c.label)}</span></div>`).join('')}</div>
+            </div>
+            <div class="rt-legend">${R.list.map(x => `<span class="${x.qi === R.current ? 'cur' : ''}"><i style="--c:${serie(x.k)}"></i><b>${ph(x.title)}</b><small id="rtN${x.qi}"></small></span>`).join('')}</div>
+          </div>
+          <div class="rt-side">
+            <div class="card rt-now st" style="--i:1;--c:${serie(me.k)}">
+              <div class="mini-k">Now rating</div>
+              <b>${ph(me.title)}</b>
+              ${whoOf(me) ? `<span>${whoOf(me)}</span>` : ''}
+              ${me.idea ? `<p>${ph(me.idea)}</p>` : ''}
+            </div>
+            <div class="card mini qr-mini st" style="--i:2">
+              <div class="mini-k">Scan to rate</div>
+              <div class="qr">${T.qrHtml()}</div>
+              <div class="mini-n"><b id="k-n" data-v="0">0</b> ratings</div>
+            </div>
+          </div>
+        </div>`;
+      $('source').textContent = 'Improvement Awards · anonymous';
+      $('ticker').innerHTML = '';
+    }
+    function paintRate(s) {
+      const R = s.rate, n = R.n;
+      FX.tween($('k-n'), n);
+      for (const x of R.list) {
+        for (const c of R.criteria) {
+          const bar = document.querySelector(`.rt-g[data-c="${c.id}"] .rt-bar[data-q="${x.qi}"]`);
+          if (!bar) continue;
+          const v = x.avg[c.id];
+          bar.style.setProperty('--h', v == null ? 0 : (v / 5).toFixed(3));
+          bar.classList.toggle('empty', v == null);
+          const b = bar.querySelector('b');
+          if (v != null) FX.tween(b, v, t => t.toFixed(1), 700); else { b.textContent = ''; b.dataset.v = 0; }
+        }
+        const nEl = $('rtN' + x.qi);
+        if (nEl) nEl.textContent = x.n ? `${x.n} rating${x.n === 1 ? '' : 's'}` : x.qi === R.current ? 'rating now' : 'up next';
+      }
+      setBanner(n ? 'v' + Math.min(n, 1) : 'w', n ? 'Ratings are coming in. Rate all five on your phone' : 'Scan the code and rate this improvement: five criteria, 1 to 5, fully anonymous', false);
+      lastN = n;
+    }
+
+    // "Now presenting": the improvement on stage, and what people will rate afterwards
+    function buildPresenting(s) {
+      const x = s.presenting;
+      $('titleblock').innerHTML = '';
+      $('content').innerHTML = `
+        <div class="pr" style="--c:${serie(x.k)}">
+          <div class="card pr-card st" style="--i:0">
+            <div class="pr-k">Now presenting · Improvement ${x.k + 1} of ${x.of}</div>
+            <h1 class="pr-name">${ph(x.title)}</h1>
+            ${whoOf(x) ? `<div class="pr-who">${whoOf(x)}</div>` : ''}
+            ${x.idea ? `<p class="pr-idea">${ph(x.idea)}</p>` : ''}
+          </div>
+          <div class="card pr-next st" style="--i:1">
+            <div class="mini-k">After the talk, rate it on</div>
+            <div class="pr-crit">${(x.criteria || []).map((c, i) => `<span style="--k:${i}">${icon(c.icon || 'help:target')}${esc(c.label)}</span>`).join('')}</div>
+            <div class="pr-note">Anonymous · 1 to 5 · no totals and no ranking: every improvement wins two category awards</div>
+          </div>
+        </div>`;
+      $('source').textContent = 'Improvement Awards';
+      $('ticker').innerHTML = '';
+    }
+
+    // The category awards: every improvement gets two, for its strongest scores compared with its own average.
+    let awardsKey = '';
+    function buildAwardsSlide(s) {
+      const sl = s.slide || {};
+      $('titleblock').innerHTML = `${bouncy(sl.title || 'And the awards go to…', 'mid')}<p class="sub">${ph(sl.subtitle || 'Two category awards each, for the strongest scores compared with their own average')}</p>`;
+      $('content').innerHTML = `<div class="awd" id="awd"></div>`;
+      $('source').textContent = 'Improvement Awards';
+      $('ticker').innerHTML = '';
+      awardsKey = '';
+      paintAwardsSlide(s);
+    }
+    function paintAwardsSlide(s) {
+      const box = $('awd'), A = s.awards;
+      if (!box || !A) return;
+      const key = JSON.stringify(A.list.map(x => [x.n, x.awards.map(w => w.id + w.score)]));
+      if (key === awardsKey) return;
+      const first = !awardsKey;
+      awardsKey = key;
+      const crit = A.criteria;
+      let j = 0;
+      box.style.setProperty('--n', A.list.length);
+      box.innerHTML = A.list.map(x => `
+        <div class="card awd-card st" style="--i:${x.k};--c:${serie(x.k)}">
+          <div class="awd-top"><span class="awd-dot"></span><div><b>${ph(x.title)}</b>${whoOf(x) ? `<span>${whoOf(x)}</span>` : ''}</div></div>
+          <div class="awd-badges">${x.awards.length ? x.awards.map(w => `
+            <div class="awd-b" style="--j:${j++}"><span class="awd-ico">${TROPHY}</span><div><b>${esc(w.award)}</b><small>${w.score.toFixed(1)} out of 5</small></div></div>`).join('')
+            : `<div class="awd-wait">Waiting for ratings…</div>`}</div>
+          <div class="awd-prof">${crit.map(c => {
+            const v = x.avg[c.id], won = x.awards.some(w => w.id === c.id);
+            return `<div class="awd-pb ${won ? 'won' : ''}"><i style="--h:${v == null ? 0 : (v / 5).toFixed(3)}"></i><b>${v == null ? '–' : v.toFixed(1)}</b><span>${esc(c.label)}</span></div>`;
+          }).join('')}</div>
+        </div>`).join('');
+      // one celebration, when the last award has landed
+      if (first && j) later(() => { if (!$('awd')) return; confetti.burst('top'); flashLights(); pulse.spike(1); }, 1600 + j * 650);
     }
 
     // ---------- AWARD: three nominees, a secret vote, a drumroll reveal ----------
@@ -3336,7 +3888,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       for (const [w, rec] of cloudEls) if (!seen.has(w)) { rec.el.remove(); cloudEls.delete(w); }
     }
 
-    // ---------- SLIDES: the rest of the all-hands deck ----------
+    // ---------- SLIDES: the rest of the deck ----------
     // Layouts: title, agenda, section, bullets, stats, shoutouts, quote, qa. Text in [brackets] is a placeholder.
     const ph = t => esc(t).replace(/\[([^\]]*)\]/g, '<span class="ph">[$1]</span>');
     function buildSlide(s) {
@@ -3363,8 +3915,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         </div>`;
       } else if (sl.type === 'agenda') {
         T2.innerHTML = head();
-        C.innerHTML = `<div class="card s-agenda st" style="--i:0"><ol>${(sl.items || []).map((it, k) => `
-          <li style="--k:${k}"><span class="time">${ph(it.time || '')}</span><span class="what"><b>${ph(it.title || '')}</b>${it.who ? `<small>${ph(it.who)}</small>` : ''}</span>${it.live ? '<span class="live-tag">Live poll</span>' : ''}</li>`).join('')}</ol></div>`;
+        C.innerHTML = `<div class="card s-agenda st ${(sl.items || []).length > 7 ? 'dense' : ''}" style="--i:0"><ol>${(sl.items || []).map((it, k) => `
+          <li style="--k:${k}"><span class="time">${ph(it.time || '')}</span><span class="what"><b>${ph(it.title || '')}</b>${it.who ? `<small>${ph(it.who)}</small>` : ''}</span>${it.live ? '<span class="live-tag">Interactive</span>' : ''}</li>`).join('')}</ol></div>`;
       } else if (sl.type === 'bullets') {
         T2.innerHTML = head();
         const pts = sl.points || [];
@@ -3422,11 +3974,15 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         buildTug(s);
       } else if (sl.type === 'kudos') {
         buildKudos(s);
+      } else if (sl.type === 'presenting' && s.presenting) {
+        buildPresenting(s);
+      } else if (sl.type === 'awards') {
+        buildAwardsSlide(s);
       } else if (sl.type === 'nominees') {
         T2.innerHTML = head();
         const list = s.nominees || [];
         C.innerHTML = `<div class="aw nominees"><div class="aw-cards" style="--n:${list.length}">${list.map((o, k) => nomineeCard(o, k)).join('')}</div></div>`;
-        $('source').textContent = 'Improvement Award';
+        $('source').textContent = s.nominees && s.question === undefined && !s.slide.question ? 'Improvement Awards' : 'Improvement Award';
       } else if (sl.type === 'quote') {
         T2.innerHTML = '';
         C.innerHTML = `<div class="s-quote"><div class="s-qmark">“</div><blockquote>${ph(sl.quote || '')}</blockquote>${sl.by ? `<div class="s-by">${ph(sl.by)}</div>` : ''}</div>`;
@@ -4189,7 +4745,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       if (a === 'sim') { const on = T.simulate(!T.simulating()); $('ctlSim').textContent = on ? '■ Stop simulation' : '▶ Simulate the room'; return; }
       if (!T.canControl) { $('status').textContent = T.controlHint || 'Only the presenter can control this screen'; return; }
       if (a === 'reveal' && latest && latest.tug) { if (!['countdown', 'go'].includes(latest.tug.phase)) T.act('tug', 'start'); return; }
-      if (a === 'reveal') { if (!latest || latest.stage !== 'question') return; a = latest.revealed ? 'conceal' : 'reveal'; }
+      if (a === 'reveal') { if (!latest || latest.stage !== 'question' || latest.question.type === 'rate') return; a = latest.revealed ? 'conceal' : 'reveal'; }
       if (a === 'reset') {
         if (Date.now() - resetArmed > 3000) { resetArmed = Date.now(); $('ctlReset').textContent = 'Click again to reset'; setTimeout(() => ($('ctlReset').textContent = 'Reset'), 3000); return; }
         resetArmed = 0; $('ctlReset').textContent = 'Reset';
@@ -4263,8 +4819,10 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       <section id="pick" hidden>
         <div class="q-head st" style="--i:0"><span class="q-k" id="qk"></span><span class="anon" title="Nobody sees who answered what"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Anonymous</span></div>
         <h1 class="q-t st" style="--i:1" id="qt"></h1>
+        <p class="q-sent st" style="--i:1" id="qsent" hidden></p>
         <p class="q-ctx st" style="--i:1" id="qctx" hidden></p>
         <div class="opts" id="opts" role="radiogroup"></div>
+        <div class="rate" id="rateBox" hidden></div>
         <div class="field st" id="wordField">
           <label for="word" id="wordLabel">One word (optional)</label>
           <input id="word" maxlength="24" autocomplete="off" autocapitalize="off" enterkeyhint="done" placeholder="It floats onto the big screen">
@@ -4277,7 +4835,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       <section id="done" class="done" hidden>
         <div class="hero" id="heroDone"></div>
         <h2>Locked in!</h2>
-        <p>Watch your answer race across the big screen. The next question pops up here by itself.</p>
+        <p id="doneText">Watch your answer race across the big screen. The next question pops up here by itself.</p>
         <div class="chosen" id="chosen"></div>
         <button class="link" id="change">Change my answer</button>
         <div class="react">
@@ -4447,8 +5005,10 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       if (s.stage !== 'question') {
         const sl = s.stage === 'slide' ? s.slide || {} : null;
         $('step').textContent = sl ? `${s.index + 1} / ${s.stepCount}` : 'Done!';
-        $('wrapTitle').textContent = 'Look up!';
-        $('wrapText').textContent = sl ? `On screen now: ${String(sl.title || s.nav || '').replace(/[\[\]]/g, '')}. The next poll pops up here by itself.` : 'The results and the road ahead are on the big screen now. Thanks for playing!';
+        $('wrapTitle').textContent = sl && sl.type === 'presenting' ? 'Listen in' : 'Look up!';
+        $('wrapText').textContent = sl && sl.type === 'presenting' ? 'After this talk you rate the improvement right here, on five criteria. Anonymous, of course.'
+          : sl && sl.type === 'awards' ? 'The Improvement Awards are on the big screen. Give the presenters a big applause!'
+          : sl ? `On screen now: ${String(sl.title || s.nav || '').replace(/[\[\]]/g, '')}. The next poll pops up here by itself.` : 'The results and the road ahead are on the big screen now. Thanks for playing!';
         if (shown === 'wrap' && sl && $('wrap').dataset.k !== String(s.index)) { shown = null; }
         $('wrap').dataset.k = s.index;
         return show('wrap');
@@ -4466,12 +5026,25 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         return show('wrap');
       }
       const checkin = s.group === 'checkin';
-      $('step').textContent = award ? 'Award' : checkin ? `Check-in ${s.qn} of ${s.qtotal}` : `Q${s.qn} of ${s.qtotal}`;
-      $('qk').textContent = award ? 'Improvement Award' : checkin ? 'February check-in' : `Question ${s.qn}`;
-      $('wordField').hidden = !!q.noWord;
+      const ai = s.group === 'ai';
+      $('step').textContent = award ? 'Award' : checkin ? `Check-in ${s.qn} of ${s.qtotal}` : ai ? `AI ${s.qn} of ${s.qtotal}` : `Q${s.qn} of ${s.qtotal}`;
+      $('qk').textContent = award ? 'Improvement Award' : checkin ? 'February check-in' : ai ? `AI warm-up ${s.qn} of ${s.qtotal}` : `Question ${s.qn}`;
+      // Improvement Awards: rate the improvement 1-5 on every criterion
+      if (q.type === 'rate') return renderRate(q);
+      $('pick').classList.remove('rating'); $('rateBox').hidden = true; $('send').textContent = 'Lock it in!';
+      $('doneText').textContent = q.type === 'nextword' ? "Watch the room's words appear on the big screen. The next question pops up here by itself." : 'Watch your answer race across the big screen. The next question pops up here by itself.';
+      // "guess the next word": no options to pick, the word itself is the answer
+      const nw = q.type === 'nextword';
+      $('pick').classList.toggle('nw', nw);
+      $('opts').hidden = nw;
+      $('wordField').hidden = !nw && !!q.noWord;
       $('qt').textContent = q.title;
       $('qctx').hidden = !q.context; $('qctx').textContent = q.context || '';
-      $('wordLabel').textContent = q.wordPrompt || 'One word (optional)';
+      $('qsent').hidden = !nw;
+      if (nw) { const [a, b = ''] = String(q.sentence || '').split(/_{2,}/); $('qsent').innerHTML = ''; $('qsent').append(a); const bl = document.createElement('span'); bl.className = 'blank'; bl.textContent = $('word').value.trim() || '…'; $('qsent').append(bl, b); }
+      $('wordLabel').textContent = q.wordPrompt || (nw ? 'Your next word' : 'One word (optional)');
+      $('word').placeholder = nw ? 'One word' : 'It floats onto the big screen';
+      if (nw) choice = (q.options[0] || {}).id || 'w';
       $('wordField').style.setProperty('--i', q.options.length + 2);
       if ($('opts').dataset.q !== String(s.index)) {
         $('opts').dataset.q = s.index;
@@ -4482,6 +5055,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
           b.setAttribute('role', 'radio');
           b.innerHTML = `${o.icon ? orbIcon(LANES[i % LANES.length], o.icon) : orbText(LANES[i % LANES.length], String(i + 1))}<span class="l"></span><span class="radio"></span>`;
           b.querySelector('.l').textContent = String(o.label).replace(/[\[\]]/g, '');
+          if (String(o.label).length > 60) b.classList.add('long');
           if (o.team || o.idea) { const sm = document.createElement('small'); sm.textContent = String(o.team || o.idea).replace(/[\[\]]/g, ''); b.querySelector('.l').appendChild(sm); }
           b.onclick = () => {
             choice = o.id; markChoice();
@@ -4492,15 +5066,63 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         });
       }
       markChoice();
-      $('send').disabled = !choice;
+      $('send').disabled = nw ? !$('word').value.trim() : !choice;
 
       if (s.mine && !editing) {
         const i = q.options.findIndex(x => x.id === s.mine.option), o = q.options[i];
         $('chosen').innerHTML = o ? `${o.icon ? orbIcon(LANES[i % LANES.length], o.icon) : orbText(LANES[i % LANES.length], String(i + 1))}<span></span>` : '';
-        if (o) $('chosen').lastChild.textContent = String(o.label).replace(/[\[\]]/g, '') + (s.mine.word ? ` · “${s.mine.word}”` : '');
+        if (o) $('chosen').lastChild.textContent = nw ? `“${s.mine.word}”` : String(o.label).replace(/[\[\]]/g, '') + (s.mine.word ? ` · “${s.mine.word}”` : '');
         show('done');
       } else show('pick');
     }
+    // ---------- Improvement Awards: rate on five criteria ----------
+    let ratings = {}, rateKey = '';
+    const criteriaOf = q => q.criteria || (T.config && T.config.criteria) || PulseCore.DEFAULT_CRITERIA;
+    function renderRate(q) {
+      const crit = criteriaOf(q);
+      $('step').textContent = `Rate ${s.qn} of ${s.qtotal}`;
+      $('qk').textContent = `Improvement ${s.qn} of ${s.qtotal}`;
+      $('qt').textContent = String(q.title || '').replace(/[\[\]]/g, '');
+      const who = [q.presenter, q.team].filter(Boolean).join(' · ').replace(/[\[\]]/g, '');
+      $('qctx').hidden = !who; $('qctx').textContent = who;
+      $('qsent').hidden = true; $('opts').hidden = true; $('wordField').hidden = true;
+      $('pick').classList.add('rating'); $('rateBox').hidden = false;
+      if (rateKey !== String(s.index)) {
+        rateKey = String(s.index);
+        ratings = s.mine && s.mine.ratings ? { ...s.mine.ratings } : {};
+        $('rateBox').innerHTML = `<div class="rt-scale"><span>1 = a little</span><span>5 = a lot</span></div>` + crit.map((c, i) => `
+          <div class="rt-row st" style="--i:${i + 2};--c:${LANES[i % LANES.length]}" data-c="${c.id}">
+            <div class="rt-l">${icon(c.icon || 'help:target')}<span></span></div>
+            <div class="rt-btns" role="radiogroup">${[1, 2, 3, 4, 5].map(v => `<button type="button" data-v="${v}" role="radio" aria-label="${v}">${v}</button>`).join('')}</div>
+          </div>`).join('');
+        crit.forEach((c, i) => { $('rateBox').querySelectorAll('.rt-l span')[i].textContent = c.label; });
+        $('rateBox').querySelectorAll('.rt-row').forEach(row => row.addEventListener('click', e => {
+          const b = e.target.closest('button[data-v]');
+          if (!b) return;
+          ratings[row.dataset.c] = Number(b.dataset.v);
+          paintRate(crit);
+          if (navigator.vibrate) navigator.vibrate(8);
+        }));
+      }
+      paintRate(crit);
+      $('doneText').textContent = 'Thanks for rating! Watch the results build up on the big screen.';
+      if (s.mine && s.mine.ratings && !editing) {
+        $('chosen').innerHTML = `<div class="rt-mine">${crit.map(c => `<span><b>${s.mine.ratings[c.id] || '–'}</b></span>`).join('')}</div>`;
+        $('chosen').querySelectorAll('.rt-mine span').forEach((el, i) => el.append(crit[i].label));
+        show('done');
+      } else show('pick');
+    }
+    function paintRate(crit) {
+      $('rateBox').querySelectorAll('.rt-row').forEach(row => {
+        const v = ratings[row.dataset.c] || 0;
+        row.classList.toggle('set', v > 0);
+        row.querySelectorAll('button').forEach(b => { const n = Number(b.dataset.v); b.classList.toggle('on', n <= v); b.classList.toggle('pick', n === v); b.setAttribute('aria-checked', n === v); });
+      });
+      const left = crit.filter(c => !ratings[c.id]).length;
+      $('send').disabled = left > 0;
+      $('send').textContent = left ? `Rate all ${crit.length} (${left} to go)` : 'Lock in my ratings';
+    }
+
     // ---------- tug of war ----------
     const TUG_COLORS = ['#5fb8ff', '#a08cff'];
     let tugJoined = null, myTaps = 0, tapRound = null;
@@ -4647,8 +5269,25 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       render();
     }
 
+    $('word').addEventListener('input', () => {
+      if (!s || !s.question || s.question.type !== 'nextword') return;
+      $('send').disabled = !$('word').value.trim();
+      const bl = $('qsent').querySelector('.blank'); if (bl) bl.textContent = $('word').value.trim() || '…';
+    });
     $('send').onclick = async () => {
+      if (s && s.question && s.question.type === 'rate') {
+        $('send').disabled = true;
+        const rect = $('send').getBoundingClientRect();
+        const res = await T.rate(current, ratings);
+        editing = false;
+        if (res === 'moved') { $('err').textContent = 'The screen just moved on. Please rate the one on screen now.'; $('err').hidden = false; }
+        else if (res !== 'ok') { $('err').textContent = 'Your ratings could not be saved. Check your connection and try again.'; $('err').hidden = false; $('send').disabled = false; return; }
+        else confetti.burst('point', { x: rect.left + rect.width / 2, y: rect.top });
+        $('send').textContent = 'Lock it in!';
+        return load();
+      }
       if (!choice) return;
+      if (s && s.question && s.question.type === 'nextword' && !$('word').value.trim()) return;
       $('send').disabled = true;
       const rect = $('send').getBoundingClientRect();
       const res = await T.vote(current, choice, $('word').value);
@@ -4799,6 +5438,16 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       }
       if (bc) bc.postMessage({ t: 'vote', token, v: body });
       return 'ok';
+    }
+    // Improvement Awards: a phone's ratings of the improvement on screen, 1-5 per criterion.
+    async function rate(index, ratings) {
+      const qi = qiNow();
+      if (index !== control.current || qi < 0) return 'moved';
+      const r = Core.cleanRatings(Core.criteriaOf(config, config.questions[qi]), ratings);
+      if (!r) return 'short';
+      if (mine.epoch !== control.epoch) mine = { epoch: control.epoch, answers: {} };
+      mine.answers[qi] = { ratings: r, ts: Date.now() };
+      return saveMine();
     }
     // Q&A: a phone keeps its own questions and upvotes under answers.ask, written like a vote.
     async function saveMine() {
@@ -4977,10 +5626,17 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         const q = config.questions[qi];
         const open = [];
         for (let k = 0; k < sim.connected; k++) if (!(sim.answers['bot' + k] || {})[qi]) open.push(k);
-        if (open.length) {
+        if (open.length && q.type === 'rate') {
+          // a simulated colleague rates around the demo means (or 3.8), with some spread
+          const k = open[(Math.random() * open.length) | 0], means = (q.demo && q.demo.means) || {};
+          const ratings = Object.fromEntries(Core.criteriaOf(config, q).map(c => [c.id, Math.max(1, Math.min(5, Math.round((means[c.id] ?? 3.8) + (Math.random() - .5) * 2.2)))]));
+          (sim.answers['bot' + k] ||= {})[qi] = { ratings, ts: Date.now() };
+          emit();
+        } else if (open.length) {
           const k = open[(Math.random() * open.length) | 0], words = (q.demo && q.demo.words) || [];
           const option = weighted(q);
-          (sim.answers['bot' + k] ||= {})[qi] = { option, word: words.length && Math.random() < .68 ? words[(Math.random() * words.length) | 0] : '', ts: Date.now() };
+          const always = q.type === 'nextword';
+          (sim.answers['bot' + k] ||= {})[qi] = { option, word: words.length && (always || Math.random() < .68) ? words[(Math.random() * words.length) | 0] : '', ts: Date.now() };
           emit({ pop: option });
         }
       }
@@ -5043,7 +5699,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       controlHint: '',
       qrHtml: () => '',
       subscribe(onState, onReact) { subs.state.push(onState); if (onReact) subs.react.push(onReact); emit(); },
-      act, vote, react, getState, ask, upvote, tugJoin, tugTap, sendKudos,
+      act, vote, rate, react, getState, ask, upvote, tugJoin, tugTap, sendKudos,
       config,
       summary: () => Core.summary(config, stateObj()),
       simulate: role === 'host' && !opts.noSim ? simulate : undefined,

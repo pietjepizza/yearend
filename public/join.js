@@ -23,8 +23,10 @@
       <section id="pick" hidden>
         <div class="q-head st" style="--i:0"><span class="q-k" id="qk"></span><span class="anon" title="Nobody sees who answered what"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Anonymous</span></div>
         <h1 class="q-t st" style="--i:1" id="qt"></h1>
+        <p class="q-sent st" style="--i:1" id="qsent" hidden></p>
         <p class="q-ctx st" style="--i:1" id="qctx" hidden></p>
         <div class="opts" id="opts" role="radiogroup"></div>
+        <div class="rate" id="rateBox" hidden></div>
         <div class="field st" id="wordField">
           <label for="word" id="wordLabel">One word (optional)</label>
           <input id="word" maxlength="24" autocomplete="off" autocapitalize="off" enterkeyhint="done" placeholder="It floats onto the big screen">
@@ -37,7 +39,7 @@
       <section id="done" class="done" hidden>
         <div class="hero" id="heroDone"></div>
         <h2>Locked in!</h2>
-        <p>Watch your answer race across the big screen. The next question pops up here by itself.</p>
+        <p id="doneText">Watch your answer race across the big screen. The next question pops up here by itself.</p>
         <div class="chosen" id="chosen"></div>
         <button class="link" id="change">Change my answer</button>
         <div class="react">
@@ -207,8 +209,10 @@
       if (s.stage !== 'question') {
         const sl = s.stage === 'slide' ? s.slide || {} : null;
         $('step').textContent = sl ? `${s.index + 1} / ${s.stepCount}` : 'Done!';
-        $('wrapTitle').textContent = 'Look up!';
-        $('wrapText').textContent = sl ? `On screen now: ${String(sl.title || s.nav || '').replace(/[\[\]]/g, '')}. The next poll pops up here by itself.` : 'The results and the road ahead are on the big screen now. Thanks for playing!';
+        $('wrapTitle').textContent = sl && sl.type === 'presenting' ? 'Listen in' : 'Look up!';
+        $('wrapText').textContent = sl && sl.type === 'presenting' ? 'After this talk you rate the improvement right here, on five criteria. Anonymous, of course.'
+          : sl && sl.type === 'awards' ? 'The Improvement Awards are on the big screen. Give the presenters a big applause!'
+          : sl ? `On screen now: ${String(sl.title || s.nav || '').replace(/[\[\]]/g, '')}. The next poll pops up here by itself.` : 'The results and the road ahead are on the big screen now. Thanks for playing!';
         if (shown === 'wrap' && sl && $('wrap').dataset.k !== String(s.index)) { shown = null; }
         $('wrap').dataset.k = s.index;
         return show('wrap');
@@ -226,12 +230,25 @@
         return show('wrap');
       }
       const checkin = s.group === 'checkin';
-      $('step').textContent = award ? 'Award' : checkin ? `Check-in ${s.qn} of ${s.qtotal}` : `Q${s.qn} of ${s.qtotal}`;
-      $('qk').textContent = award ? 'Improvement Award' : checkin ? 'February check-in' : `Question ${s.qn}`;
-      $('wordField').hidden = !!q.noWord;
+      const ai = s.group === 'ai';
+      $('step').textContent = award ? 'Award' : checkin ? `Check-in ${s.qn} of ${s.qtotal}` : ai ? `AI ${s.qn} of ${s.qtotal}` : `Q${s.qn} of ${s.qtotal}`;
+      $('qk').textContent = award ? 'Improvement Award' : checkin ? 'February check-in' : ai ? `AI warm-up ${s.qn} of ${s.qtotal}` : `Question ${s.qn}`;
+      // Improvement Awards: rate the improvement 1-5 on every criterion
+      if (q.type === 'rate') return renderRate(q);
+      $('pick').classList.remove('rating'); $('rateBox').hidden = true; $('send').textContent = 'Lock it in!';
+      $('doneText').textContent = q.type === 'nextword' ? "Watch the room's words appear on the big screen. The next question pops up here by itself." : 'Watch your answer race across the big screen. The next question pops up here by itself.';
+      // "guess the next word": no options to pick, the word itself is the answer
+      const nw = q.type === 'nextword';
+      $('pick').classList.toggle('nw', nw);
+      $('opts').hidden = nw;
+      $('wordField').hidden = !nw && !!q.noWord;
       $('qt').textContent = q.title;
       $('qctx').hidden = !q.context; $('qctx').textContent = q.context || '';
-      $('wordLabel').textContent = q.wordPrompt || 'One word (optional)';
+      $('qsent').hidden = !nw;
+      if (nw) { const [a, b = ''] = String(q.sentence || '').split(/_{2,}/); $('qsent').innerHTML = ''; $('qsent').append(a); const bl = document.createElement('span'); bl.className = 'blank'; bl.textContent = $('word').value.trim() || '…'; $('qsent').append(bl, b); }
+      $('wordLabel').textContent = q.wordPrompt || (nw ? 'Your next word' : 'One word (optional)');
+      $('word').placeholder = nw ? 'One word' : 'It floats onto the big screen';
+      if (nw) choice = (q.options[0] || {}).id || 'w';
       $('wordField').style.setProperty('--i', q.options.length + 2);
       if ($('opts').dataset.q !== String(s.index)) {
         $('opts').dataset.q = s.index;
@@ -242,6 +259,7 @@
           b.setAttribute('role', 'radio');
           b.innerHTML = `${o.icon ? orbIcon(LANES[i % LANES.length], o.icon) : orbText(LANES[i % LANES.length], String(i + 1))}<span class="l"></span><span class="radio"></span>`;
           b.querySelector('.l').textContent = String(o.label).replace(/[\[\]]/g, '');
+          if (String(o.label).length > 60) b.classList.add('long');
           if (o.team || o.idea) { const sm = document.createElement('small'); sm.textContent = String(o.team || o.idea).replace(/[\[\]]/g, ''); b.querySelector('.l').appendChild(sm); }
           b.onclick = () => {
             choice = o.id; markChoice();
@@ -252,15 +270,63 @@
         });
       }
       markChoice();
-      $('send').disabled = !choice;
+      $('send').disabled = nw ? !$('word').value.trim() : !choice;
 
       if (s.mine && !editing) {
         const i = q.options.findIndex(x => x.id === s.mine.option), o = q.options[i];
         $('chosen').innerHTML = o ? `${o.icon ? orbIcon(LANES[i % LANES.length], o.icon) : orbText(LANES[i % LANES.length], String(i + 1))}<span></span>` : '';
-        if (o) $('chosen').lastChild.textContent = String(o.label).replace(/[\[\]]/g, '') + (s.mine.word ? ` · “${s.mine.word}”` : '');
+        if (o) $('chosen').lastChild.textContent = nw ? `“${s.mine.word}”` : String(o.label).replace(/[\[\]]/g, '') + (s.mine.word ? ` · “${s.mine.word}”` : '');
         show('done');
       } else show('pick');
     }
+    // ---------- Improvement Awards: rate on five criteria ----------
+    let ratings = {}, rateKey = '';
+    const criteriaOf = q => q.criteria || (T.config && T.config.criteria) || PulseCore.DEFAULT_CRITERIA;
+    function renderRate(q) {
+      const crit = criteriaOf(q);
+      $('step').textContent = `Rate ${s.qn} of ${s.qtotal}`;
+      $('qk').textContent = `Improvement ${s.qn} of ${s.qtotal}`;
+      $('qt').textContent = String(q.title || '').replace(/[\[\]]/g, '');
+      const who = [q.presenter, q.team].filter(Boolean).join(' · ').replace(/[\[\]]/g, '');
+      $('qctx').hidden = !who; $('qctx').textContent = who;
+      $('qsent').hidden = true; $('opts').hidden = true; $('wordField').hidden = true;
+      $('pick').classList.add('rating'); $('rateBox').hidden = false;
+      if (rateKey !== String(s.index)) {
+        rateKey = String(s.index);
+        ratings = s.mine && s.mine.ratings ? { ...s.mine.ratings } : {};
+        $('rateBox').innerHTML = `<div class="rt-scale"><span>1 = a little</span><span>5 = a lot</span></div>` + crit.map((c, i) => `
+          <div class="rt-row st" style="--i:${i + 2};--c:${LANES[i % LANES.length]}" data-c="${c.id}">
+            <div class="rt-l">${icon(c.icon || 'help:target')}<span></span></div>
+            <div class="rt-btns" role="radiogroup">${[1, 2, 3, 4, 5].map(v => `<button type="button" data-v="${v}" role="radio" aria-label="${v}">${v}</button>`).join('')}</div>
+          </div>`).join('');
+        crit.forEach((c, i) => { $('rateBox').querySelectorAll('.rt-l span')[i].textContent = c.label; });
+        $('rateBox').querySelectorAll('.rt-row').forEach(row => row.addEventListener('click', e => {
+          const b = e.target.closest('button[data-v]');
+          if (!b) return;
+          ratings[row.dataset.c] = Number(b.dataset.v);
+          paintRate(crit);
+          if (navigator.vibrate) navigator.vibrate(8);
+        }));
+      }
+      paintRate(crit);
+      $('doneText').textContent = 'Thanks for rating! Watch the results build up on the big screen.';
+      if (s.mine && s.mine.ratings && !editing) {
+        $('chosen').innerHTML = `<div class="rt-mine">${crit.map(c => `<span><b>${s.mine.ratings[c.id] || '–'}</b></span>`).join('')}</div>`;
+        $('chosen').querySelectorAll('.rt-mine span').forEach((el, i) => el.append(crit[i].label));
+        show('done');
+      } else show('pick');
+    }
+    function paintRate(crit) {
+      $('rateBox').querySelectorAll('.rt-row').forEach(row => {
+        const v = ratings[row.dataset.c] || 0;
+        row.classList.toggle('set', v > 0);
+        row.querySelectorAll('button').forEach(b => { const n = Number(b.dataset.v); b.classList.toggle('on', n <= v); b.classList.toggle('pick', n === v); b.setAttribute('aria-checked', n === v); });
+      });
+      const left = crit.filter(c => !ratings[c.id]).length;
+      $('send').disabled = left > 0;
+      $('send').textContent = left ? `Rate all ${crit.length} (${left} to go)` : 'Lock in my ratings';
+    }
+
     // ---------- tug of war ----------
     const TUG_COLORS = ['#5fb8ff', '#a08cff'];
     let tugJoined = null, myTaps = 0, tapRound = null;
@@ -407,8 +473,25 @@
       render();
     }
 
+    $('word').addEventListener('input', () => {
+      if (!s || !s.question || s.question.type !== 'nextword') return;
+      $('send').disabled = !$('word').value.trim();
+      const bl = $('qsent').querySelector('.blank'); if (bl) bl.textContent = $('word').value.trim() || '…';
+    });
     $('send').onclick = async () => {
+      if (s && s.question && s.question.type === 'rate') {
+        $('send').disabled = true;
+        const rect = $('send').getBoundingClientRect();
+        const res = await T.rate(current, ratings);
+        editing = false;
+        if (res === 'moved') { $('err').textContent = 'The screen just moved on. Please rate the one on screen now.'; $('err').hidden = false; }
+        else if (res !== 'ok') { $('err').textContent = 'Your ratings could not be saved. Check your connection and try again.'; $('err').hidden = false; $('send').disabled = false; return; }
+        else confetti.burst('point', { x: rect.left + rect.width / 2, y: rect.top });
+        $('send').textContent = 'Lock it in!';
+        return load();
+      }
       if (!choice) return;
+      if (s && s.question && s.question.type === 'nextword' && !$('word').value.trim()) return;
       $('send').disabled = true;
       const rect = $('send').getBoundingClientRect();
       const res = await T.vote(current, choice, $('word').value);

@@ -8,6 +8,7 @@
 
   function titleOf(s) {
     if (s.stage === 'question') return s.question.title;
+    if (s.stage === 'slide' && s.presenting) return 'Now presenting: ' + s.presenting.title;
     if (s.stage === 'slide') return (s.slide && (s.slide.title || s.slide.type)) || s.nav;
     if (s.stage === 'lobby') return (s.lobby && s.lobby.title) || 'Join';
     if (s.stage === 'roadmap') return (s.roadmap && s.roadmap.title) || 'The road ahead';
@@ -16,7 +17,10 @@
     return s.nav;
   }
   function kindOf(s) {
-    if (s.stage === 'question') return s.question.type === 'award' ? 'Award vote' : s.group === 'checkin' ? `Check-in poll ${s.qn} of ${s.qtotal}` : `Poll ${s.qn} of ${s.qtotal}`;
+    if (s.stage === 'question' && s.question.type === 'rate') return `Improvement rating ${s.qn} of ${s.qtotal}`;
+    if (s.stage === 'slide' && s.slide && s.slide.type === 'awards') return 'Improvement Awards';
+    if (s.stage === 'slide' && s.slide && s.slide.type === 'presenting') return 'Improvement Awards · presentation';
+    if (s.stage === 'question') return s.question.type === 'award' ? 'Award vote' : s.group === 'checkin' ? `Check-in poll ${s.qn} of ${s.qtotal}` : s.group === 'ai' ? `AI warm-up ${s.qn} of ${s.qtotal}` : `Poll ${s.qn} of ${s.qtotal}`;
     if (s.stage === 'slide') return s.slide && s.slide.type === 'qa' ? 'Live Q&A' : s.slide && s.slide.type === 'tug' ? 'Tug of war' : s.slide && s.slide.type === 'kudos' ? 'Kudos wall' : 'Slide';
     return KIND[s.stage] || s.stage;
   }
@@ -87,16 +91,27 @@
     let timerBase = 0, timerAt = 0;
     function liveInfo(s) {
       const parts = [];
-      if (s.stage === 'question') {
+      if (s.stage === 'question' && s.rate) {
+        parts.push(`<span><b>${s.rate.n}</b> rating${s.rate.n === 1 ? '' : 's'}</span>`, '<span>Results are live on the big screen</span>');
+      } else if (s.stage === 'question') {
         const n = s.stats.n;
         parts.push(`<span><b>${n}</b> vote${n === 1 ? '' : 's'}</span>`);
         if (!s.revealed && s.timerTotal) { const left = Math.max(0, Math.ceil((timerBase - (Date.now() - timerAt)) / 1000)); parts.push(`<span><b>${left}</b> s left</span>`); }
         parts.push(`<span>${s.revealed ? 'Results shown' : 'Results hidden'}</span>`);
-        if (s.revealed && s.stats.n) parts.push(`<span>Top: <b>${esc(plain(s.stats.top))}</b> (${s.stats.topPct}%)</span>`);
+        const q = s.question || {};
+        if (q.type === 'nextword') {
+          const top = Object.entries(s.words || {}).sort((a, b) => b[1] - a[1])[0], m = (q.model || [])[0];
+          if (top) parts.push(`<span>Room: <b>${esc(top[0])}</b></span>`);
+          if (m) parts.push(`<span>Model: <b>${esc(m.word)}</b></span>`);
+        } else if (q.type === 'spot') {
+          const made = (q.options || []).find(o => o.correct);
+          if (s.revealed && s.stats.n && made) parts.push(`<span>Spotted it: <b>${Math.round(100 * (s.counts[made.id] || 0) / s.stats.n)}%</b></span>`);
+        } else if (s.revealed && s.stats.n) parts.push(`<span>Top: <b>${esc(plain(s.stats.top))}</b> (${s.stats.topPct}%)</span>`);
       } else if (s.stage === 'lobby') parts.push(`<span><b>${s.connected || 0}</b> phones connected</span>`);
       else if (s.tug) parts.push(`<span>Phase: <b>${esc(s.tug.phase || 'ready')}</b></span>`, `<span>Players <b>${s.tug.players[0]}</b> vs <b>${s.tug.players[1]}</b></span>`, `<span>Pulls <b>${s.tug.taps[0]}</b> vs <b>${s.tug.taps[1]}</b></span>`);
       else if (s.kudos) parts.push(`<span><b>${s.kudos.length}</b> kudos</span>`, ...s.kudos.slice(0, 3).map(k => `<span class="nv-q">For ${esc(k.to)} · ${esc(k.text)}</span>`));
       else if (s.qa) parts.push(`<span><b>${s.qa.length}</b> question${s.qa.length === 1 ? '' : 's'}</span>`, ...s.qa.slice(0, 3).map(x => `<span class="nv-q">▲ ${x.votes} · ${esc(x.text)}</span>`));
+      else if (s.awards) s.awards.list.forEach(x => parts.push(`<span><b>${esc(plain(x.title))}</b>: ${x.awards.map(w => esc(w.award)).join(', ') || 'no ratings yet'}</span>`));
       else if (s.participants != null) parts.push(`<span><b>${s.participants}</b> people have voted so far</span>`);
       $('nvLive').innerHTML = parts.join('');
     }
@@ -109,7 +124,7 @@
       $('nvTitle').textContent = plain(titleOf(s));
       $('nvNotes').innerHTML = s.notes ? esc(s.notes).replace(/\[([^\]]*)\]/g, '<span class="ph">[$1]</span>').replace(/\n/g, '<br>') : '<span class="nv-empty">No notes for this screen. Add them as "notes" in the running order.</span>';
       $('nvNext').textContent = s.next ? 'then: ' + s.next : 'End of this part of the show';
-      $('nvReveal').hidden = s.stage !== 'question' && !s.tug;
+      $('nvReveal').hidden = (s.stage !== 'question' && !s.tug) || !!(s.question && s.question.type === 'rate');
       $('nvReveal').innerHTML = (s.tug ? (s.tug.phase === 'done' ? 'Rematch' : 'Start the tug of war') : s.revealed ? 'Hide results' : s.question && s.question.type === 'award' ? 'Reveal the winner' : 'Reveal results') + '<span class="nv-kbd"> (H)</span>';
       liveInfo(s);
       // the running order, built once from the content
