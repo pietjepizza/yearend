@@ -113,7 +113,7 @@
       else if (s.tug) parts.push(`<span>Phase: <b>${esc(s.tug.phase || 'ready')}</b></span>`, `<span>Players <b>${s.tug.players[0]}</b> vs <b>${s.tug.players[1]}</b></span>`, `<span>Pulls <b>${s.tug.taps[0]}</b> vs <b>${s.tug.taps[1]}</b></span>`);
       else if (s.kudos) parts.push(`<span><b>${s.kudos.length}</b> kudos</span>`, ...s.kudos.slice(0, 3).map(k => `<span class="nv-q">For ${esc(k.to)} · ${esc(k.text)}</span>`));
       else if (s.qa) parts.push(`<span><b>${s.qa.length}</b> question${s.qa.length === 1 ? '' : 's'}</span>`, ...s.qa.slice(0, 3).map(x => `<span class="nv-q">▲ ${x.votes} · ${esc(x.text)}</span>`));
-      else if (s.slide && s.slide.type === 'film') parts.push('<span>Plays full screen with sound as soon as this screen opens</span>', '<span>Skip or replay: <b>H</b> or the button above</span>');
+      else if (s.slide && s.slide.type === 'film') parts.push('<span>Plays with sound as soon as this screen opens</span>', '<span>Skip or replay: <b>H</b> or the button above</span>');
       else if (s.awards) s.awards.list.forEach(x => parts.push(`<span><b>${esc(plain(x.title))}</b>: ${x.awards.map(w => esc(w.award)).join(', ') || 'no ratings yet'}</span>`));
       else if (s.participants != null) parts.push(`<span><b>${s.participants}</b> people have voted so far</span>`);
       $('nvLive').innerHTML = parts.join('');
