@@ -1496,34 +1496,14 @@ body.notes-mode { background: #07062f; overflow: auto; }
 .film-wait { position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.2); max-width: 60ch; padding: 0 calc(var(--u) * 3); text-align: center; color: rgba(255, 255, 255, .62); font-weight: 600; font-size: calc(var(--u) * 1.3); }
 .deck.cinema > .lights, .deck.cinema .topbar, .deck.cinema .foot { opacity: 0; transition: opacity .6s; }
 
-/* ---------- film inside the slide: a video window that opens, then plays, with a progress bar ---------- */
-.film-slide { flex: 1; display: flex; min-height: 0; padding-bottom: calc(var(--u) * .4); }
+/* ---------- film inside the slide: the HTML opens in a frame in the middle, the slide stays around it ---------- */
+.film-slide { flex: 1; display: flex; min-height: 0; padding-bottom: calc(var(--u) * .6); }
 .film-box { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; container-type: size; }
-.film-win { width: min(100cqw, calc((100cqh - var(--u) * 3.4) * 16 / 9)); display: flex; flex-direction: column; gap: calc(var(--u) * .9); }
-.film-player { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: calc(var(--u) * 1.1); overflow: hidden; background: #1f2b2a; border: 1px solid rgba(255, 255, 255, .2); box-shadow: 0 calc(var(--u) * 2) calc(var(--u) * 6) rgba(0, 0, 20, .6), 0 0 calc(var(--u) * 4) rgba(95, 184, 255, .2); transform-origin: 50% 55%; animation: filmopen 1.1s cubic-bezier(.2, 1.2, .35, 1) both .2s; }
-@keyframes filmopen { 0% { opacity: 0; transform: scale(.3); filter: blur(10px); } 45% { opacity: 1; filter: none; } 100% { opacity: 1; transform: none; } }
-.film-poster { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1.2); background: radial-gradient(ellipse at 50% 42%, #2c3b39, #1f2b2a 60%, #151d1c); }
-.film-play { width: calc(var(--u) * 7); height: calc(var(--u) * 7); border-radius: 50%; display: grid; place-items: center; background: rgba(236, 235, 226, .95); color: #1f2b2a; box-shadow: 0 0 0 calc(var(--u) * .8) rgba(236, 235, 226, .18), 0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(0, 0, 0, .4); animation: filmpulse 1.6s ease-in-out infinite; }
-.film-play svg { width: 46%; margin-left: 8%; }
-@keyframes filmpulse { 50% { box-shadow: 0 0 0 calc(var(--u) * 1.6) rgba(236, 235, 226, .1), 0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(0, 0, 0, .4); } }
-.film-poster.pressed .film-play { animation: filmpress .5s ease forwards; }
-@keyframes filmpress { 35% { transform: scale(.82); } 100% { transform: scale(1.3); opacity: 0; } }
-.film-k { font-family: var(--display); font-weight: 600; font-size: calc(var(--u) * 1.2); letter-spacing: .14em; text-transform: uppercase; color: rgba(236, 235, 226, .7); transition: opacity .3s; }
-.film-poster.pressed .film-k { opacity: 0; }
-.film-miss { max-width: 60ch; padding: 0 calc(var(--u) * 3); text-align: center; color: rgba(236, 235, 226, .8); font-weight: 600; font-size: calc(var(--u) * 1.2); line-height: 1.5; }
-.film-player .film-frame { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .7s ease; }
+.film-player { position: relative; width: min(100cqw, 100cqh * 16 / 9); aspect-ratio: 16 / 9; display: grid; place-items: center; border-radius: var(--r); overflow: hidden; background: var(--glass); border: 1px solid var(--line); box-shadow: 0 calc(var(--u) * 1.6) calc(var(--u) * 5) rgba(0, 0, 20, .5); animation: filmopen .9s var(--ease) both .15s; }
+@keyframes filmopen { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+.film-player .film-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .8s ease; }
 .film-player .film-frame.in { opacity: 1; }
-.film-bar { display: flex; align-items: center; gap: calc(var(--u) * 1); height: calc(var(--u) * 2.5); padding: 0 calc(var(--u) * .4); opacity: 0; animation: chfade .5s ease forwards 1.3s; }
-.film-state { flex: none; width: calc(var(--u) * 2.2); height: calc(var(--u) * 2.2); color: var(--fg); }
-.film-state svg { width: 100%; height: 100%; display: block; }
-.film-track { flex: 1; height: calc(var(--u) * .45); border-radius: 999px; background: rgba(255, 255, 255, .14); overflow: hidden; }
-.film-track i { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--sky); }
-.film-player.playing + .film-bar .film-track i { box-shadow: 0 0 calc(var(--u) * .8) rgba(95, 184, 255, .7); }
-.film-time { flex: none; min-width: 6.5em; text-align: right; font-size: calc(var(--u) * 1.1); font-weight: 600; color: var(--fg-2); font-variant-numeric: tabular-nums; }
-/* after the press: a quiet loading ring until the film starts */
-.film-poster::after { content: ''; position: absolute; width: calc(var(--u) * 7); height: calc(var(--u) * 7); border-radius: 50%; border: calc(var(--u) * .3) solid rgba(236, 235, 226, .15); border-top-color: rgba(236, 235, 226, .85); opacity: 0; }
-.film-poster.pressed::after { animation: filmspin .9s linear infinite, chfade .3s ease forwards .45s; }
-@keyframes filmspin { to { transform: rotate(360deg); } }
+.film-miss { max-width: 60ch; padding: 0 calc(var(--u) * 3); text-align: center; color: var(--fg-2); font-weight: 600; font-size: calc(var(--u) * 1.2); line-height: 1.5; }
 
 </style>
 <div id="app"></div>
@@ -3584,32 +3564,10 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       const v = document.querySelector('video');
       if (v) { v.addEventListener('loadedmetadata', () => tell('ready', { duration: v.duration })); v.addEventListener('play', () => tell('playing')); v.addEventListener('ended', () => tell('done')); }
     })();<\/script>`;
-    // The film opens inside the slide, as a video window: the deck's header, title and footer stay, a small window
-    // with a play button grows to full size, then the film starts, with a progress bar underneath.
-    // With "fullscreen": true it plays over the whole screen instead.
-    const PLAY_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
-    const PAUSE_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="4" height="13" rx="1" fill="currentColor"/><rect x="13.5" y="5.5" width="4" height="13" rx="1" fill="currentColor"/></svg>';
-    const REPLAY_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.1-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M6.5 3v4.5H11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    let filmDur = 0, filmAt = 0, filmRaf = 0, filmShow = null;
-    const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-    function filmProgress(state) {
-      cancelAnimationFrame(filmRaf);
-      const ico = $('filmState'), prog = $('filmProg'), time = $('filmTime');
-      if (!ico) return;
-      $('filmPlayer') && $('filmPlayer').classList.toggle('playing', state === 'playing');
-      ico.innerHTML = state === 'playing' ? PAUSE_ICO : state === 'done' ? REPLAY_ICO : PLAY_ICO;
-      if (state === 'done') { prog.style.width = '100%'; time.textContent = filmDur ? `${mmss(filmDur)} / ${mmss(filmDur)}` : ''; return; }
-      if (state !== 'playing') return;
-      filmAt = performance.now();
-      const tick = () => {
-        if (!$('filmProg')) return;
-        const el = (performance.now() - filmAt) / 1000, d = filmDur || 0;
-        $('filmProg').style.width = d ? Math.min(100, 100 * el / d).toFixed(2) + '%' : '0%';
-        $('filmTime').textContent = d ? `${mmss(Math.min(el, d))} / ${mmss(d)}` : mmss(el);
-        if (!d || el < d) filmRaf = requestAnimationFrame(tick);
-      };
-      tick();
-    }
+    // The film opens inside the slide: the deck's header, title and footer stay, and in the middle the HTML file
+    // itself opens in a frame (it stays HTML: nothing is turned into a video). With "fullscreen": true it covers
+    // the whole screen instead.
+    let filmShow = null;
     function filmFrameFor(html, sl) {
       const f = document.createElement('iframe');
       f.className = 'film-frame'; f.title = sl.title || 'Film';
@@ -3620,7 +3578,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     }
     function buildFilm(s) {
       const sl = s.slide || {}, idx = s.index, full = !!sl.fullscreen;
-      filmLast = s.film ? s.film.at : 0; filmDur = 0; filmShow = null; cancelAnimationFrame(filmRaf);
+      filmLast = s.film ? s.film.at : 0; filmShow = null;
       $('source').textContent = sl.label || sl.title || 'Film';
       $('ticker').innerHTML = '';
       const missing = `This film is not uploaded yet.${T.canControl ? ` Put it in media/${esc(sl.media || '…')}.html and run npm run content:push.` : ''}`;
@@ -3638,29 +3596,15 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         return;
       }
       $('titleblock').innerHTML = sl.title ? `${bouncy(sl.title, 'mid')}${sl.subtitle ? `<p class="sub">${ph(sl.subtitle)}</p>` : ''}` : '';
-      $('content').innerHTML = `
-        <div class="film-slide" id="film">
-          <div class="film-box"><div class="film-win">
-            <div class="film-player" id="filmPlayer">
-              <div class="film-poster" id="filmPoster"><span class="film-play">${PLAY_ICO}</span>${sl.label ? `<span class="film-k">${esc(sl.label)}</span>` : ''}</div>
-            </div>
-            <div class="film-bar" id="filmBar">
-              <span class="film-state" id="filmState">${PLAY_ICO}</span>
-              <span class="film-track"><i id="filmProg"></i></span>
-              <span class="film-time" id="filmTime"></span>
-            </div>
-          </div></div>
-        </div>`;
-      // the window opens (CSS), the play button is pressed, then the film fades in and starts
-      later(() => { const p = $('filmPoster'); if (p) p.classList.add('pressed'); }, 1250);
-      Promise.all([load, new Promise(res => later(res, 1500))]).then(([html]) => {
+      $('content').innerHTML = `<div class="film-slide" id="film"><div class="film-box"><div class="film-player" id="filmPlayer"></div></div></div>`;
+      // the frame opens (CSS); the HTML fades in once it really starts, so its end card never flashes first
+      Promise.all([load, new Promise(res => later(res, 900))]).then(([html]) => {
         if (!$('filmPlayer') || !latest || latest.index !== idx) return;
         const f = filmFrameFor(html, sl);
         $('filmPlayer').appendChild(f); filmFrame = f;
-        // the film fades in when it really starts (or when it waits for a click), so its end card never flashes first
-        filmShow = () => { if (f.classList.contains('in')) return; f.classList.add('in'); later(() => { const p = $('filmPoster'); if (p) p.remove(); }, 700); };
-        f.addEventListener('load', () => later(() => filmShow && filmShow(), 8000));   // a film without the bridge shows after a moment
-      }).catch(() => { const p = $('filmPoster'); if (p) { p.classList.remove('pressed'); p.innerHTML = `<span class="film-miss">${missing}</span>`; } });
+        filmShow = () => f.classList.add('in');
+        f.addEventListener('load', () => later(() => filmShow && filmShow(), 6000));   // HTML without the bridge shows after a moment
+      }).catch(() => { const p = $('filmPlayer'); if (p) p.innerHTML = `<span class="film-miss">${missing}</span>`; });
     }
     function paintFilm(s) {
       const f = s.film;
@@ -3671,9 +3615,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     addEventListener('message', e => {
       if (!filmFrame || e.source !== filmFrame.contentWindow || !e.data || !e.data.pulseFilmState) return;
       const st = e.data.pulseFilmState;
-      if (st === 'ready' && e.data.duration) filmDur = Number(e.data.duration) || 0;
       if (st === 'gate') FX.toast($('toast'), 'Click the film once to start it with sound');
-      if (st === 'playing' || st === 'done' || st === 'gate') { if (filmShow) filmShow(); filmProgress(st); }
+      if ((st === 'playing' || st === 'done' || st === 'gate') && filmShow) filmShow();
     });
     // fetch the films a little after start, so they are ready when their screen comes up
     setTimeout(() => {

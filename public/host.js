@@ -910,32 +910,10 @@
       const v = document.querySelector('video');
       if (v) { v.addEventListener('loadedmetadata', () => tell('ready', { duration: v.duration })); v.addEventListener('play', () => tell('playing')); v.addEventListener('ended', () => tell('done')); }
     })();<\/script>`;
-    // The film opens inside the slide, as a video window: the deck's header, title and footer stay, a small window
-    // with a play button grows to full size, then the film starts, with a progress bar underneath.
-    // With "fullscreen": true it plays over the whole screen instead.
-    const PLAY_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
-    const PAUSE_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="4" height="13" rx="1" fill="currentColor"/><rect x="13.5" y="5.5" width="4" height="13" rx="1" fill="currentColor"/></svg>';
-    const REPLAY_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.1-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M6.5 3v4.5H11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    let filmDur = 0, filmAt = 0, filmRaf = 0, filmShow = null;
-    const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-    function filmProgress(state) {
-      cancelAnimationFrame(filmRaf);
-      const ico = $('filmState'), prog = $('filmProg'), time = $('filmTime');
-      if (!ico) return;
-      $('filmPlayer') && $('filmPlayer').classList.toggle('playing', state === 'playing');
-      ico.innerHTML = state === 'playing' ? PAUSE_ICO : state === 'done' ? REPLAY_ICO : PLAY_ICO;
-      if (state === 'done') { prog.style.width = '100%'; time.textContent = filmDur ? `${mmss(filmDur)} / ${mmss(filmDur)}` : ''; return; }
-      if (state !== 'playing') return;
-      filmAt = performance.now();
-      const tick = () => {
-        if (!$('filmProg')) return;
-        const el = (performance.now() - filmAt) / 1000, d = filmDur || 0;
-        $('filmProg').style.width = d ? Math.min(100, 100 * el / d).toFixed(2) + '%' : '0%';
-        $('filmTime').textContent = d ? `${mmss(Math.min(el, d))} / ${mmss(d)}` : mmss(el);
-        if (!d || el < d) filmRaf = requestAnimationFrame(tick);
-      };
-      tick();
-    }
+    // The film opens inside the slide: the deck's header, title and footer stay, and in the middle the HTML file
+    // itself opens in a frame (it stays HTML: nothing is turned into a video). With "fullscreen": true it covers
+    // the whole screen instead.
+    let filmShow = null;
     function filmFrameFor(html, sl) {
       const f = document.createElement('iframe');
       f.className = 'film-frame'; f.title = sl.title || 'Film';
@@ -946,7 +924,7 @@
     }
     function buildFilm(s) {
       const sl = s.slide || {}, idx = s.index, full = !!sl.fullscreen;
-      filmLast = s.film ? s.film.at : 0; filmDur = 0; filmShow = null; cancelAnimationFrame(filmRaf);
+      filmLast = s.film ? s.film.at : 0; filmShow = null;
       $('source').textContent = sl.label || sl.title || 'Film';
       $('ticker').innerHTML = '';
       const missing = `This film is not uploaded yet.${T.canControl ? ` Put it in media/${esc(sl.media || '…')}.html and run npm run content:push.` : ''}`;
@@ -964,29 +942,15 @@
         return;
       }
       $('titleblock').innerHTML = sl.title ? `${bouncy(sl.title, 'mid')}${sl.subtitle ? `<p class="sub">${ph(sl.subtitle)}</p>` : ''}` : '';
-      $('content').innerHTML = `
-        <div class="film-slide" id="film">
-          <div class="film-box"><div class="film-win">
-            <div class="film-player" id="filmPlayer">
-              <div class="film-poster" id="filmPoster"><span class="film-play">${PLAY_ICO}</span>${sl.label ? `<span class="film-k">${esc(sl.label)}</span>` : ''}</div>
-            </div>
-            <div class="film-bar" id="filmBar">
-              <span class="film-state" id="filmState">${PLAY_ICO}</span>
-              <span class="film-track"><i id="filmProg"></i></span>
-              <span class="film-time" id="filmTime"></span>
-            </div>
-          </div></div>
-        </div>`;
-      // the window opens (CSS), the play button is pressed, then the film fades in and starts
-      later(() => { const p = $('filmPoster'); if (p) p.classList.add('pressed'); }, 1250);
-      Promise.all([load, new Promise(res => later(res, 1500))]).then(([html]) => {
+      $('content').innerHTML = `<div class="film-slide" id="film"><div class="film-box"><div class="film-player" id="filmPlayer"></div></div></div>`;
+      // the frame opens (CSS); the HTML fades in once it really starts, so its end card never flashes first
+      Promise.all([load, new Promise(res => later(res, 900))]).then(([html]) => {
         if (!$('filmPlayer') || !latest || latest.index !== idx) return;
         const f = filmFrameFor(html, sl);
         $('filmPlayer').appendChild(f); filmFrame = f;
-        // the film fades in when it really starts (or when it waits for a click), so its end card never flashes first
-        filmShow = () => { if (f.classList.contains('in')) return; f.classList.add('in'); later(() => { const p = $('filmPoster'); if (p) p.remove(); }, 700); };
-        f.addEventListener('load', () => later(() => filmShow && filmShow(), 8000));   // a film without the bridge shows after a moment
-      }).catch(() => { const p = $('filmPoster'); if (p) { p.classList.remove('pressed'); p.innerHTML = `<span class="film-miss">${missing}</span>`; } });
+        filmShow = () => f.classList.add('in');
+        f.addEventListener('load', () => later(() => filmShow && filmShow(), 6000));   // HTML without the bridge shows after a moment
+      }).catch(() => { const p = $('filmPlayer'); if (p) p.innerHTML = `<span class="film-miss">${missing}</span>`; });
     }
     function paintFilm(s) {
       const f = s.film;
@@ -997,9 +961,8 @@
     addEventListener('message', e => {
       if (!filmFrame || e.source !== filmFrame.contentWindow || !e.data || !e.data.pulseFilmState) return;
       const st = e.data.pulseFilmState;
-      if (st === 'ready' && e.data.duration) filmDur = Number(e.data.duration) || 0;
       if (st === 'gate') FX.toast($('toast'), 'Click the film once to start it with sound');
-      if (st === 'playing' || st === 'done' || st === 'gate') { if (filmShow) filmShow(); filmProgress(st); }
+      if ((st === 'playing' || st === 'done' || st === 'gate') && filmShow) filmShow();
     });
     // fetch the films a little after start, so they are ready when their screen comes up
     setTimeout(() => {
