@@ -44,7 +44,7 @@
         for (const [qi, a] of Object.entries(v.answers || {})) add(tok, qi, a);
       }
       if (sim) for (const [bot, ans] of Object.entries(sim.answers)) for (const [qi, a] of Object.entries(ans)) add(bot, qi, a);
-      return { current: control.current, revealedQ: control.revealedQ || {}, timerEnd: control.timerEnd || 0, hidden: control.hidden || [], qa: control.qa || DEFAULT.qa, tug: control.tug || null, kudosHidden: control.kudosHidden || [], responses };
+      return { current: control.current, revealedQ: control.revealedQ || {}, timerEnd: control.timerEnd || 0, hidden: control.hidden || [], qa: control.qa || DEFAULT.qa, tug: control.tug || null, kudosHidden: control.kudosHidden || [], film: control.film || null, responses };
     }
     const publicState = () => Core.publicState(config, stateObj(), {
       joinUrl, connected: phonesHere + (sim ? sim.connected : 0),
@@ -106,7 +106,8 @@
         c.kudosHidden = what === 'reset' ? [] : [...new Set([...(c.kudosHidden || []), id])];
       }
       else if (a === 'clear') { const qi = Core.qiAt(config, c.current); if (qi < 0) return; c.cleared[qi] = Date.now(); delete c.revealedQ[qi]; Core.enter(config, c, c.current); if (sim) for (const b of Object.values(sim.answers)) delete b[qi]; }
-      else if (a === 'reset') { Object.assign(c, DEFAULT, { epoch: 'e' + Date.now().toString(36), rev: c.rev, kudosHidden: [] }); delete c.tug; if (sim) { sim.answers = {}; } }
+      else if (a === 'film') c.film = { cmd: String(word || 'toggle').slice(0, 12), at: Date.now() };
+      else if (a === 'reset') { Object.assign(c, DEFAULT, { epoch: 'e' + Date.now().toString(36), rev: c.rev, kudosHidden: [] }); delete c.tug; delete c.film; if (sim) { sim.answers = {}; } }
       else return;
       c.rev = (control.rev || 0) + 1;
       control = c;
@@ -128,6 +129,18 @@
       }
       if (bc) bc.postMessage({ t: 'vote', token, v: body });
       return 'ok';
+    }
+    // Private media for a "film" step: from Supabase with the presenter key, inlined in a private build, or handed
+    // over by the simulator page around this frame. Fetched once and kept.
+    const mediaCache = {};
+    function media(id) {
+      if (mediaCache[id]) return mediaCache[id];
+      let p = null;
+      if (opts.backend && opts.backend.media) p = opts.backend.media(id);
+      else if (root.PULSE_MEDIA && root.PULSE_MEDIA[id] != null) p = Promise.resolve(root.PULSE_MEDIA[id]);
+      else { try { if (root.parent && root.parent !== root && root.parent.__pulseMedia) p = root.parent.__pulseMedia(id); } catch (e) {} }
+      if (!p) return Promise.reject(new Error('no media'));
+      return (mediaCache[id] = p.catch(e => { delete mediaCache[id]; throw e; }));
     }
     // Improvement Awards: a phone's ratings of the improvement on screen, 1-5 per criterion.
     async function rate(index, ratings) {
@@ -389,7 +402,7 @@
       controlHint: '',
       qrHtml: () => '',
       subscribe(onState, onReact) { subs.state.push(onState); if (onReact) subs.react.push(onReact); emit(); },
-      act, vote, rate, react, getState, ask, upvote, tugJoin, tugTap, sendKudos,
+      act, vote, rate, react, getState, ask, upvote, tugJoin, tugTap, sendKudos, media,
       config,
       summary: () => Core.summary(config, stateObj()),
       simulate: role === 'host' && !opts.noSim ? simulate : undefined,

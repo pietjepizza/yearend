@@ -307,8 +307,15 @@
       "nav": "Handover",
       "kicker": "Up next",
       "title": "Your AI journey starts in January",
-      "subtitle": "Over to [Colleague]: the app and the AI event",
+      "subtitle": "Over to [Colleague]",
       "notes": "Hand over to [Colleague] for the app and the AI event."
+    },
+    {
+      "type": "film",
+      "nav": "Film",
+      "title": "[Film title]",
+      "media": "teaser",
+      "notes": "Plays media/teaser.html full screen with sound. H: skip to the end, or play it again. Press Next when it ends."
     },
     {
       "type": "recap",

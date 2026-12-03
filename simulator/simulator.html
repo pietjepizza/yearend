@@ -246,10 +246,19 @@ function bootSimulator(CONFIG, QR) {
 }
 (function () {
   const L = window.PULSE_SIM_LOCK;
-  if (!L || !window.PulseLock) return bootSimulator(null);
+  if (!L || !window.PulseLock) {
+    const M = document.getElementById('media-src');   // a private build may carry the films inline
+    if (M) { const media = JSON.parse(M.textContent); window.__pulseMedia = id => (media[id] != null ? Promise.resolve(media[id]) : Promise.reject(new Error('no media'))); }
+    return bootSimulator(null);
+  }
   const layer = document.createElement('div');
   layer.style.cssText = 'position:fixed;inset:0;z-index:999;overflow:auto';
   document.body.appendChild(layer);
-  PulseLock.presenter({ url: L.url, anon: L.key, el: layer, what: 'simulator' }).then(({ data }) => { layer.remove(); bootSimulator(data.config, data.qr); });
+  PulseLock.presenter({ url: L.url, anon: L.key, el: layer, what: 'simulator' }).then(({ key, data }) => {
+    // a "film" step asks this page for its film: fetched with the presenter key, never part of the public page
+    window.__pulseMedia = id => fetch(`${L.url}/rest/v1/rpc/pulse_get_media`, { method: 'POST', headers: { apikey: L.key, Authorization: 'Bearer ' + L.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_key: key, p_id: id }) })
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error('media ' + r.status)))).then(html => (html == null ? Promise.reject(new Error('not uploaded')) : html));
+    layer.remove(); bootSimulator(data.config, data.qr);
+  });
 })();
 </script>

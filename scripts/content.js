@@ -74,6 +74,25 @@ const PLACEHOLDER_ROADMAP = (live) => ({
   ],
 });
 
+// Films and other large content (an HTML teaser, for example) live in media/<id>.html on your computer, never in
+// git. A "film" step names its file with "media". They are uploaded apart from the deck, and only when changed.
+const MEDIA_DIR = path.join(root, 'media');
+const mediaIds = config => [...new Set((config.show || []).filter(st => st.type === 'film' && st.media).map(st => st.media))];
+async function pushMedia(config) {
+  const ids = mediaIds(config);
+  if (!ids.length) return;
+  const have = (await rpc('pulse_media_list', { p_key: KEY })) || {};
+  for (const id of ids) {
+    if (!/^[a-z0-9-]{1,40}$/.test(id)) throw new Error(`media id "${id}": use lowercase letters, digits and dashes`);
+    const file = path.join(MEDIA_DIR, id + '.html');
+    if (!fs.existsSync(file)) { console.warn(`Missing media/${id}.html: the film step "${id}" will show a placeholder.`); continue; }
+    const html = fs.readFileSync(file, 'utf8'), sha = crypto.createHash('sha256').update(html).digest('hex');
+    if (have[id] === sha) { console.log(`media/${id}.html is up to date.`); continue; }
+    await rpc('pulse_set_media', { p_key: KEY, p_id: id, p_html: html, p_sha: sha });
+    console.log(`media/${id}.html uploaded (${Math.round(html.length / 1024)} KB).`);
+  }
+}
+
 async function push(config) {
   let joinCode = process.env.PULSE_JOIN_CODE;
   if (!joinCode) {
@@ -86,6 +105,7 @@ async function push(config) {
   const phone = { config: phoneConfig(config) };
   await rpc('pulse_set_content', { p_key: KEY, p_full: full, p_phone: phone, p_join_hash: crypto.createHash('sha256').update(joinCode).digest('hex') });
   console.log(`Content uploaded: ${config.show.length} screens, ${config.questions.length} questions. Phones join through the QR code on the presenter screen.`);
+  await pushMedia(config);
 }
 
 (async () => {

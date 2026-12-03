@@ -31,7 +31,7 @@ const LIVE = {
 
 // 1) the app bundle without content, and the simulator around it
 execFileSync('node', [path.join(__dirname, 'build-artifact.js')], { env: { ...process.env, PULSE_PUBLIC: '1' }, stdio: 'inherit' });
-execFileSync('node', [path.join(__dirname, 'build-simulator.js')], { stdio: 'inherit' });
+execFileSync('node', [path.join(__dirname, 'build-simulator.js')], { env: { ...process.env, PULSE_PUBLIC: '1' }, stdio: 'inherit' });
 const app = fs.readFileSync(path.join(root, 'dist', 'mood-pulse.html'), 'utf8');
 const sim = fs.readFileSync(path.join(root, 'dist', 'simulator.html'), 'utf8').replace(/<link rel="artifact-thumbnail"[^>]*>\n?/, '');
 
@@ -88,6 +88,16 @@ if (fs.existsSync(privateFile)) {
   for (const f of ['index.html', 'presenter.html', 'phone.html', 'simulator.html']) {
     const html = fs.readFileSync(path.join(out, f), 'utf8');
     for (const t of texts) if (html.includes(t) || html.includes(JSON.stringify(t).slice(1, -1))) leaks.push(`${f}: ${t.slice(0, 60)}`);
+  }
+  // the films in media/ are private too: their title, description and a slice of their code must not be in docs/
+  const mediaDir = path.join(root, 'media');
+  if (fs.existsSync(mediaDir)) for (const f of fs.readdirSync(mediaDir).filter(f => f.endsWith('.html'))) {
+    const m = fs.readFileSync(path.join(mediaDir, f), 'utf8');
+    const marks = [(/<title>([^<]{8,})<\/title>/.exec(m) || [])[1], (/name="description" content="([^"]{12,})"/.exec(m) || [])[1], m.slice(Math.floor(m.length / 2), Math.floor(m.length / 2) + 80)].filter(Boolean);
+    for (const doc of ['index.html', 'presenter.html', 'phone.html', 'simulator.html']) {
+      const html = fs.readFileSync(path.join(out, doc), 'utf8');
+      for (const t of marks) if (html.includes(t)) leaks.push(`${doc}: media/${f} (${t.slice(0, 40)})`);
+    }
   }
   if (leaks.length) { console.error('Private content found in the public pages:\n  ' + leaks.slice(0, 20).join('\n  ')); process.exit(1); }
   console.log(`checked: none of ${texts.size} private texts appear in docs/`);

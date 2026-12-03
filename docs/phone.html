@@ -140,7 +140,14 @@
     };
 
     const user = { canEdit: async () => !!hostKey };
-    return { db, room, user };
+    // private media (a film for a "film" step): only with the presenter key
+    const media = async id => {
+      const { data, error } = await sb.rpc('pulse_get_media', { p_key: hostKey, p_id: id });
+      if (error) fail('unavailable', error);
+      if (data == null) throw new Error('not uploaded');
+      return data;
+    };
+    return { db, room, user, media };
   };
 })(typeof self !== 'undefined' ? self : this);
 
@@ -584,6 +591,13 @@ body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
 .s-agenda.dense .what b { font-size: calc(var(--u) * 1.42); }
 .s-agenda.dense .what small { font-size: calc(var(--u) * .95); }
 .s-agenda.dense .live-tag { font-size: calc(var(--u) * .8); }
+/* nine items or more: two columns, read top to bottom, left then right */
+.s-agenda.two ol { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), auto); grid-template-columns: 1fr 1fr; gap: calc(var(--u) * .6) calc(var(--u) * 1.6); }
+.s-agenda.two li { grid-template-columns: calc(var(--u) * 7.2) 1fr auto; gap: calc(var(--u) * 1); padding: calc(var(--u) * .8) calc(var(--u) * 1.1); }
+.s-agenda.two .time { font-size: calc(var(--u) * 1.35); }
+.s-agenda.two .what b { font-size: calc(var(--u) * 1.5); }
+.s-agenda.two .what small { font-size: calc(var(--u) * 1); }
+.s-agenda.two .live-tag { font-size: calc(var(--u) * .78); }
 .live-tag { font-size: calc(var(--u) * .9); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--bg); background: var(--sky); border-radius: 999px; padding: .3em .9em; box-shadow: 0 0 calc(var(--u) * 1) rgba(95, 184, 255, .6); }
 
 .s-points { flex: 1; display: grid; grid-template-columns: repeat(min(var(--n), 4), 1fr); gap: calc(var(--u) * 1.6); align-content: center; }
@@ -1476,6 +1490,12 @@ body.notes-mode { background: #07062f; overflow: auto; }
   .rt-btns { grid-template-columns: repeat(5, 30px); gap: 4px; }
 }
 
+/* ---------- film: a private HTML film, full screen over the deck ---------- */
+.film { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: #050608; }
+.film-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #050608; }
+.film-wait { position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.2); max-width: 60ch; padding: 0 calc(var(--u) * 3); text-align: center; color: rgba(255, 255, 255, .62); font-weight: 600; font-size: calc(var(--u) * 1.3); }
+.deck.cinema > .lights, .deck.cinema .topbar, .deck.cinema .foot { opacity: 0; transition: opacity .6s; }
+
 </style>
 <div id="app"></div>
 <template id="qr-template"></template>
@@ -1767,7 +1787,8 @@ body.notes-mode { background: #07062f; overflow: auto; }
       const kudos = type === 'kudos' ? kudosList((state.responses || {}).kudos, state.kudosHidden) : undefined;
       return { ...base, stage: 'slide', slide: step.slide, nominees: aw ? aw.options : nomineesRate, qa, tug, kudos, participants,
         ...(presenting ? { presenting: { ...presenting, of: rates.list.length, criteria: rates.criteria } } : {}),
-        ...(rates && type === 'awards' ? { awards: rates } : {}) };
+        ...(rates && type === 'awards' ? { awards: rates } : {}),
+        ...(type === 'film' ? { film: state.film || null } : {}) };
     }
     if (step.kind !== 'question') {
       const items = Q.map((q, i) => groupOf(q) !== 'main' ? null : ({ title: q.title, options: q.options, pledge: q.pledge, ...analyse(q, state.responses[i], state.hidden) })).filter(Boolean);
@@ -2476,6 +2497,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
   function kindOf(s) {
     if (s.stage === 'question' && s.question.type === 'rate') return `Improvement rating ${s.qn} of ${s.qtotal}`;
     if (s.stage === 'slide' && s.slide && s.slide.type === 'awards') return 'Improvement Awards';
+    if (s.stage === 'slide' && s.slide && s.slide.type === 'film') return 'Film, full screen';
     if (s.stage === 'slide' && s.slide && s.slide.type === 'presenting') return 'Improvement Awards · presentation';
     if (s.stage === 'question') return s.question.type === 'award' ? 'Award vote' : s.group === 'checkin' ? `Check-in poll ${s.qn} of ${s.qtotal}` : s.group === 'ai' ? `AI warm-up ${s.qn} of ${s.qtotal}` : `Poll ${s.qn} of ${s.qtotal}`;
     if (s.stage === 'slide') return s.slide && s.slide.type === 'qa' ? 'Live Q&A' : s.slide && s.slide.type === 'tug' ? 'Tug of war' : s.slide && s.slide.type === 'kudos' ? 'Kudos wall' : 'Slide';
@@ -2527,6 +2549,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     function act(a, arg) {
       if (!T.canControl) { $('nvStatus').textContent = T.controlHint || 'Enter the presenter key to control the show'; return; }
       if (a === 'reveal' && latest && latest.tug) { if (!['countdown', 'go'].includes(latest.tug.phase)) T.act('tug', 'start'); return; }
+      if (a === 'reveal' && latest && latest.slide && latest.slide.type === 'film') { T.act('film', 'toggle'); return; }
       if (a === 'reveal') a = latest && latest.revealed ? 'conceal' : 'reveal';
       T.act(a, arg);
     }
@@ -2568,6 +2591,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       else if (s.tug) parts.push(`<span>Phase: <b>${esc(s.tug.phase || 'ready')}</b></span>`, `<span>Players <b>${s.tug.players[0]}</b> vs <b>${s.tug.players[1]}</b></span>`, `<span>Pulls <b>${s.tug.taps[0]}</b> vs <b>${s.tug.taps[1]}</b></span>`);
       else if (s.kudos) parts.push(`<span><b>${s.kudos.length}</b> kudos</span>`, ...s.kudos.slice(0, 3).map(k => `<span class="nv-q">For ${esc(k.to)} · ${esc(k.text)}</span>`));
       else if (s.qa) parts.push(`<span><b>${s.qa.length}</b> question${s.qa.length === 1 ? '' : 's'}</span>`, ...s.qa.slice(0, 3).map(x => `<span class="nv-q">▲ ${x.votes} · ${esc(x.text)}</span>`));
+      else if (s.slide && s.slide.type === 'film') parts.push('<span>Plays full screen with sound as soon as this screen opens</span>', '<span>Skip or replay: <b>H</b> or the button above</span>');
       else if (s.awards) s.awards.list.forEach(x => parts.push(`<span><b>${esc(plain(x.title))}</b>: ${x.awards.map(w => esc(w.award)).join(', ') || 'no ratings yet'}</span>`));
       else if (s.participants != null) parts.push(`<span><b>${s.participants}</b> people have voted so far</span>`);
       $('nvLive').innerHTML = parts.join('');
@@ -2581,8 +2605,9 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       $('nvTitle').textContent = plain(titleOf(s));
       $('nvNotes').innerHTML = s.notes ? esc(s.notes).replace(/\[([^\]]*)\]/g, '<span class="ph">[$1]</span>').replace(/\n/g, '<br>') : '<span class="nv-empty">No notes for this screen. Add them as "notes" in the running order.</span>';
       $('nvNext').textContent = s.next ? 'then: ' + s.next : 'End of this part of the show';
-      $('nvReveal').hidden = (s.stage !== 'question' && !s.tug) || !!(s.question && s.question.type === 'rate');
-      $('nvReveal').innerHTML = (s.tug ? (s.tug.phase === 'done' ? 'Rematch' : 'Start the tug of war') : s.revealed ? 'Hide results' : s.question && s.question.type === 'award' ? 'Reveal the winner' : 'Reveal results') + '<span class="nv-kbd"> (H)</span>';
+      const isFilm = !!(s.slide && s.slide.type === 'film');
+      $('nvReveal').hidden = (s.stage !== 'question' && !s.tug && !isFilm) || !!(s.question && s.question.type === 'rate');
+      $('nvReveal').innerHTML = (isFilm ? 'Skip or replay the film' : s.tug ? (s.tug.phase === 'done' ? 'Rematch' : 'Start the tug of war') : s.revealed ? 'Hide results' : s.question && s.question.type === 'award' ? 'Reveal the winner' : 'Reveal results') + '<span class="nv-kbd"> (H)</span>';
       liveInfo(s);
       // the running order, built once from the content
       const steps = T.config ? PulseCore.steps(T.config) : null;
@@ -2606,7 +2631,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       if (help && help.isOpen()) { if (k === 'escape') help.close(); return; }
       if (['arrowright', ' ', 'pagedown'].includes(k)) { e.preventDefault(); act('next'); }
       else if (['arrowleft', 'pageup'].includes(k)) act('prev');
-      else if (k === 'h' && latest && (latest.stage === 'question' || latest.tug)) act('reveal');
+      else if (k === 'h' && latest && (latest.stage === 'question' || latest.tug || (latest.slide && latest.slide.type === 'film'))) act('reveal');
       else if (k === 'enter' && e.target.closest && e.target.closest('li[data-i]')) act('goto', Number(e.target.closest('li[data-i]').dataset.i));
     });
     T.onStatus = msg => ($('nvStatus').textContent = msg || '');
@@ -2771,7 +2796,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       timers.forEach(clearTimeout); timers = [];
       cloudEls.clear(); lastN = null; lastTicker = ''; cardsKey = ''; titleKey = ''; revealedPrev = null; fresh = true; rankKey = '';
       stopTimer(); fireworks.stop();
-      $('deck').classList.remove('xmas'); $('baubles').innerHTML = '';
+      $('deck').classList.remove('xmas', 'cinema'); $('baubles').innerHTML = ''; filmFrame = null;
       $('deck').dataset.stage = s.stage;
       $('ticker').innerHTML = '';
       const builders = { lobby: buildLobby, question: buildQuestion, slide: buildSlide, recap: buildRecap, roadmap: buildRoadmap, finale: buildFinale };
@@ -3162,6 +3187,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       if (s.stage === 'slide' && s.tug) paintTug(s);
       if (s.stage === 'slide' && s.kudos) paintKudos(s);
       if (s.stage === 'slide' && s.awards) paintAwardsSlide(s);
+      if (s.stage === 'slide' && s.slide && s.slide.type === 'film') paintFilm(s);
       if (s.stage === 'lobby') paintLobby(s);
       else if (s.stage === 'question') paintQuestion(s, meta);
       else if (s.stage === 'recap') paintRecap(s);
@@ -3505,6 +3531,67 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       } else setBanner(n ? 'v' : 'w', n ? 'Answers are coming in… which sentence did the AI make up?' : 'One sentence is made up. Find it on your phone', false);
       questionTail(s, n);
     }
+
+    // ---------- FILM: a private HTML film (for example a teaser with sound), full screen ----------
+    // slide = { type: 'film', media: '<id>', title }. The film is fetched with the presenter key (never in the public
+    // pages) and plays in a sandboxed frame: it runs its own scripts but cannot reach this page. It starts when the
+    // screen opens; H (or Reveal on the phone remote) skips it or plays it again. Leaving the screen stops it.
+    let filmFrame = null, filmLast = 0;
+    // A small bridge inside the film: it passes play / skip / stop on to the film and reports back when it starts,
+    // ends or waits for a click (when the browser holds the sound back). It knows teasers with a .z2a API
+    // (an element with .z2a) and plain <video>.
+    const FILM_BRIDGE = `<script>(() => {
+      const tell = s => parent.postMessage({ pulseFilmState: s }, '*');
+      const teaser = () => { const r = document.querySelector('[data-z2a-teaser]'); return r && r.z2a ? r.z2a : null; };
+      addEventListener('message', e => {
+        const m = e.data && e.data.pulseFilm; if (!m) return;
+        const z = teaser(), v = document.querySelector('video');
+        if (z) { if (m === 'stop') z.reset(); else if (m === 'play' || (m === 'toggle' && z.state !== 'playing')) z.play(); else z.finish(); }
+        else if (v) { if (m === 'stop') { v.pause(); v.currentTime = 0; } else if (m === 'play' || (m === 'toggle' && v.paused)) { if (v.ended) v.currentTime = 0; v.play(); } else { v.currentTime = v.duration || 0; } }
+      });
+      document.addEventListener('z2a-start', () => tell('playing'), true);
+      document.addEventListener('z2a-end', () => tell('done'), true);
+      document.addEventListener('z2a-ready', () => setTimeout(() => { const z = teaser(); if (z && z.state === 'gate') tell('gate'); }, 900), true);
+    })();<\/script>`;
+    function buildFilm(s) {
+      const sl = s.slide || {};
+      $('titleblock').innerHTML = '';
+      $('content').innerHTML = `<div class="film" id="film"><div class="film-wait" id="filmWait"><div class="nw-dots"><i></i><i></i><i></i></div><span>Loading the film…</span></div></div>`;
+      $('deck').classList.add('cinema');
+      $('source').textContent = sl.title || 'Film';
+      $('ticker').innerHTML = '';
+      filmLast = s.film ? s.film.at : 0;
+      const idx = s.index;
+      (T.media ? T.media(sl.media) : Promise.reject(new Error('no media'))).then(html => {
+        if (!$('film') || !latest || latest.index !== idx) return;
+        const f = document.createElement('iframe');
+        f.className = 'film-frame'; f.title = sl.title || 'Film';
+        f.setAttribute('sandbox', 'allow-scripts');
+        f.setAttribute('allow', 'autoplay; fullscreen');
+        f.srcdoc = /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, FILM_BRIDGE + '</body>') : html + FILM_BRIDGE;
+        $('film').appendChild(f);
+        filmFrame = f;
+        f.addEventListener('load', () => { const w = $('filmWait'); if (w) w.remove(); });
+      }).catch(() => {
+        const w = $('filmWait');
+        if (w) w.innerHTML = `<span>This film is not uploaded yet.${T.canControl ? ` Put it in media/${esc(sl.media || '…')}.html and run npm run content:push.` : ''}</span>`;
+      });
+    }
+    function paintFilm(s) {
+      const f = s.film;
+      if (!f || f.at <= filmLast) return;
+      filmLast = f.at;
+      if (filmFrame && filmFrame.contentWindow) filmFrame.contentWindow.postMessage({ pulseFilm: f.cmd }, '*');
+    }
+    addEventListener('message', e => {
+      if (!filmFrame || e.source !== filmFrame.contentWindow || !e.data || !e.data.pulseFilmState) return;
+      if (e.data.pulseFilmState === 'gate') FX.toast($('toast'), 'Click the film once to start it with sound');
+    });
+    // fetch the films a little after start, so they are ready when their screen comes up
+    setTimeout(() => {
+      const cfg = T.config || null;
+      if (cfg && T.media) (cfg.show || []).filter(st => st.type === 'film' && st.media).forEach(st => T.media(st.media).catch(() => {}));
+    }, 2500);
 
     // ---------- IMPROVEMENT AWARDS: rate each improvement on five criteria ----------
     // One colour per improvement, the same on every screen. Blue, orange and aqua from the validated reference
@@ -3915,7 +4002,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         </div>`;
       } else if (sl.type === 'agenda') {
         T2.innerHTML = head();
-        C.innerHTML = `<div class="card s-agenda st ${(sl.items || []).length > 7 ? 'dense' : ''}" style="--i:0"><ol>${(sl.items || []).map((it, k) => `
+        const nItems = (sl.items || []).length;
+        C.innerHTML = `<div class="card s-agenda st ${nItems >= 9 ? 'two' : nItems > 7 ? 'dense' : ''}" style="--i:0;--rows:${Math.ceil(nItems / 2)}"><ol>${(sl.items || []).map((it, k) => `
           <li style="--k:${k}"><span class="time">${ph(it.time || '')}</span><span class="what"><b>${ph(it.title || '')}</b>${it.who ? `<small>${ph(it.who)}</small>` : ''}</span>${it.live ? '<span class="live-tag">Interactive</span>' : ''}</li>`).join('')}</ol></div>`;
       } else if (sl.type === 'bullets') {
         T2.innerHTML = head();
@@ -3974,6 +4062,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         buildTug(s);
       } else if (sl.type === 'kudos') {
         buildKudos(s);
+      } else if (sl.type === 'film') {
+        buildFilm(s);
       } else if (sl.type === 'presenting' && s.presenting) {
         buildPresenting(s);
       } else if (sl.type === 'awards') {
@@ -4745,6 +4835,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       if (a === 'sim') { const on = T.simulate(!T.simulating()); $('ctlSim').textContent = on ? '■ Stop simulation' : '▶ Simulate the room'; return; }
       if (!T.canControl) { $('status').textContent = T.controlHint || 'Only the presenter can control this screen'; return; }
       if (a === 'reveal' && latest && latest.tug) { if (!['countdown', 'go'].includes(latest.tug.phase)) T.act('tug', 'start'); return; }
+      if (a === 'reveal' && latest && latest.slide && latest.slide.type === 'film') { T.act('film', 'toggle'); return; }
       if (a === 'reveal') { if (!latest || latest.stage !== 'question' || latest.question.type === 'rate') return; a = latest.revealed ? 'conceal' : 'reveal'; }
       if (a === 'reset') {
         if (Date.now() - resetArmed > 3000) { resetArmed = Date.now(); $('ctlReset').textContent = 'Click again to reset'; setTimeout(() => ($('ctlReset').textContent = 'Reset'), 3000); return; }
@@ -5005,9 +5096,10 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       if (s.stage !== 'question') {
         const sl = s.stage === 'slide' ? s.slide || {} : null;
         $('step').textContent = sl ? `${s.index + 1} / ${s.stepCount}` : 'Done!';
-        $('wrapTitle').textContent = sl && sl.type === 'presenting' ? 'Listen in' : 'Look up!';
+        $('wrapTitle').textContent = sl && sl.type === 'presenting' ? 'Listen in' : sl && sl.type === 'film' ? 'Watch the big screen' : 'Look up!';
         $('wrapText').textContent = sl && sl.type === 'presenting' ? 'After this talk you rate the improvement right here, on five criteria. Anonymous, of course.'
           : sl && sl.type === 'awards' ? 'The Improvement Awards are on the big screen. Give the presenters a big applause!'
+          : sl && sl.type === 'film' ? 'A short film is playing on the big screen. Enjoy!'
           : sl ? `On screen now: ${String(sl.title || s.nav || '').replace(/[\[\]]/g, '')}. The next poll pops up here by itself.` : 'The results and the road ahead are on the big screen now. Thanks for playing!';
         if (shown === 'wrap' && sl && $('wrap').dataset.k !== String(s.index)) { shown = null; }
         $('wrap').dataset.k = s.index;
@@ -5354,7 +5446,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         for (const [qi, a] of Object.entries(v.answers || {})) add(tok, qi, a);
       }
       if (sim) for (const [bot, ans] of Object.entries(sim.answers)) for (const [qi, a] of Object.entries(ans)) add(bot, qi, a);
-      return { current: control.current, revealedQ: control.revealedQ || {}, timerEnd: control.timerEnd || 0, hidden: control.hidden || [], qa: control.qa || DEFAULT.qa, tug: control.tug || null, kudosHidden: control.kudosHidden || [], responses };
+      return { current: control.current, revealedQ: control.revealedQ || {}, timerEnd: control.timerEnd || 0, hidden: control.hidden || [], qa: control.qa || DEFAULT.qa, tug: control.tug || null, kudosHidden: control.kudosHidden || [], film: control.film || null, responses };
     }
     const publicState = () => Core.publicState(config, stateObj(), {
       joinUrl, connected: phonesHere + (sim ? sim.connected : 0),
@@ -5416,7 +5508,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         c.kudosHidden = what === 'reset' ? [] : [...new Set([...(c.kudosHidden || []), id])];
       }
       else if (a === 'clear') { const qi = Core.qiAt(config, c.current); if (qi < 0) return; c.cleared[qi] = Date.now(); delete c.revealedQ[qi]; Core.enter(config, c, c.current); if (sim) for (const b of Object.values(sim.answers)) delete b[qi]; }
-      else if (a === 'reset') { Object.assign(c, DEFAULT, { epoch: 'e' + Date.now().toString(36), rev: c.rev, kudosHidden: [] }); delete c.tug; if (sim) { sim.answers = {}; } }
+      else if (a === 'film') c.film = { cmd: String(word || 'toggle').slice(0, 12), at: Date.now() };
+      else if (a === 'reset') { Object.assign(c, DEFAULT, { epoch: 'e' + Date.now().toString(36), rev: c.rev, kudosHidden: [] }); delete c.tug; delete c.film; if (sim) { sim.answers = {}; } }
       else return;
       c.rev = (control.rev || 0) + 1;
       control = c;
@@ -5438,6 +5531,18 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       }
       if (bc) bc.postMessage({ t: 'vote', token, v: body });
       return 'ok';
+    }
+    // Private media for a "film" step: from Supabase with the presenter key, inlined in a private build, or handed
+    // over by the simulator page around this frame. Fetched once and kept.
+    const mediaCache = {};
+    function media(id) {
+      if (mediaCache[id]) return mediaCache[id];
+      let p = null;
+      if (opts.backend && opts.backend.media) p = opts.backend.media(id);
+      else if (root.PULSE_MEDIA && root.PULSE_MEDIA[id] != null) p = Promise.resolve(root.PULSE_MEDIA[id]);
+      else { try { if (root.parent && root.parent !== root && root.parent.__pulseMedia) p = root.parent.__pulseMedia(id); } catch (e) {} }
+      if (!p) return Promise.reject(new Error('no media'));
+      return (mediaCache[id] = p.catch(e => { delete mediaCache[id]; throw e; }));
     }
     // Improvement Awards: a phone's ratings of the improvement on screen, 1-5 per criterion.
     async function rate(index, ratings) {
@@ -5699,7 +5804,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       controlHint: '',
       qrHtml: () => '',
       subscribe(onState, onReact) { subs.state.push(onState); if (onReact) subs.react.push(onReact); emit(); },
-      act, vote, rate, react, getState, ask, upvote, tugJoin, tugTap, sendKudos,
+      act, vote, rate, react, getState, ask, upvote, tugJoin, tugTap, sendKudos, media,
       config,
       summary: () => Core.summary(config, stateObj()),
       simulate: role === 'host' && !opts.noSim ? simulate : undefined,

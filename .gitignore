@@ -3,3 +3,6 @@ data.json
 dist/
 # the presentation content is private: it lives on your computer and in Supabase, never in git
 questions.json
+
+# private media (films, teasers): uploaded to Supabase with the content, never in git
+media/

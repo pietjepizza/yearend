@@ -151,7 +151,7 @@
       timers.forEach(clearTimeout); timers = [];
       cloudEls.clear(); lastN = null; lastTicker = ''; cardsKey = ''; titleKey = ''; revealedPrev = null; fresh = true; rankKey = '';
       stopTimer(); fireworks.stop();
-      $('deck').classList.remove('xmas'); $('baubles').innerHTML = '';
+      $('deck').classList.remove('xmas', 'cinema'); $('baubles').innerHTML = ''; filmFrame = null;
       $('deck').dataset.stage = s.stage;
       $('ticker').innerHTML = '';
       const builders = { lobby: buildLobby, question: buildQuestion, slide: buildSlide, recap: buildRecap, roadmap: buildRoadmap, finale: buildFinale };
@@ -542,6 +542,7 @@
       if (s.stage === 'slide' && s.tug) paintTug(s);
       if (s.stage === 'slide' && s.kudos) paintKudos(s);
       if (s.stage === 'slide' && s.awards) paintAwardsSlide(s);
+      if (s.stage === 'slide' && s.slide && s.slide.type === 'film') paintFilm(s);
       if (s.stage === 'lobby') paintLobby(s);
       else if (s.stage === 'question') paintQuestion(s, meta);
       else if (s.stage === 'recap') paintRecap(s);
@@ -885,6 +886,67 @@
       } else setBanner(n ? 'v' : 'w', n ? 'Answers are coming in… which sentence did the AI make up?' : 'One sentence is made up. Find it on your phone', false);
       questionTail(s, n);
     }
+
+    // ---------- FILM: a private HTML film (for example a teaser with sound), full screen ----------
+    // slide = { type: 'film', media: '<id>', title }. The film is fetched with the presenter key (never in the public
+    // pages) and plays in a sandboxed frame: it runs its own scripts but cannot reach this page. It starts when the
+    // screen opens; H (or Reveal on the phone remote) skips it or plays it again. Leaving the screen stops it.
+    let filmFrame = null, filmLast = 0;
+    // A small bridge inside the film: it passes play / skip / stop on to the film and reports back when it starts,
+    // ends or waits for a click (when the browser holds the sound back). It knows teasers with a .z2a API
+    // (an element with .z2a) and plain <video>.
+    const FILM_BRIDGE = `<script>(() => {
+      const tell = s => parent.postMessage({ pulseFilmState: s }, '*');
+      const teaser = () => { const r = document.querySelector('[data-z2a-teaser]'); return r && r.z2a ? r.z2a : null; };
+      addEventListener('message', e => {
+        const m = e.data && e.data.pulseFilm; if (!m) return;
+        const z = teaser(), v = document.querySelector('video');
+        if (z) { if (m === 'stop') z.reset(); else if (m === 'play' || (m === 'toggle' && z.state !== 'playing')) z.play(); else z.finish(); }
+        else if (v) { if (m === 'stop') { v.pause(); v.currentTime = 0; } else if (m === 'play' || (m === 'toggle' && v.paused)) { if (v.ended) v.currentTime = 0; v.play(); } else { v.currentTime = v.duration || 0; } }
+      });
+      document.addEventListener('z2a-start', () => tell('playing'), true);
+      document.addEventListener('z2a-end', () => tell('done'), true);
+      document.addEventListener('z2a-ready', () => setTimeout(() => { const z = teaser(); if (z && z.state === 'gate') tell('gate'); }, 900), true);
+    })();<\/script>`;
+    function buildFilm(s) {
+      const sl = s.slide || {};
+      $('titleblock').innerHTML = '';
+      $('content').innerHTML = `<div class="film" id="film"><div class="film-wait" id="filmWait"><div class="nw-dots"><i></i><i></i><i></i></div><span>Loading the film…</span></div></div>`;
+      $('deck').classList.add('cinema');
+      $('source').textContent = sl.title || 'Film';
+      $('ticker').innerHTML = '';
+      filmLast = s.film ? s.film.at : 0;
+      const idx = s.index;
+      (T.media ? T.media(sl.media) : Promise.reject(new Error('no media'))).then(html => {
+        if (!$('film') || !latest || latest.index !== idx) return;
+        const f = document.createElement('iframe');
+        f.className = 'film-frame'; f.title = sl.title || 'Film';
+        f.setAttribute('sandbox', 'allow-scripts');
+        f.setAttribute('allow', 'autoplay; fullscreen');
+        f.srcdoc = /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, FILM_BRIDGE + '</body>') : html + FILM_BRIDGE;
+        $('film').appendChild(f);
+        filmFrame = f;
+        f.addEventListener('load', () => { const w = $('filmWait'); if (w) w.remove(); });
+      }).catch(() => {
+        const w = $('filmWait');
+        if (w) w.innerHTML = `<span>This film is not uploaded yet.${T.canControl ? ` Put it in media/${esc(sl.media || '…')}.html and run npm run content:push.` : ''}</span>`;
+      });
+    }
+    function paintFilm(s) {
+      const f = s.film;
+      if (!f || f.at <= filmLast) return;
+      filmLast = f.at;
+      if (filmFrame && filmFrame.contentWindow) filmFrame.contentWindow.postMessage({ pulseFilm: f.cmd }, '*');
+    }
+    addEventListener('message', e => {
+      if (!filmFrame || e.source !== filmFrame.contentWindow || !e.data || !e.data.pulseFilmState) return;
+      if (e.data.pulseFilmState === 'gate') FX.toast($('toast'), 'Click the film once to start it with sound');
+    });
+    // fetch the films a little after start, so they are ready when their screen comes up
+    setTimeout(() => {
+      const cfg = T.config || null;
+      if (cfg && T.media) (cfg.show || []).filter(st => st.type === 'film' && st.media).forEach(st => T.media(st.media).catch(() => {}));
+    }, 2500);
 
     // ---------- IMPROVEMENT AWARDS: rate each improvement on five criteria ----------
     // One colour per improvement, the same on every screen. Blue, orange and aqua from the validated reference
@@ -1295,7 +1357,8 @@
         </div>`;
       } else if (sl.type === 'agenda') {
         T2.innerHTML = head();
-        C.innerHTML = `<div class="card s-agenda st ${(sl.items || []).length > 7 ? 'dense' : ''}" style="--i:0"><ol>${(sl.items || []).map((it, k) => `
+        const nItems = (sl.items || []).length;
+        C.innerHTML = `<div class="card s-agenda st ${nItems >= 9 ? 'two' : nItems > 7 ? 'dense' : ''}" style="--i:0;--rows:${Math.ceil(nItems / 2)}"><ol>${(sl.items || []).map((it, k) => `
           <li style="--k:${k}"><span class="time">${ph(it.time || '')}</span><span class="what"><b>${ph(it.title || '')}</b>${it.who ? `<small>${ph(it.who)}</small>` : ''}</span>${it.live ? '<span class="live-tag">Interactive</span>' : ''}</li>`).join('')}</ol></div>`;
       } else if (sl.type === 'bullets') {
         T2.innerHTML = head();
@@ -1354,6 +1417,8 @@
         buildTug(s);
       } else if (sl.type === 'kudos') {
         buildKudos(s);
+      } else if (sl.type === 'film') {
+        buildFilm(s);
       } else if (sl.type === 'presenting' && s.presenting) {
         buildPresenting(s);
       } else if (sl.type === 'awards') {
@@ -2125,6 +2190,7 @@
       if (a === 'sim') { const on = T.simulate(!T.simulating()); $('ctlSim').textContent = on ? '■ Stop simulation' : '▶ Simulate the room'; return; }
       if (!T.canControl) { $('status').textContent = T.controlHint || 'Only the presenter can control this screen'; return; }
       if (a === 'reveal' && latest && latest.tug) { if (!['countdown', 'go'].includes(latest.tug.phase)) T.act('tug', 'start'); return; }
+      if (a === 'reveal' && latest && latest.slide && latest.slide.type === 'film') { T.act('film', 'toggle'); return; }
       if (a === 'reveal') { if (!latest || latest.stage !== 'question' || latest.question.type === 'rate') return; a = latest.revealed ? 'conceal' : 'reveal'; }
       if (a === 'reset') {
         if (Date.now() - resetArmed > 3000) { resetArmed = Date.now(); $('ctlReset').textContent = 'Click again to reset'; setTimeout(() => ($('ctlReset').textContent = 'Reset'), 3000); return; }

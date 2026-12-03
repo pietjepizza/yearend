@@ -209,9 +209,10 @@
       if (s.stage !== 'question') {
         const sl = s.stage === 'slide' ? s.slide || {} : null;
         $('step').textContent = sl ? `${s.index + 1} / ${s.stepCount}` : 'Done!';
-        $('wrapTitle').textContent = sl && sl.type === 'presenting' ? 'Listen in' : 'Look up!';
+        $('wrapTitle').textContent = sl && sl.type === 'presenting' ? 'Listen in' : sl && sl.type === 'film' ? 'Watch the big screen' : 'Look up!';
         $('wrapText').textContent = sl && sl.type === 'presenting' ? 'After this talk you rate the improvement right here, on five criteria. Anonymous, of course.'
           : sl && sl.type === 'awards' ? 'The Improvement Awards are on the big screen. Give the presenters a big applause!'
+          : sl && sl.type === 'film' ? 'A short film is playing on the big screen. Enjoy!'
           : sl ? `On screen now: ${String(sl.title || s.nav || '').replace(/[\[\]]/g, '')}. The next poll pops up here by itself.` : 'The results and the road ahead are on the big screen now. Thanks for playing!';
         if (shown === 'wrap' && sl && $('wrap').dataset.k !== String(s.index)) { shown = null; }
         $('wrap').dataset.k = s.index;

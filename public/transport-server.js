@@ -87,6 +87,7 @@
       },
       loadConfig: () => fetch('/api/config?key=' + encodeURIComponent(key)).then(r => (r.ok ? r.json() : null)).then(c => (T.config = c)).catch(() => null),
       summary: () => fetch('/api/summary?key=' + encodeURIComponent(key)).then(r => r.json()),
+      media: id => fetch(`/api/media?key=${encodeURIComponent(key)}&id=${encodeURIComponent(id)}`).then(r => (r.ok ? r.text() : Promise.reject(new Error('no media')))),
       react(r) {
         fetch('/api/react', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, r }) }).catch(() => {});
       },

@@ -103,6 +103,16 @@ const server = http.createServer(async (req, res) => {
     return res.end(svg);
   }
 
+  // private media for a "film" step (media/<id>.html on this computer), for the presenter screens only
+  if (req.method === 'GET' && p === '/api/media') {
+    if (url.searchParams.get('key') !== HOST_KEY) return json(res, 403, { error: 'wrong host key' });
+    const id = String(url.searchParams.get('id') || '');
+    const file = path.join(__dirname, 'media', id + '.html');
+    if (!/^[a-z0-9-]{1,40}$/.test(id) || !fs.existsSync(file)) return json(res, 404, { error: 'no such media' });
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end(fs.readFileSync(file));
+  }
+
   if (req.method === 'GET' && p === '/api/state') {
     const s = publicState();
     const me = url.searchParams.get('id');
@@ -242,6 +252,7 @@ const server = http.createServer(async (req, res) => {
       const [what, id] = String(url.searchParams.get('word') || '').split(':');
       state.kudosHidden = what === 'reset' ? [] : [...new Set([...state.kudosHidden, id])];
     }
+    else if (action === 'film') state.film = { cmd: String(url.searchParams.get('word') || 'toggle').slice(0, 12), at: Date.now() };
     else if (action === 'reset') state = fresh();
     else return json(res, 404, { error: 'unknown action' });
     save();

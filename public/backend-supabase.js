@@ -128,6 +128,13 @@
     };
 
     const user = { canEdit: async () => !!hostKey };
-    return { db, room, user };
+    // private media (a film for a "film" step): only with the presenter key
+    const media = async id => {
+      const { data, error } = await sb.rpc('pulse_get_media', { p_key: hostKey, p_id: id });
+      if (error) fail('unavailable', error);
+      if (data == null) throw new Error('not uploaded');
+      return data;
+    };
+    return { db, room, user, media };
   };
 })(typeof self !== 'undefined' ? self : this);

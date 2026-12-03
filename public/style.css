@@ -429,6 +429,13 @@ body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
 .s-agenda.dense .what b { font-size: calc(var(--u) * 1.42); }
 .s-agenda.dense .what small { font-size: calc(var(--u) * .95); }
 .s-agenda.dense .live-tag { font-size: calc(var(--u) * .8); }
+/* nine items or more: two columns, read top to bottom, left then right */
+.s-agenda.two ol { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), auto); grid-template-columns: 1fr 1fr; gap: calc(var(--u) * .6) calc(var(--u) * 1.6); }
+.s-agenda.two li { grid-template-columns: calc(var(--u) * 7.2) 1fr auto; gap: calc(var(--u) * 1); padding: calc(var(--u) * .8) calc(var(--u) * 1.1); }
+.s-agenda.two .time { font-size: calc(var(--u) * 1.35); }
+.s-agenda.two .what b { font-size: calc(var(--u) * 1.5); }
+.s-agenda.two .what small { font-size: calc(var(--u) * 1); }
+.s-agenda.two .live-tag { font-size: calc(var(--u) * .78); }
 .live-tag { font-size: calc(var(--u) * .9); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--bg); background: var(--sky); border-radius: 999px; padding: .3em .9em; box-shadow: 0 0 calc(var(--u) * 1) rgba(95, 184, 255, .6); }
 
 .s-points { flex: 1; display: grid; grid-template-columns: repeat(min(var(--n), 4), 1fr); gap: calc(var(--u) * 1.6); align-content: center; }
@@ -1320,3 +1327,9 @@ body.notes-mode { background: #07062f; overflow: auto; }
   .rt-l { font-size: 13.5px; }
   .rt-btns { grid-template-columns: repeat(5, 30px); gap: 4px; }
 }
+
+/* ---------- film: a private HTML film, full screen over the deck ---------- */
+.film { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: #050608; }
+.film-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #050608; }
+.film-wait { position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.2); max-width: 60ch; padding: 0 calc(var(--u) * 3); text-align: center; color: rgba(255, 255, 255, .62); font-weight: 600; font-size: calc(var(--u) * 1.3); }
+.deck.cinema > .lights, .deck.cinema .topbar, .deck.cinema .foot { opacity: 0; transition: opacity .6s; }
