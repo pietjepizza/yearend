@@ -36,6 +36,7 @@ ${script('public/core.js')}
 ${script('public/icons.js')}
 ${script('public/fx.js')}
 ${script('public/lock.js')}
+${script('public/local.js')}
 ${script('public/help.js')}
 ${script('public/notes.js')}
 ${script('public/host.js')}

@@ -1360,3 +1360,19 @@ body.notes-mode { background: #07062f; overflow: auto; }
 .awd.one .awd-b small { font-size: calc(var(--u) * 1.15); }
 .awd-q { flex: none; margin-left: auto; width: calc(var(--u) * 3.4); color: var(--gold); opacity: .85; }
 .awd-q .ico { width: 100%; height: auto; }
+
+/* ---------- local slide: a file from the presenter's laptop, in a frame inside the slide ---------- */
+.lc-frame { place-items: stretch; }
+.lc-frame.has { background: #ffffff; }
+.lc-frame.drop { outline: calc(var(--u) * .3) dashed var(--sky); outline-offset: calc(var(--u) * -.8); }
+.lc-doc { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: contain; display: block; }
+.lc-empty { place-self: center; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * .9); max-width: 46ch; padding: 0 calc(var(--u) * 2); text-align: center; color: var(--fg-2); font-size: calc(var(--u) * 1.2); line-height: 1.5; }
+.lc-empty b { font-family: var(--display); font-size: calc(var(--u) * 1.9); color: var(--fg); }
+.lc-ico { width: calc(var(--u) * 4.2); height: calc(var(--u) * 4.2); border-radius: 50%; display: grid; place-items: center; background: rgba(95, 184, 255, .15); color: var(--sky); }
+.lc-ico .ico { width: 55%; height: auto; }
+.lc-btn { margin-top: calc(var(--u) * .5); border: 1px solid var(--sky); background: var(--blue); color: #fff; border-radius: 999px; padding: .55em 1.5em; font: 700 calc(var(--u) * 1.2) var(--display); cursor: pointer; }
+.lc-tools { position: absolute; right: calc(var(--u) * .8); bottom: calc(var(--u) * .8); display: flex; align-items: center; gap: calc(var(--u) * .5); padding: calc(var(--u) * .35) calc(var(--u) * .4) calc(var(--u) * .35) calc(var(--u) * .9); border-radius: 999px; background: rgba(10, 8, 60, .88); color: var(--fg-2); font-size: calc(var(--u) * .9); font-weight: 600; opacity: 0; transition: opacity .25s; }
+.lc-tools span { display: inline-flex; align-items: center; gap: .4em; }
+.lc-tools .ico { width: 1.2em; height: auto; }
+.lc-tools button { border: 1px solid var(--line); background: rgba(255, 255, 255, .08); color: #fff; border-radius: 999px; padding: .3em .9em; font: 600 calc(var(--u) * .9) var(--body); cursor: pointer; }
+.lc-frame:hover .lc-tools, .lc-tools:focus-within { opacity: 1; }

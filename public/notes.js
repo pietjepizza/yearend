@@ -19,7 +19,8 @@
   function kindOf(s) {
     if (s.stage === 'question' && s.question.type === 'rate') return `Improvement rating ${s.qn} of ${s.qtotal}`;
     if (s.stage === 'slide' && s.slide && s.slide.type === 'awards') return 'Improvement Awards';
-    if (s.stage === 'slide' && s.slide && s.slide.type === 'film') return 'Film, full screen';
+    if (s.stage === 'slide' && s.slide && s.slide.type === 'film') return 'Film';
+    if (s.stage === 'slide' && s.slide && s.slide.type === 'local') return 'Slide from this laptop';
     if (s.stage === 'slide' && s.slide && s.slide.type === 'presenting') return 'Improvement Awards · presentation';
     if (s.stage === 'question') return s.question.type === 'award' ? 'Award vote' : s.group === 'checkin' ? `Check-in poll ${s.qn} of ${s.qtotal}` : s.group === 'ai' ? `AI warm-up ${s.qn} of ${s.qtotal}` : `Poll ${s.qn} of ${s.qtotal}`;
     if (s.stage === 'slide') return s.slide && s.slide.type === 'qa' ? 'Live Q&A' : s.slide && s.slide.type === 'tug' ? 'Tug of war' : s.slide && s.slide.type === 'kudos' ? 'Kudos wall' : 'Slide';
@@ -114,6 +115,11 @@
       else if (s.tug) parts.push(`<span>Phase: <b>${esc(s.tug.phase || 'ready')}</b></span>`, `<span>Players <b>${s.tug.players[0]}</b> vs <b>${s.tug.players[1]}</b></span>`, `<span>Pulls <b>${s.tug.taps[0]}</b> vs <b>${s.tug.taps[1]}</b></span>`);
       else if (s.kudos) parts.push(`<span><b>${s.kudos.length}</b> kudos</span>`, ...s.kudos.slice(0, 3).map(k => `<span class="nv-q">For ${esc(k.to)} · ${esc(k.text)}</span>`));
       else if (s.qa) parts.push(`<span><b>${s.qa.length}</b> question${s.qa.length === 1 ? '' : 's'}</span>`, ...s.qa.slice(0, 3).map(x => `<span class="nv-q">▲ ${x.votes} · ${esc(x.text)}</span>`));
+      else if (s.slide && s.slide.type === 'local') {
+        parts.push('<span id="nvLocal">Checking this device…</span>');
+        const id = s.slide.local || 'slide';
+        if (root.PulseLocal) PulseLocal.get(id).then(v => { const el = $('nvLocal'); if (el) el.innerHTML = v ? `Loaded on this device: <b>${esc(v.name)}</b>` : 'Not loaded on this device. Load it on the presenter screen of the laptop: choose the file or drag it in.'; });
+      }
       else if (s.slide && s.slide.type === 'film') parts.push('<span>Plays with sound as soon as this screen opens</span>', '<span>Skip or replay: <b>H</b> or the button above</span>');
       else if (s.awards) s.awards.list.forEach(x => parts.push(`<span><b>${esc(plain(x.title))}</b>: ${x.awards.map(w => esc(w.award)).join(', ') || 'no ratings yet'}</span>`));
       else if (s.participants != null) parts.push(`<span><b>${s.participants}</b> people have voted so far</span>`);
@@ -157,6 +163,8 @@
       else if (k === 'h' && latest && (latest.stage === 'question' || latest.tug || (latest.slide && latest.slide.type === 'film'))) act('reveal');
       else if (k === 'enter' && e.target.closest && e.target.closest('li[data-i]')) act('goto', Number(e.target.closest('li[data-i]').dataset.i));
     });
+    // a slide loaded from this laptop (in the presenter screen) shows up here straight away
+    if (root.PulseLocal) PulseLocal.onChange(() => { if (latest && latest.slide && latest.slide.type === 'local') liveInfo(latest); });
     T.onStatus = msg => ($('nvStatus').textContent = msg || '');
     T.subscribe(render, null);
   }

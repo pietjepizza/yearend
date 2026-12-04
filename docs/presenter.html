@@ -1523,6 +1523,22 @@ body.notes-mode { background: #07062f; overflow: auto; }
 .awd-q { flex: none; margin-left: auto; width: calc(var(--u) * 3.4); color: var(--gold); opacity: .85; }
 .awd-q .ico { width: 100%; height: auto; }
 
+/* ---------- local slide: a file from the presenter's laptop, in a frame inside the slide ---------- */
+.lc-frame { place-items: stretch; }
+.lc-frame.has { background: #ffffff; }
+.lc-frame.drop { outline: calc(var(--u) * .3) dashed var(--sky); outline-offset: calc(var(--u) * -.8); }
+.lc-doc { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: contain; display: block; }
+.lc-empty { place-self: center; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * .9); max-width: 46ch; padding: 0 calc(var(--u) * 2); text-align: center; color: var(--fg-2); font-size: calc(var(--u) * 1.2); line-height: 1.5; }
+.lc-empty b { font-family: var(--display); font-size: calc(var(--u) * 1.9); color: var(--fg); }
+.lc-ico { width: calc(var(--u) * 4.2); height: calc(var(--u) * 4.2); border-radius: 50%; display: grid; place-items: center; background: rgba(95, 184, 255, .15); color: var(--sky); }
+.lc-ico .ico { width: 55%; height: auto; }
+.lc-btn { margin-top: calc(var(--u) * .5); border: 1px solid var(--sky); background: var(--blue); color: #fff; border-radius: 999px; padding: .55em 1.5em; font: 700 calc(var(--u) * 1.2) var(--display); cursor: pointer; }
+.lc-tools { position: absolute; right: calc(var(--u) * .8); bottom: calc(var(--u) * .8); display: flex; align-items: center; gap: calc(var(--u) * .5); padding: calc(var(--u) * .35) calc(var(--u) * .4) calc(var(--u) * .35) calc(var(--u) * .9); border-radius: 999px; background: rgba(10, 8, 60, .88); color: var(--fg-2); font-size: calc(var(--u) * .9); font-weight: 600; opacity: 0; transition: opacity .25s; }
+.lc-tools span { display: inline-flex; align-items: center; gap: .4em; }
+.lc-tools .ico { width: 1.2em; height: auto; }
+.lc-tools button { border: 1px solid var(--line); background: rgba(255, 255, 255, .08); color: #fff; border-radius: 999px; padding: .3em .9em; font: 600 calc(var(--u) * .9) var(--body); cursor: pointer; }
+.lc-frame:hover .lc-tools, .lc-tools:focus-within { opacity: 1; }
+
 </style>
 <div id="app"></div>
 <template id="qr-template"></template>
@@ -2318,6 +2334,59 @@ body.notes-mode { background: #07062f; overflow: auto; }
 
 </script>
 <script>
+// Local files for "local" slides (for example a confidential slide): the presenter picks a file on the laptop,
+// the browser keeps it in IndexedDB on that laptop only, and the presenter screen shows it. Nothing is uploaded:
+// not to GitHub, not to Supabase, not to the phones. Other windows on the same laptop (the presenter view) hear
+// about changes through a BroadcastChannel.
+//   PulseLocal.get(id) → { name, type, size, blob, at } or null      PulseLocal.put(id, file)
+//   PulseLocal.remove(id)                                            PulseLocal.onChange(fn(id))
+(function (root) {
+  const DB = 'pulse-local', STORE = 'files';
+  const mem = new Map();   // fallback when IndexedDB is not available (a private window, for example)
+  let dbp = null;
+  function open() {
+    if (dbp) return dbp;
+    dbp = new Promise(res => {
+      try {
+        const r = indexedDB.open(DB, 1);
+        r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => res(null);
+        r.onblocked = () => res(null);
+      } catch (e) { res(null); }
+    });
+    return dbp;
+  }
+  function run(mode, fn) {
+    return open().then(db => db && new Promise(res => {
+      try {
+        const t = db.transaction(STORE, mode), req = fn(t.objectStore(STORE));
+        t.oncomplete = () => res(req ? req.result : undefined);
+        t.onerror = t.onabort = () => res(null);
+      } catch (e) { res(null); }
+    }));
+  }
+  let bc = null;
+  try { bc = new BroadcastChannel('pulse-local'); } catch (e) {}
+  const subs = [];
+  const tell = id => { subs.forEach(f => { try { f(id); } catch (e) {} }); if (bc) bc.postMessage({ id }); };
+  if (bc) bc.onmessage = e => subs.forEach(f => { try { f(e.data && e.data.id); } catch (err) {} });
+  root.PulseLocal = {
+    async get(id) { const v = await run('readonly', st => st.get(id)); return v || mem.get(id) || null; },
+    async put(id, file) {
+      const v = { name: file.name, type: file.type, size: file.size, blob: file, at: Date.now() };
+      mem.set(id, v);
+      await run('readwrite', st => st.put(v, id));
+      tell(id);
+      return v;
+    },
+    async remove(id) { mem.delete(id); await run('readwrite', st => st.delete(id)); tell(id); },
+    onChange(fn) { subs.push(fn); },
+  };
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
 // Presenter guide and tools, opened with the "Guide" button or the ? key on the presenter screen:
 // how to go full screen, the keys and buttons, a before-you-start checklist, the presenter view,
 // the results download, the February check-in, and a check for placeholders still left in the content.
@@ -2456,6 +2525,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
                 <li><b>Clear the test votes.</b> Move the mouse and click <i>Reset</i> twice in the bar at the bottom. Skip this before the February check-in if you want the comparison with December.</li>
                 <li><b>Presenter view (optional).</b> Click <i>Open presenter view</i>: it opens on your laptop with notes and the next screen. Drag this window to the projector and make it full screen.</li>
                 <li><b>Test the QR code</b> on the Join screen with your own phone.</li>
+                ${T && T.config && (T.config.show || []).some(st => st.type === 'local') ? '<li><b>Load the slide from your laptop.</b> Go to that slide and choose the file, or drag it in. It stays on this laptop: nothing is uploaded, and it is remembered on this laptop.</li>' : ''}
                 <li><b>Clicker:</b> a presentation clicker works too. It sends Page Down and Page Up.</li>
               </ol>
             </section>
@@ -2552,7 +2622,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
   function kindOf(s) {
     if (s.stage === 'question' && s.question.type === 'rate') return `Improvement rating ${s.qn} of ${s.qtotal}`;
     if (s.stage === 'slide' && s.slide && s.slide.type === 'awards') return 'Improvement Awards';
-    if (s.stage === 'slide' && s.slide && s.slide.type === 'film') return 'Film, full screen';
+    if (s.stage === 'slide' && s.slide && s.slide.type === 'film') return 'Film';
+    if (s.stage === 'slide' && s.slide && s.slide.type === 'local') return 'Slide from this laptop';
     if (s.stage === 'slide' && s.slide && s.slide.type === 'presenting') return 'Improvement Awards · presentation';
     if (s.stage === 'question') return s.question.type === 'award' ? 'Award vote' : s.group === 'checkin' ? `Check-in poll ${s.qn} of ${s.qtotal}` : s.group === 'ai' ? `AI warm-up ${s.qn} of ${s.qtotal}` : `Poll ${s.qn} of ${s.qtotal}`;
     if (s.stage === 'slide') return s.slide && s.slide.type === 'qa' ? 'Live Q&A' : s.slide && s.slide.type === 'tug' ? 'Tug of war' : s.slide && s.slide.type === 'kudos' ? 'Kudos wall' : 'Slide';
@@ -2647,6 +2718,11 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       else if (s.tug) parts.push(`<span>Phase: <b>${esc(s.tug.phase || 'ready')}</b></span>`, `<span>Players <b>${s.tug.players[0]}</b> vs <b>${s.tug.players[1]}</b></span>`, `<span>Pulls <b>${s.tug.taps[0]}</b> vs <b>${s.tug.taps[1]}</b></span>`);
       else if (s.kudos) parts.push(`<span><b>${s.kudos.length}</b> kudos</span>`, ...s.kudos.slice(0, 3).map(k => `<span class="nv-q">For ${esc(k.to)} · ${esc(k.text)}</span>`));
       else if (s.qa) parts.push(`<span><b>${s.qa.length}</b> question${s.qa.length === 1 ? '' : 's'}</span>`, ...s.qa.slice(0, 3).map(x => `<span class="nv-q">▲ ${x.votes} · ${esc(x.text)}</span>`));
+      else if (s.slide && s.slide.type === 'local') {
+        parts.push('<span id="nvLocal">Checking this device…</span>');
+        const id = s.slide.local || 'slide';
+        if (root.PulseLocal) PulseLocal.get(id).then(v => { const el = $('nvLocal'); if (el) el.innerHTML = v ? `Loaded on this device: <b>${esc(v.name)}</b>` : 'Not loaded on this device. Load it on the presenter screen of the laptop: choose the file or drag it in.'; });
+      }
       else if (s.slide && s.slide.type === 'film') parts.push('<span>Plays with sound as soon as this screen opens</span>', '<span>Skip or replay: <b>H</b> or the button above</span>');
       else if (s.awards) s.awards.list.forEach(x => parts.push(`<span><b>${esc(plain(x.title))}</b>: ${x.awards.map(w => esc(w.award)).join(', ') || 'no ratings yet'}</span>`));
       else if (s.participants != null) parts.push(`<span><b>${s.participants}</b> people have voted so far</span>`);
@@ -2690,6 +2766,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       else if (k === 'h' && latest && (latest.stage === 'question' || latest.tug || (latest.slide && latest.slide.type === 'film'))) act('reveal');
       else if (k === 'enter' && e.target.closest && e.target.closest('li[data-i]')) act('goto', Number(e.target.closest('li[data-i]').dataset.i));
     });
+    // a slide loaded from this laptop (in the presenter screen) shows up here straight away
+    if (root.PulseLocal) PulseLocal.onChange(() => { if (latest && latest.slide && latest.slide.type === 'local') liveInfo(latest); });
     T.onStatus = msg => ($('nvStatus').textContent = msg || '');
     T.subscribe(render, null);
   }
@@ -3671,6 +3749,60 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       if (cfg && T.media) (cfg.show || []).filter(st => st.type === 'film' && st.media).forEach(st => T.media(st.media).catch(() => {}));
     }, 2500);
 
+    // ---------- LOCAL SLIDE: a file from this laptop (for example a confidential slide) ----------
+    // slide = { type: 'local', local: '<id>', title?, subtitle?, label? }. The presenter chooses the file (PNG, JPG or
+    // PDF) or drags it in; the browser keeps it on this laptop (see local.js). Nothing is uploaded anywhere, and the
+    // phones only see "Look up!". The slide's header, title and footer stay around it, as with a film.
+    let localUrl = null, localRefresh = null, rmArmed = 0;
+    const LOCK_ICO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+    function buildLocal(s) {
+      const sl = s.slide || {}, id = sl.local || 'slide', idx = s.index;
+      $('titleblock').innerHTML = sl.title ? `${bouncy(sl.title, 'mid')}${sl.subtitle ? `<p class="sub">${ph(sl.subtitle)}</p>` : ''}` : '';
+      $('content').innerHTML = `<div class="film-slide lc" id="lc"><div class="film-box"><div class="film-player lc-frame" id="lcFrame"></div></div><input type="file" id="lcFile" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,application/pdf" hidden></div>`;
+      $('source').textContent = sl.label || sl.title || 'Shown from this laptop only';
+      $('ticker').innerHTML = '';
+      const load = f => {
+        if (!f || !T.canControl) return;
+        if (!/^image\/(png|jpeg|webp|gif|svg\+xml)$|^application\/pdf$/.test(f.type)) { FX.toast($('toast'), 'Use an image (PNG or JPG) or a PDF'); return; }
+        if (f.size > 60 * 1024 * 1024) { FX.toast($('toast'), 'That file is too big (60 MB at most)'); return; }
+        PulseLocal.put(id, f).then(show);
+      };
+      const show = () => (root.PulseLocal ? PulseLocal.get(id) : Promise.resolve(null)).then(v => {
+        const fr = $('lcFrame');
+        if (!fr || !latest || latest.index !== idx) return;
+        if (localUrl) { URL.revokeObjectURL(localUrl); localUrl = null; }
+        if (!v) {
+          fr.classList.remove('has');
+          fr.innerHTML = T.canControl
+            ? `<div class="lc-empty"><span class="lc-ico">${LOCK_ICO}</span><b>Load this slide from your laptop</b><span>Choose a PNG, JPG or PDF, or drag it here. It stays on this laptop: nothing is uploaded, and the phones do not get it.</span><button class="lc-btn" id="lcPick" type="button">Choose file…</button></div>`
+            : `<div class="lc-empty"><span class="lc-ico">${LOCK_ICO}</span><b>This slide is shown from the presenter's laptop</b></div>`;
+          const b = $('lcPick'); if (b) b.onclick = () => $('lcFile').click();
+          return;
+        }
+        localUrl = URL.createObjectURL(v.blob);
+        fr.classList.add('has');
+        fr.innerHTML = (v.type === 'application/pdf'
+          ? `<iframe class="lc-doc" src="${localUrl}#toolbar=0&navpanes=0&view=Fit" title="${esc(v.name)}"></iframe>`
+          : `<img class="lc-doc" src="${localUrl}" alt="">`)
+          + (T.canControl ? `<div class="lc-tools"><span>${LOCK_ICO}${esc(v.name)} · on this laptop only</span><button type="button" id="lcRe">Replace</button><button type="button" id="lcRm">Remove</button></div>` : '');
+        const re = $('lcRe'), rm = $('lcRm');
+        if (re) re.onclick = () => $('lcFile').click();
+        if (rm) rm.onclick = () => {
+          if (Date.now() - rmArmed > 3000) { rmArmed = Date.now(); rm.textContent = 'Click again to remove'; setTimeout(() => { if ($('lcRm')) $('lcRm').textContent = 'Remove'; }, 3000); return; }
+          rmArmed = 0; PulseLocal.remove(id).then(show);
+        };
+      });
+      localRefresh = show;
+      $('lcFile').onchange = e => { load(e.target.files && e.target.files[0]); e.target.value = ''; };
+      const lc = $('lc');
+      lc.addEventListener('dragover', e => { if (!T.canControl) return; e.preventDefault(); $('lcFrame').classList.add('drop'); });
+      lc.addEventListener('dragleave', e => { if (!lc.contains(e.relatedTarget)) $('lcFrame').classList.remove('drop'); });
+      lc.addEventListener('drop', e => { if (!T.canControl) return; e.preventDefault(); $('lcFrame').classList.remove('drop'); load(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]); });
+      show();
+    }
+    // a file loaded in another window on this laptop (the presenter view) shows up here straight away
+    if (root.PulseLocal) PulseLocal.onChange(() => { if (latest && latest.slide && latest.slide.type === 'local' && localRefresh) localRefresh(); });
+
     // ---------- IMPROVEMENT AWARDS: rate each improvement on five criteria ----------
     // One colour per improvement, the same on every screen. Blue, orange and aqua from the validated reference
     // palette (dataviz validator, against the dark slide surface: all checks pass, also for colour blindness).
@@ -4148,6 +4280,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         buildKudos(s);
       } else if (sl.type === 'film') {
         buildFilm(s);
+      } else if (sl.type === 'local') {
+        buildLocal(s);
       } else if (sl.type === 'presenting' && s.presenting) {
         buildPresenting(s);
       } else if (sl.type === 'awards') {

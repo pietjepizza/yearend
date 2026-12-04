@@ -78,7 +78,7 @@ const STATIC = {
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
   '/core.js': ['core.js', JS], '/icons.js': ['icons.js', JS], '/fx.js': ['fx.js', JS],
   '/host.js': ['host.js', JS], '/join.js': ['join.js', JS], '/transport-server.js': ['transport-server.js', JS],
-  '/notes.js': ['notes.js', JS], '/help.js': ['help.js', JS],
+  '/notes.js': ['notes.js', JS], '/help.js': ['help.js', JS], '/local.js': ['local.js', JS],
 };
 function sendFile(res, file, type) {
   fs.readFile(path.join(__dirname, 'public', file), (err, buf) => {

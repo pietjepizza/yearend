@@ -970,6 +970,60 @@
       if (cfg && T.media) (cfg.show || []).filter(st => st.type === 'film' && st.media).forEach(st => T.media(st.media).catch(() => {}));
     }, 2500);
 
+    // ---------- LOCAL SLIDE: a file from this laptop (for example a confidential slide) ----------
+    // slide = { type: 'local', local: '<id>', title?, subtitle?, label? }. The presenter chooses the file (PNG, JPG or
+    // PDF) or drags it in; the browser keeps it on this laptop (see local.js). Nothing is uploaded anywhere, and the
+    // phones only see "Look up!". The slide's header, title and footer stay around it, as with a film.
+    let localUrl = null, localRefresh = null, rmArmed = 0;
+    const LOCK_ICO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+    function buildLocal(s) {
+      const sl = s.slide || {}, id = sl.local || 'slide', idx = s.index;
+      $('titleblock').innerHTML = sl.title ? `${bouncy(sl.title, 'mid')}${sl.subtitle ? `<p class="sub">${ph(sl.subtitle)}</p>` : ''}` : '';
+      $('content').innerHTML = `<div class="film-slide lc" id="lc"><div class="film-box"><div class="film-player lc-frame" id="lcFrame"></div></div><input type="file" id="lcFile" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,application/pdf" hidden></div>`;
+      $('source').textContent = sl.label || sl.title || 'Shown from this laptop only';
+      $('ticker').innerHTML = '';
+      const load = f => {
+        if (!f || !T.canControl) return;
+        if (!/^image\/(png|jpeg|webp|gif|svg\+xml)$|^application\/pdf$/.test(f.type)) { FX.toast($('toast'), 'Use an image (PNG or JPG) or a PDF'); return; }
+        if (f.size > 60 * 1024 * 1024) { FX.toast($('toast'), 'That file is too big (60 MB at most)'); return; }
+        PulseLocal.put(id, f).then(show);
+      };
+      const show = () => (root.PulseLocal ? PulseLocal.get(id) : Promise.resolve(null)).then(v => {
+        const fr = $('lcFrame');
+        if (!fr || !latest || latest.index !== idx) return;
+        if (localUrl) { URL.revokeObjectURL(localUrl); localUrl = null; }
+        if (!v) {
+          fr.classList.remove('has');
+          fr.innerHTML = T.canControl
+            ? `<div class="lc-empty"><span class="lc-ico">${LOCK_ICO}</span><b>Load this slide from your laptop</b><span>Choose a PNG, JPG or PDF, or drag it here. It stays on this laptop: nothing is uploaded, and the phones do not get it.</span><button class="lc-btn" id="lcPick" type="button">Choose file…</button></div>`
+            : `<div class="lc-empty"><span class="lc-ico">${LOCK_ICO}</span><b>This slide is shown from the presenter's laptop</b></div>`;
+          const b = $('lcPick'); if (b) b.onclick = () => $('lcFile').click();
+          return;
+        }
+        localUrl = URL.createObjectURL(v.blob);
+        fr.classList.add('has');
+        fr.innerHTML = (v.type === 'application/pdf'
+          ? `<iframe class="lc-doc" src="${localUrl}#toolbar=0&navpanes=0&view=Fit" title="${esc(v.name)}"></iframe>`
+          : `<img class="lc-doc" src="${localUrl}" alt="">`)
+          + (T.canControl ? `<div class="lc-tools"><span>${LOCK_ICO}${esc(v.name)} · on this laptop only</span><button type="button" id="lcRe">Replace</button><button type="button" id="lcRm">Remove</button></div>` : '');
+        const re = $('lcRe'), rm = $('lcRm');
+        if (re) re.onclick = () => $('lcFile').click();
+        if (rm) rm.onclick = () => {
+          if (Date.now() - rmArmed > 3000) { rmArmed = Date.now(); rm.textContent = 'Click again to remove'; setTimeout(() => { if ($('lcRm')) $('lcRm').textContent = 'Remove'; }, 3000); return; }
+          rmArmed = 0; PulseLocal.remove(id).then(show);
+        };
+      });
+      localRefresh = show;
+      $('lcFile').onchange = e => { load(e.target.files && e.target.files[0]); e.target.value = ''; };
+      const lc = $('lc');
+      lc.addEventListener('dragover', e => { if (!T.canControl) return; e.preventDefault(); $('lcFrame').classList.add('drop'); });
+      lc.addEventListener('dragleave', e => { if (!lc.contains(e.relatedTarget)) $('lcFrame').classList.remove('drop'); });
+      lc.addEventListener('drop', e => { if (!T.canControl) return; e.preventDefault(); $('lcFrame').classList.remove('drop'); load(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]); });
+      show();
+    }
+    // a file loaded in another window on this laptop (the presenter view) shows up here straight away
+    if (root.PulseLocal) PulseLocal.onChange(() => { if (latest && latest.slide && latest.slide.type === 'local' && localRefresh) localRefresh(); });
+
     // ---------- IMPROVEMENT AWARDS: rate each improvement on five criteria ----------
     // One colour per improvement, the same on every screen. Blue, orange and aqua from the validated reference
     // palette (dataviz validator, against the dark slide surface: all checks pass, also for colour blindness).
@@ -1447,6 +1501,8 @@
         buildKudos(s);
       } else if (sl.type === 'film') {
         buildFilm(s);
+      } else if (sl.type === 'local') {
+        buildLocal(s);
       } else if (sl.type === 'presenting' && s.presenting) {
         buildPresenting(s);
       } else if (sl.type === 'awards') {
