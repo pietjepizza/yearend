@@ -94,7 +94,8 @@
     function liveInfo(s) {
       const parts = [];
       if (s.stage === 'question' && s.rate) {
-        parts.push(`<span><b>${s.rate.n}</b> rating${s.rate.n === 1 ? '' : 's'}</span>`, '<span>Results are live on the big screen</span>');
+        const word = s.rate.pick ? 'vote' : 'rating';
+        parts.push(`<span><b>${s.rate.n}</b> ${word}${s.rate.n === 1 ? '' : 's'}</span>`, '<span>Results are live on the big screen</span>');
       } else if (s.stage === 'question') {
         const n = s.stats.n;
         parts.push(`<span><b>${n}</b> vote${n === 1 ? '' : 's'}</span>`);

@@ -231,20 +231,21 @@
         return show('wrap');
       }
       const checkin = s.group === 'checkin';
-      const ai = s.group === 'ai';
-      $('step').textContent = award ? 'Award' : checkin ? `Check-in ${s.qn} of ${s.qtotal}` : ai ? `AI ${s.qn} of ${s.qtotal}` : `Q${s.qn} of ${s.qtotal}`;
-      $('qk').textContent = award ? 'Improvement Award' : checkin ? 'February check-in' : ai ? `AI warm-up ${s.qn} of ${s.qtotal}` : `Question ${s.qn}`;
+      const ai = s.group === 'ai', imp = q.type === 'rate';
+      $('step').textContent = award ? 'Award' : imp ? `Vote ${s.qn} of ${s.qtotal}` : checkin ? `Check-in ${s.qn} of ${s.qtotal}` : ai ? `AI ${s.qn} of ${s.qtotal}` : `Q${s.qn} of ${s.qtotal}`;
+      $('qk').textContent = award ? 'Improvement Award' : imp ? `Improvement ${s.qn} of ${s.qtotal}` : checkin ? 'February check-in' : ai ? `AI warm-up ${s.qn} of ${s.qtotal}` : `Question ${s.qn}`;
       // Improvement Awards: rate the improvement 1-5 on every criterion
-      if (q.type === 'rate') return renderRate(q);
+      if (q.type === 'rate' && !PulseCore.isPick(q)) return renderRate(q);   // one-tap mode uses the normal poll screen
       $('pick').classList.remove('rating'); $('rateBox').hidden = true; $('send').textContent = 'Lock it in!';
-      $('doneText').textContent = q.type === 'nextword' ? "Watch the room's words appear on the big screen. The next question pops up here by itself." : 'Watch your answer race across the big screen. The next question pops up here by itself.';
+      $('doneText').textContent = q.type === 'rate' ? 'Thanks for voting! Watch the results build up on the big screen.' : q.type === 'nextword' ? "Watch the room's words appear on the big screen. The next question pops up here by itself." : 'Watch your answer race across the big screen. The next question pops up here by itself.';
       // "guess the next word": no options to pick, the word itself is the answer
       const nw = q.type === 'nextword';
       $('pick').classList.toggle('nw', nw);
       $('opts').hidden = nw;
       $('wordField').hidden = !nw && !!q.noWord;
       $('qt').textContent = q.title;
-      $('qctx').hidden = !q.context; $('qctx').textContent = q.context || '';
+      const ctx = q.type === 'rate' ? (q.prompt || 'What stands out most?') : q.context;
+      $('qctx').hidden = !ctx; $('qctx').textContent = ctx || '';
       $('qsent').hidden = !nw;
       if (nw) { const [a, b = ''] = String(q.sentence || '').split(/_{2,}/); $('qsent').innerHTML = ''; $('qsent').append(a); const bl = document.createElement('span'); bl.className = 'blank'; bl.textContent = $('word').value.trim() || '…'; $('qsent').append(bl, b); }
       $('wordLabel').textContent = q.wordPrompt || (nw ? 'Your next word' : 'One word (optional)');
@@ -261,7 +262,7 @@
           b.innerHTML = `${o.icon ? orbIcon(LANES[i % LANES.length], o.icon) : orbText(LANES[i % LANES.length], String(i + 1))}<span class="l"></span><span class="radio"></span>`;
           b.querySelector('.l').textContent = String(o.label).replace(/[\[\]]/g, '');
           if (String(o.label).length > 60) b.classList.add('long');
-          if (o.team || o.idea) { const sm = document.createElement('small'); sm.textContent = String(o.team || o.idea).replace(/[\[\]]/g, ''); b.querySelector('.l').appendChild(sm); }
+          if (o.team || o.idea || o.hint) { const sm = document.createElement('small'); sm.textContent = String(o.team || o.idea || o.hint).replace(/[\[\]]/g, ''); b.querySelector('.l').appendChild(sm); }
           b.onclick = () => {
             choice = o.id; markChoice();
             $('send').disabled = false; $('err').hidden = true;
@@ -480,7 +481,7 @@
       const bl = $('qsent').querySelector('.blank'); if (bl) bl.textContent = $('word').value.trim() || '…';
     });
     $('send').onclick = async () => {
-      if (s && s.question && s.question.type === 'rate') {
+      if (s && s.question && s.question.type === 'rate' && !PulseCore.isPick(s.question)) {
         $('send').disabled = true;
         const rect = $('send').getBoundingClientRect();
         const res = await T.rate(current, ratings);

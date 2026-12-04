@@ -171,7 +171,10 @@
     { id: 'collaboration', label: 'Collaboration', icon: 'help:team', award: 'Collaboration Award' },
     { id: 'inspiration', label: 'Inspiration', icon: 'help:heart', award: 'Inspiration Award' },
   ];
-  const criteriaOf = (config, q) => (q && q.criteria) || (config && config.criteria) || DEFAULT_CRITERIA;
+  // One-tap mode (simplest for the room): the question has "options", one per quality, and every phone taps the one
+  // that stands out most. Otherwise phones rate every criterion from 1 to 5.
+  const isPick = q => !!(q && q.type === 'rate' && Array.isArray(q.options) && q.options.length);
+  const criteriaOf = (config, q) => isPick(q) ? q.options : (q && q.criteria) || (config && config.criteria) || DEFAULT_CRITERIA;
   // only whole scores from 1 to 5 for the known criteria; a rating counts when every criterion has one
   function cleanRatings(criteria, r) {
     const out = {};
@@ -181,6 +184,12 @@
   function analyseRate(config, q, byToken) {
     const criteria = criteriaOf(config, q), sum = {}, cnt = {};
     let n = 0;
+    if (isPick(q)) {
+      // one tap per phone: the share of the votes for each quality
+      for (const a of Object.values(byToken || {})) if (a && criteria.some(c => c.id === a.option)) { n++; cnt[a.option] = (cnt[a.option] || 0) + 1; }
+      const share = Object.fromEntries(criteria.map(c => [c.id, n ? +((cnt[c.id] || 0) / n).toFixed(4) : null]));
+      return { n, pick: true, share, counts: Object.fromEntries(criteria.map(c => [c.id, cnt[c.id] || 0])), avg: {} };
+    }
     for (const a of Object.values(byToken || {})) {
       const r = a && cleanRatings(criteria, a.ratings);
       if (!r) continue;
@@ -204,6 +213,23 @@
   function rateAwards(config, state) {
     const list = rateList(config, state), criteria = criteriaOf(config, list[0] && config.questions[list[0].qi]);
     const rated = list.filter(x => x.n > 0);
+    if (list[0] && isPick(config.questions[list[0].qi])) {
+      // One award each, all different where possible: the assignment of qualities to improvements with the
+      // highest total share of votes (so every improvement gets the award of its strongest point, unless two share
+      // the same strongest point; then the one where it stood out more keeps it).
+      const award = (x, c) => ({ id: c.id, label: c.label, award: c.award || `${c.label} Award`, icon: c.icon, share: x.share[c.id] || 0 });
+      let best = null;
+      const walk = (i, used, pick, total) => {
+        if (i === rated.length) { if (!best || total > best.total + 1e-9) best = { total, pick: [...pick] }; return; }
+        for (const c of criteria) {
+          if (used.has(c.id) && rated.length <= criteria.length) continue;
+          used.add(c.id); pick.push(c); walk(i + 1, used, pick, total + (rated[i].share[c.id] || 0)); pick.pop(); used.delete(c.id);
+        }
+      };
+      if (rated.length && rated.length <= 6) walk(0, new Set(), [], 0);
+      const got = new Map((best ? best.pick : []).map((c, i) => [rated[i].qi, [award(rated[i], c)]]));
+      return { criteria, pick: true, list: list.map(x => ({ ...x, awards: got.get(x.qi) || [] })) };
+    }
     const cap = rated.length ? Math.ceil((2 * rated.length) / criteria.length) : 1;
     const cand = [];
     for (const x of rated) {
@@ -297,7 +323,7 @@
     if (q.type === 'rate') {
       const all = rateAwards(config, state), me = all.list.find(x => x.qi === qi);
       return { ...base, stage: 'question', question: q, counts: {}, words: {}, stats: { n: me ? me.n : 0 }, takeaway: null, recent: [],
-        rate: { criteria: all.criteria, list: all.list, current: qi, n: me ? me.n : 0 } };
+        rate: { criteria: all.criteria, list: all.list, current: qi, n: me ? me.n : 0, pick: !!all.pick } };
     }
     return {
       ...base, stage: 'question', question: q,
@@ -307,5 +333,5 @@
     };
   }
 
-  return { norm, clean, analyse, analyseRate, cleanRatings, criteriaOf, rateList, rateAwards, DEFAULT_CRITERIA, publicState, enter, steps, lastIndex, nextIndex, prevIndex, firstExtra, qiAt, navLabel, numbering, qaList, summary, teamOf, tugState, kudosList, makePlayer, cleanPlayer, playerName, ADJ, NOUN };
+  return { norm, clean, analyse, analyseRate, cleanRatings, criteriaOf, isPick, rateList, rateAwards, DEFAULT_CRITERIA, publicState, enter, steps, lastIndex, nextIndex, prevIndex, firstExtra, qiAt, navLabel, numbering, qaList, summary, teamOf, tugState, kudosList, makePlayer, cleanPlayer, playerName, ADJ, NOUN };
 });

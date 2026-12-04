@@ -982,17 +982,17 @@
       $('titleblock').innerHTML = `
         <div class="qrow">
           <div class="qbadge award"><span class="aw-ico">${TROPHY}</span><span>${me.k + 1} of ${R.list.length}</span></div>
-          <div class="qtext"><h1 id="qtitle">Rate: ${ph(q.title)}</h1>${whoOf(me) ? `<div class="ctx">${whoOf(me)}</div>` : ''}</div>
+          <div class="qtext"><h1 id="qtitle">${R.pick ? '' : 'Rate: '}${ph(q.title)}</h1>${whoOf(me) ? `<div class="ctx">${whoOf(me)}</div>` : ''}</div>
         </div>
         <div class="banner" id="banner"></div>`;
       const C = R.criteria.length;
       $('content').innerHTML = `
         <div class="rt" id="rt">
           <div class="card rt-chart st" style="--i:0">
-            <div class="card-h"><b>Strengths side by side</b><span>Average rating from 1 to 5 · no totals, no ranking</span></div>
+            <div class="card-h"><b>${R.pick ? 'What stands out' : 'Strengths side by side'}</b><span>${R.pick ? 'Share of the votes per idea · no totals, no ranking' : 'Average rating from 1 to 5 · no totals, no ranking'}</span></div>
             <div class="rt-plot" style="--n:${C}">
               <div class="rt-area" style="--nb:${R.list.length}">
-                ${[1, 2, 3, 4, 5].map(v => `<i class="rt-line" style="--v:${v}"><span>${v}</span></i>`).join('')}
+                ${(R.pick ? [25, 50, 75, 100] : [1, 2, 3, 4, 5]).map(v => `<i class="rt-line" style="--v:${R.pick ? v / 20 : v}"><span>${R.pick ? v + '%' : v}</span></i>`).join('')}
                 ${R.criteria.map(c => `<div class="rt-g" data-c="${esc(c.id)}">${R.list.map(x => `
                   <div class="rt-bar ${x.qi === R.current ? 'cur' : ''}" data-q="${x.qi}" style="--c:${serie(x.k)};--h:0"><b data-v="0"></b></div>`).join('')}</div>`).join('')}
               </div>
@@ -1002,15 +1002,15 @@
           </div>
           <div class="rt-side">
             <div class="card rt-now st" style="--i:1;--c:${serie(me.k)}">
-              <div class="mini-k">Now rating</div>
+              <div class="mini-k">${R.pick ? 'Now voting on' : 'Now rating'}</div>
               <b>${ph(me.title)}</b>
               ${whoOf(me) ? `<span>${whoOf(me)}</span>` : ''}
               ${me.idea ? `<p>${ph(me.idea)}</p>` : ''}
             </div>
             <div class="card mini qr-mini st" style="--i:2">
-              <div class="mini-k">Scan to rate</div>
+              <div class="mini-k">${R.pick ? 'Scan to vote' : 'Scan to rate'}</div>
               <div class="qr">${T.qrHtml()}</div>
-              <div class="mini-n"><b id="k-n" data-v="0">0</b> ratings</div>
+              <div class="mini-n"><b id="k-n" data-v="0">0</b> ${R.pick ? 'votes' : 'ratings'}</div>
             </div>
           </div>
         </div>`;
@@ -1024,16 +1024,20 @@
         for (const c of R.criteria) {
           const bar = document.querySelector(`.rt-g[data-c="${c.id}"] .rt-bar[data-q="${x.qi}"]`);
           if (!bar) continue;
-          const v = x.avg[c.id];
-          bar.style.setProperty('--h', v == null ? 0 : (v / 5).toFixed(3));
+          const v = R.pick ? (x.n ? x.share[c.id] : null) : x.avg[c.id];
+          bar.style.setProperty('--h', v == null ? 0 : (R.pick ? v : v / 5).toFixed(3));
           bar.classList.toggle('empty', v == null);
           const b = bar.querySelector('b');
-          if (v != null) FX.tween(b, v, t => t.toFixed(1), 700); else { b.textContent = ''; b.dataset.v = 0; }
+          if (v == null) { b.textContent = ''; b.dataset.v = 0; }
+          else if (R.pick) FX.tween(b, Math.round(v * 100), t => Math.round(t) + '%', 700);
+          else FX.tween(b, v, t => t.toFixed(1), 700);
         }
         const nEl = $('rtN' + x.qi);
-        if (nEl) nEl.textContent = x.n ? `${x.n} rating${x.n === 1 ? '' : 's'}` : x.qi === R.current ? 'rating now' : 'up next';
+        const word = R.pick ? 'vote' : 'rating';
+        if (nEl) nEl.textContent = x.n ? `${x.n} ${word}${x.n === 1 ? '' : 's'}` : x.qi === R.current ? (R.pick ? 'voting now' : 'rating now') : 'up next';
       }
-      setBanner(n ? 'v' + Math.min(n, 1) : 'w', n ? 'Ratings are coming in. Rate all five on your phone' : 'Scan the code and rate this improvement: five criteria, 1 to 5, fully anonymous', false);
+      if (R.pick) setBanner(n ? 'v' + Math.min(n, 1) : 'w', n ? 'Votes are coming in. One tap: what stands out most?' : `Scan the code and tap what stands out most: ${R.criteria.map(c => c.label).join(', ').replace(/, ([^,]*)$/, ' or $1')}`, false);
+      else setBanner(n ? 'v' + Math.min(n, 1) : 'w', n ? 'Ratings are coming in. Rate all five on your phone' : 'Scan the code and rate this improvement: five criteria, 1 to 5, fully anonymous', false);
       lastN = n;
     }
 
@@ -1050,9 +1054,9 @@
             ${x.idea ? `<p class="pr-idea">${ph(x.idea)}</p>` : ''}
           </div>
           <div class="card pr-next st" style="--i:1">
-            <div class="mini-k">After the talk, rate it on</div>
+            <div class="mini-k">${x.pick ? 'After the talk, one tap: what stands out most?' : 'After the talk, rate it on'}</div>
             <div class="pr-crit">${(x.criteria || []).map((c, i) => `<span style="--k:${i}">${icon(c.icon || 'help:target')}${esc(c.label)}</span>`).join('')}</div>
-            <div class="pr-note">Anonymous · 1 to 5 · no totals and no ranking: every improvement wins two category awards</div>
+            <div class="pr-note">${x.pick ? 'Anonymous · no totals and no ranking: every improvement wins its own award' : 'Anonymous · 1 to 5 · no totals and no ranking: every improvement wins two category awards'}</div>
           </div>
         </div>`;
       $('source').textContent = 'Improvement Awards';
@@ -1063,7 +1067,7 @@
     let awardsKey = '';
     function buildAwardsSlide(s) {
       const sl = s.slide || {};
-      $('titleblock').innerHTML = `${bouncy(sl.title || 'And the awards go to…', 'mid')}<p class="sub">${ph(sl.subtitle || 'Two category awards each, for the strongest scores compared with their own average')}</p>`;
+      $('titleblock').innerHTML = `${bouncy(sl.title || 'And the awards go to…', 'mid')}<p class="sub">${ph(sl.subtitle || (s.awards && s.awards.pick ? 'Everyone wins: one award each, for what stood out most' : 'Two category awards each, for the strongest scores compared with their own average'))}</p>`;
       $('content').innerHTML = `<div class="awd" id="awd"></div>`;
       $('source').textContent = 'Improvement Awards';
       $('ticker').innerHTML = '';
@@ -1081,16 +1085,17 @@
       let j = 0;
       box.style.setProperty('--n', A.list.length);
       box.classList.toggle('many', A.list.length > 2);   // three or more cards: criteria as icons under the bars
+      box.classList.toggle('one', !!A.pick);              // one-tap mode: one big award each, no scores
       box.innerHTML = A.list.map(x => `
         <div class="card awd-card st" style="--i:${x.k};--c:${serie(x.k)}">
           <div class="awd-top"><span class="awd-dot"></span><div><b>${ph(x.title)}</b>${whoOf(x) ? `<span>${whoOf(x)}</span>` : ''}</div></div>
           <div class="awd-badges">${x.awards.length ? x.awards.map(w => `
-            <div class="awd-b" style="--j:${j++}"><span class="awd-ico">${TROPHY}</span><div><b>${esc(w.award)}</b><small>${w.score.toFixed(1)} out of 5</small></div></div>`).join('')
+            <div class="awd-b" style="--j:${j++}"><span class="awd-ico">${TROPHY}</span><div><b>${esc(w.award)}</b><small>${A.pick ? 'Chosen by the room' : `${w.score.toFixed(1)} out of 5`}</small></div>${A.pick ? `<span class="awd-q">${icon(w.icon || 'help:target')}</span>` : ''}</div>`).join('')
             : `<div class="awd-wait">Waiting for ratings…</div>`}</div>
-          <div class="awd-prof">${crit.map(c => {
+          ${A.pick ? '' : `<div class="awd-prof">${crit.map(c => {
             const v = x.avg[c.id], won = x.awards.some(w => w.id === c.id);
             return `<div class="awd-pb ${won ? 'won' : ''}" title="${esc(c.label)}"><i style="--h:${v == null ? 0 : (v / 5).toFixed(3)}"></i><b>${v == null ? '–' : v.toFixed(1)}</b><span>${esc(c.label)}</span>${icon(c.icon || 'help:target')}</div>`;
-          }).join('')}</div>
+          }).join('')}</div>`}
         </div>`).join('');
       // one celebration, when the last award has landed
       if (first && j) later(() => { if (!$('awd')) return; confetti.burst('top'); flashLights(); pulse.spike(1); }, 1600 + j * 650);

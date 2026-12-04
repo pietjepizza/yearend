@@ -1505,17 +1505,23 @@ body.notes-mode { background: #07062f; overflow: auto; }
 .film-player .film-frame.in { opacity: 1; }
 .film-miss { max-width: 60ch; padding: 0 calc(var(--u) * 3); text-align: center; color: var(--fg-2); font-weight: 600; font-size: calc(var(--u) * 1.2); line-height: 1.5; }
 
-/* the film slide: a smaller title, so the HTML gets more room */
-.deck[data-layout="film"] .titleblock .bouncy.mid { font-size: calc(var(--u) * 2.4); }
-.deck[data-layout="film"] .titleblock .sub { font-size: calc(var(--u) * 1.15); margin-top: calc(var(--u) * .2); }
-.deck[data-layout="film"] .film-slide { padding-bottom: 0; }
 /* the criteria under the profile bars: words with two improvements, icons with three or more */
 .awd-pb { grid-template-rows: 1fr auto auto; }
 .awd-pb .ico { display: none; width: calc(var(--u) * 2); height: auto; color: var(--fg-3); }
 .awd.many .awd-pb span { display: none; }
 .awd.many .awd-pb .ico { display: block; }
 .awd.many .awd-pb.won .ico { color: var(--gold); }
-.deck[data-layout="film"] .titleblock { padding: calc(var(--u) * 1.1) 0 calc(var(--u) * .9); }
+/* one-tap mode: one big award per card */
+.awd.one .awd-card { justify-content: center; gap: calc(var(--u) * 2.4); padding: calc(var(--u) * 2) calc(var(--u) * 1.8); }
+.awd.one .awd-badges { flex: none; }
+.awd.one .awd-top b { font-size: calc(var(--u) * 2.5); }
+.awd.one .awd-top span { font-size: calc(var(--u) * 1.25); }
+.awd.one .awd-b { padding: calc(var(--u) * 1.6) calc(var(--u) * 1.6); gap: calc(var(--u) * 1.3); }
+.awd.one .awd-ico { width: calc(var(--u) * 4.4); }
+.awd.one .awd-b b { font-size: calc(var(--u) * 2.2); line-height: 1.1; }
+.awd.one .awd-b small { font-size: calc(var(--u) * 1.15); }
+.awd-q { flex: none; margin-left: auto; width: calc(var(--u) * 3.4); color: var(--gold); opacity: .85; }
+.awd-q .ico { width: 100%; height: auto; }
 
 </style>
 <div id="app"></div>
@@ -1694,7 +1700,10 @@ body.notes-mode { background: #07062f; overflow: auto; }
     { id: 'collaboration', label: 'Collaboration', icon: 'help:team', award: 'Collaboration Award' },
     { id: 'inspiration', label: 'Inspiration', icon: 'help:heart', award: 'Inspiration Award' },
   ];
-  const criteriaOf = (config, q) => (q && q.criteria) || (config && config.criteria) || DEFAULT_CRITERIA;
+  // One-tap mode (simplest for the room): the question has "options", one per quality, and every phone taps the one
+  // that stands out most. Otherwise phones rate every criterion from 1 to 5.
+  const isPick = q => !!(q && q.type === 'rate' && Array.isArray(q.options) && q.options.length);
+  const criteriaOf = (config, q) => isPick(q) ? q.options : (q && q.criteria) || (config && config.criteria) || DEFAULT_CRITERIA;
   // only whole scores from 1 to 5 for the known criteria; a rating counts when every criterion has one
   function cleanRatings(criteria, r) {
     const out = {};
@@ -1704,6 +1713,12 @@ body.notes-mode { background: #07062f; overflow: auto; }
   function analyseRate(config, q, byToken) {
     const criteria = criteriaOf(config, q), sum = {}, cnt = {};
     let n = 0;
+    if (isPick(q)) {
+      // one tap per phone: the share of the votes for each quality
+      for (const a of Object.values(byToken || {})) if (a && criteria.some(c => c.id === a.option)) { n++; cnt[a.option] = (cnt[a.option] || 0) + 1; }
+      const share = Object.fromEntries(criteria.map(c => [c.id, n ? +((cnt[c.id] || 0) / n).toFixed(4) : null]));
+      return { n, pick: true, share, counts: Object.fromEntries(criteria.map(c => [c.id, cnt[c.id] || 0])), avg: {} };
+    }
     for (const a of Object.values(byToken || {})) {
       const r = a && cleanRatings(criteria, a.ratings);
       if (!r) continue;
@@ -1727,6 +1742,23 @@ body.notes-mode { background: #07062f; overflow: auto; }
   function rateAwards(config, state) {
     const list = rateList(config, state), criteria = criteriaOf(config, list[0] && config.questions[list[0].qi]);
     const rated = list.filter(x => x.n > 0);
+    if (list[0] && isPick(config.questions[list[0].qi])) {
+      // One award each, all different where possible: the assignment of qualities to improvements with the
+      // highest total share of votes (so every improvement gets the award of its strongest point, unless two share
+      // the same strongest point; then the one where it stood out more keeps it).
+      const award = (x, c) => ({ id: c.id, label: c.label, award: c.award || `${c.label} Award`, icon: c.icon, share: x.share[c.id] || 0 });
+      let best = null;
+      const walk = (i, used, pick, total) => {
+        if (i === rated.length) { if (!best || total > best.total + 1e-9) best = { total, pick: [...pick] }; return; }
+        for (const c of criteria) {
+          if (used.has(c.id) && rated.length <= criteria.length) continue;
+          used.add(c.id); pick.push(c); walk(i + 1, used, pick, total + (rated[i].share[c.id] || 0)); pick.pop(); used.delete(c.id);
+        }
+      };
+      if (rated.length && rated.length <= 6) walk(0, new Set(), [], 0);
+      const got = new Map((best ? best.pick : []).map((c, i) => [rated[i].qi, [award(rated[i], c)]]));
+      return { criteria, pick: true, list: list.map(x => ({ ...x, awards: got.get(x.qi) || [] })) };
+    }
     const cap = rated.length ? Math.ceil((2 * rated.length) / criteria.length) : 1;
     const cand = [];
     for (const x of rated) {
@@ -1820,7 +1852,7 @@ body.notes-mode { background: #07062f; overflow: auto; }
     if (q.type === 'rate') {
       const all = rateAwards(config, state), me = all.list.find(x => x.qi === qi);
       return { ...base, stage: 'question', question: q, counts: {}, words: {}, stats: { n: me ? me.n : 0 }, takeaway: null, recent: [],
-        rate: { criteria: all.criteria, list: all.list, current: qi, n: me ? me.n : 0 } };
+        rate: { criteria: all.criteria, list: all.list, current: qi, n: me ? me.n : 0, pick: !!all.pick } };
     }
     return {
       ...base, stage: 'question', question: q,
@@ -1830,14 +1862,14 @@ body.notes-mode { background: #07062f; overflow: auto; }
     };
   }
 
-  return { norm, clean, analyse, analyseRate, cleanRatings, criteriaOf, rateList, rateAwards, DEFAULT_CRITERIA, publicState, enter, steps, lastIndex, nextIndex, prevIndex, firstExtra, qiAt, navLabel, numbering, qaList, summary, teamOf, tugState, kudosList, makePlayer, cleanPlayer, playerName, ADJ, NOUN };
+  return { norm, clean, analyse, analyseRate, cleanRatings, criteriaOf, isPick, rateList, rateAwards, DEFAULT_CRITERIA, publicState, enter, steps, lastIndex, nextIndex, prevIndex, firstExtra, qiAt, navLabel, numbering, qaList, summary, teamOf, tugState, kudosList, makePlayer, cleanPlayer, playerName, ADJ, NOUN };
 });
 
 </script>
 <script>
 // Minimal line icons, drawn in currentColor, with class hooks for CSS animation.
 // Names: "signal:1-5", "chart:<rocket|bull|volatile|recovery|sideways>", "battery:<0-100>",
-//        "help:<target|focus|team|trophy|snow|heart|boost|spark|mail|notes|fx|search|pen>".
+//        "help:<target|focus|team|trophy|snow|heart|boost|bulb|spark|mail|notes|fx|search|pen>".
 (function (root) {
   const svg = (cls, body) =>
     `<svg class="ico ${cls}" viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
@@ -1929,6 +1961,7 @@ body.notes-mode { background: #07062f; overflow: auto; }
         snow: `<path class="h" d="${snowflake(24, 16, 13)}" stroke-width="2.2"/>`,
         heart: '<path d="M24 30 C 14 23, 8 18, 8 11.5 A 6.5 6.5 0 0 1 24 8 A 6.5 6.5 0 0 1 40 11.5 C 40 18, 34 23, 24 30 Z"/><path class="h" d="M15 11.5 a3 3 0 0 1 3-3"/>',
         boost: '<path d="M27 3 L12 19 h10 l-4 11 L36 13 h-10 z"/><path class="h" d="M8 8 l3 2 M40 22 l-3-2" />',
+        bulb: '<path d="M24 3a9 9 0 0 0-5.2 16.4c.8.6 1.2 1.4 1.2 2.4V24h8v-2.2c0-1 .4-1.8 1.2-2.4A9 9 0 0 0 24 3z"/><path class="h" d="M20.5 28h7 M24 9v5"/>',
         spark: '<path d="M22 3 C23 12 26 15 35 16 C26 17 23 20 22 29 C21 20 18 17 9 16 C18 15 21 12 22 3 Z"/><path class="h" d="M39 3 v8 M35 7 h8"/>',
         mail: '<rect x="9" y="6" width="30" height="20" rx="3"/><path class="h" d="M10 8 l14 10 l14 -10"/>',
         notes: '<rect x="12" y="3" width="24" height="26" rx="3"/><path class="h" d="M17 11 h14 M17 16 h14 M17 21 h9"/>',
@@ -2328,7 +2361,7 @@ body.notes-mode { background: #07062f; overflow: auto; }
     const impBlock = imp ? `<section>
         <div class="k">Improvement Awards · ${imp.list.map(x => `${esc(String(x.title).replace(/[\[\]]/g, ''))}: ${x.n} rating${x.n === 1 ? '' : 's'}`).join(' · ')}</div>
         <h2>Strengths side by side</h2>
-        <table><tr><td></td>${imp.list.map(x => `<td class="n"><b>${esc(String(x.title).replace(/[\[\]]/g, ''))}</b></td>`).join('')}</tr>${imp.criteria.map(c => `<tr><td>${esc(c.label)}</td>${imp.list.map(x => `<td class="n">${x.avg[c.id] == null ? '–' : x.avg[c.id].toFixed(1)}</td>`).join('')}</tr>`).join('')}</table>
+        <table><tr><td></td>${imp.list.map(x => `<td class="n"><b>${esc(String(x.title).replace(/[\[\]]/g, ''))}</b></td>`).join('')}</tr>${imp.criteria.map(c => `<tr><td>${esc(c.label)}</td>${imp.list.map(x => `<td class="n">${imp.pick ? (x.n ? Math.round(100 * (x.share[c.id] || 0)) + '%' : '–') : x.avg[c.id] == null ? '–' : x.avg[c.id].toFixed(1)}</td>`).join('')}</tr>`).join('')}</table>
         ${imp.list.map(x => x.awards.length ? `<p class="take">${esc(String(x.title).replace(/[\[\]]/g, ''))}: ${x.awards.map(w => esc(w.award)).join(' and ')}</p>` : '').join('')}
       </section>` : '';
     const block = q => {
@@ -2594,7 +2627,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     function liveInfo(s) {
       const parts = [];
       if (s.stage === 'question' && s.rate) {
-        parts.push(`<span><b>${s.rate.n}</b> rating${s.rate.n === 1 ? '' : 's'}</span>`, '<span>Results are live on the big screen</span>');
+        const word = s.rate.pick ? 'vote' : 'rating';
+        parts.push(`<span><b>${s.rate.n}</b> ${word}${s.rate.n === 1 ? '' : 's'}</span>`, '<span>Results are live on the big screen</span>');
       } else if (s.stage === 'question') {
         const n = s.stats.n;
         parts.push(`<span><b>${n}</b> vote${n === 1 ? '' : 's'}</span>`);
@@ -3649,17 +3683,17 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       $('titleblock').innerHTML = `
         <div class="qrow">
           <div class="qbadge award"><span class="aw-ico">${TROPHY}</span><span>${me.k + 1} of ${R.list.length}</span></div>
-          <div class="qtext"><h1 id="qtitle">Rate: ${ph(q.title)}</h1>${whoOf(me) ? `<div class="ctx">${whoOf(me)}</div>` : ''}</div>
+          <div class="qtext"><h1 id="qtitle">${R.pick ? '' : 'Rate: '}${ph(q.title)}</h1>${whoOf(me) ? `<div class="ctx">${whoOf(me)}</div>` : ''}</div>
         </div>
         <div class="banner" id="banner"></div>`;
       const C = R.criteria.length;
       $('content').innerHTML = `
         <div class="rt" id="rt">
           <div class="card rt-chart st" style="--i:0">
-            <div class="card-h"><b>Strengths side by side</b><span>Average rating from 1 to 5 · no totals, no ranking</span></div>
+            <div class="card-h"><b>${R.pick ? 'What stands out' : 'Strengths side by side'}</b><span>${R.pick ? 'Share of the votes per idea · no totals, no ranking' : 'Average rating from 1 to 5 · no totals, no ranking'}</span></div>
             <div class="rt-plot" style="--n:${C}">
               <div class="rt-area" style="--nb:${R.list.length}">
-                ${[1, 2, 3, 4, 5].map(v => `<i class="rt-line" style="--v:${v}"><span>${v}</span></i>`).join('')}
+                ${(R.pick ? [25, 50, 75, 100] : [1, 2, 3, 4, 5]).map(v => `<i class="rt-line" style="--v:${R.pick ? v / 20 : v}"><span>${R.pick ? v + '%' : v}</span></i>`).join('')}
                 ${R.criteria.map(c => `<div class="rt-g" data-c="${esc(c.id)}">${R.list.map(x => `
                   <div class="rt-bar ${x.qi === R.current ? 'cur' : ''}" data-q="${x.qi}" style="--c:${serie(x.k)};--h:0"><b data-v="0"></b></div>`).join('')}</div>`).join('')}
               </div>
@@ -3669,15 +3703,15 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
           </div>
           <div class="rt-side">
             <div class="card rt-now st" style="--i:1;--c:${serie(me.k)}">
-              <div class="mini-k">Now rating</div>
+              <div class="mini-k">${R.pick ? 'Now voting on' : 'Now rating'}</div>
               <b>${ph(me.title)}</b>
               ${whoOf(me) ? `<span>${whoOf(me)}</span>` : ''}
               ${me.idea ? `<p>${ph(me.idea)}</p>` : ''}
             </div>
             <div class="card mini qr-mini st" style="--i:2">
-              <div class="mini-k">Scan to rate</div>
+              <div class="mini-k">${R.pick ? 'Scan to vote' : 'Scan to rate'}</div>
               <div class="qr">${T.qrHtml()}</div>
-              <div class="mini-n"><b id="k-n" data-v="0">0</b> ratings</div>
+              <div class="mini-n"><b id="k-n" data-v="0">0</b> ${R.pick ? 'votes' : 'ratings'}</div>
             </div>
           </div>
         </div>`;
@@ -3691,16 +3725,20 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         for (const c of R.criteria) {
           const bar = document.querySelector(`.rt-g[data-c="${c.id}"] .rt-bar[data-q="${x.qi}"]`);
           if (!bar) continue;
-          const v = x.avg[c.id];
-          bar.style.setProperty('--h', v == null ? 0 : (v / 5).toFixed(3));
+          const v = R.pick ? (x.n ? x.share[c.id] : null) : x.avg[c.id];
+          bar.style.setProperty('--h', v == null ? 0 : (R.pick ? v : v / 5).toFixed(3));
           bar.classList.toggle('empty', v == null);
           const b = bar.querySelector('b');
-          if (v != null) FX.tween(b, v, t => t.toFixed(1), 700); else { b.textContent = ''; b.dataset.v = 0; }
+          if (v == null) { b.textContent = ''; b.dataset.v = 0; }
+          else if (R.pick) FX.tween(b, Math.round(v * 100), t => Math.round(t) + '%', 700);
+          else FX.tween(b, v, t => t.toFixed(1), 700);
         }
         const nEl = $('rtN' + x.qi);
-        if (nEl) nEl.textContent = x.n ? `${x.n} rating${x.n === 1 ? '' : 's'}` : x.qi === R.current ? 'rating now' : 'up next';
+        const word = R.pick ? 'vote' : 'rating';
+        if (nEl) nEl.textContent = x.n ? `${x.n} ${word}${x.n === 1 ? '' : 's'}` : x.qi === R.current ? (R.pick ? 'voting now' : 'rating now') : 'up next';
       }
-      setBanner(n ? 'v' + Math.min(n, 1) : 'w', n ? 'Ratings are coming in. Rate all five on your phone' : 'Scan the code and rate this improvement: five criteria, 1 to 5, fully anonymous', false);
+      if (R.pick) setBanner(n ? 'v' + Math.min(n, 1) : 'w', n ? 'Votes are coming in. One tap: what stands out most?' : `Scan the code and tap what stands out most: ${R.criteria.map(c => c.label).join(', ').replace(/, ([^,]*)$/, ' or $1')}`, false);
+      else setBanner(n ? 'v' + Math.min(n, 1) : 'w', n ? 'Ratings are coming in. Rate all five on your phone' : 'Scan the code and rate this improvement: five criteria, 1 to 5, fully anonymous', false);
       lastN = n;
     }
 
@@ -3717,9 +3755,9 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
             ${x.idea ? `<p class="pr-idea">${ph(x.idea)}</p>` : ''}
           </div>
           <div class="card pr-next st" style="--i:1">
-            <div class="mini-k">After the talk, rate it on</div>
+            <div class="mini-k">${x.pick ? 'After the talk, one tap: what stands out most?' : 'After the talk, rate it on'}</div>
             <div class="pr-crit">${(x.criteria || []).map((c, i) => `<span style="--k:${i}">${icon(c.icon || 'help:target')}${esc(c.label)}</span>`).join('')}</div>
-            <div class="pr-note">Anonymous · 1 to 5 · no totals and no ranking: every improvement wins two category awards</div>
+            <div class="pr-note">${x.pick ? 'Anonymous · no totals and no ranking: every improvement wins its own award' : 'Anonymous · 1 to 5 · no totals and no ranking: every improvement wins two category awards'}</div>
           </div>
         </div>`;
       $('source').textContent = 'Improvement Awards';
@@ -3730,7 +3768,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     let awardsKey = '';
     function buildAwardsSlide(s) {
       const sl = s.slide || {};
-      $('titleblock').innerHTML = `${bouncy(sl.title || 'And the awards go to…', 'mid')}<p class="sub">${ph(sl.subtitle || 'Two category awards each, for the strongest scores compared with their own average')}</p>`;
+      $('titleblock').innerHTML = `${bouncy(sl.title || 'And the awards go to…', 'mid')}<p class="sub">${ph(sl.subtitle || (s.awards && s.awards.pick ? 'Everyone wins: one award each, for what stood out most' : 'Two category awards each, for the strongest scores compared with their own average'))}</p>`;
       $('content').innerHTML = `<div class="awd" id="awd"></div>`;
       $('source').textContent = 'Improvement Awards';
       $('ticker').innerHTML = '';
@@ -3748,16 +3786,17 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       let j = 0;
       box.style.setProperty('--n', A.list.length);
       box.classList.toggle('many', A.list.length > 2);   // three or more cards: criteria as icons under the bars
+      box.classList.toggle('one', !!A.pick);              // one-tap mode: one big award each, no scores
       box.innerHTML = A.list.map(x => `
         <div class="card awd-card st" style="--i:${x.k};--c:${serie(x.k)}">
           <div class="awd-top"><span class="awd-dot"></span><div><b>${ph(x.title)}</b>${whoOf(x) ? `<span>${whoOf(x)}</span>` : ''}</div></div>
           <div class="awd-badges">${x.awards.length ? x.awards.map(w => `
-            <div class="awd-b" style="--j:${j++}"><span class="awd-ico">${TROPHY}</span><div><b>${esc(w.award)}</b><small>${w.score.toFixed(1)} out of 5</small></div></div>`).join('')
+            <div class="awd-b" style="--j:${j++}"><span class="awd-ico">${TROPHY}</span><div><b>${esc(w.award)}</b><small>${A.pick ? 'Chosen by the room' : `${w.score.toFixed(1)} out of 5`}</small></div>${A.pick ? `<span class="awd-q">${icon(w.icon || 'help:target')}</span>` : ''}</div>`).join('')
             : `<div class="awd-wait">Waiting for ratings…</div>`}</div>
-          <div class="awd-prof">${crit.map(c => {
+          ${A.pick ? '' : `<div class="awd-prof">${crit.map(c => {
             const v = x.avg[c.id], won = x.awards.some(w => w.id === c.id);
             return `<div class="awd-pb ${won ? 'won' : ''}" title="${esc(c.label)}"><i style="--h:${v == null ? 0 : (v / 5).toFixed(3)}"></i><b>${v == null ? '–' : v.toFixed(1)}</b><span>${esc(c.label)}</span>${icon(c.icon || 'help:target')}</div>`;
-          }).join('')}</div>
+          }).join('')}</div>`}
         </div>`).join('');
       // one celebration, when the last award has landed
       if (first && j) later(() => { if (!$('awd')) return; confetti.burst('top'); flashLights(); pulse.spike(1); }, 1600 + j * 650);
@@ -5163,20 +5202,21 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         return show('wrap');
       }
       const checkin = s.group === 'checkin';
-      const ai = s.group === 'ai';
-      $('step').textContent = award ? 'Award' : checkin ? `Check-in ${s.qn} of ${s.qtotal}` : ai ? `AI ${s.qn} of ${s.qtotal}` : `Q${s.qn} of ${s.qtotal}`;
-      $('qk').textContent = award ? 'Improvement Award' : checkin ? 'February check-in' : ai ? `AI warm-up ${s.qn} of ${s.qtotal}` : `Question ${s.qn}`;
+      const ai = s.group === 'ai', imp = q.type === 'rate';
+      $('step').textContent = award ? 'Award' : imp ? `Vote ${s.qn} of ${s.qtotal}` : checkin ? `Check-in ${s.qn} of ${s.qtotal}` : ai ? `AI ${s.qn} of ${s.qtotal}` : `Q${s.qn} of ${s.qtotal}`;
+      $('qk').textContent = award ? 'Improvement Award' : imp ? `Improvement ${s.qn} of ${s.qtotal}` : checkin ? 'February check-in' : ai ? `AI warm-up ${s.qn} of ${s.qtotal}` : `Question ${s.qn}`;
       // Improvement Awards: rate the improvement 1-5 on every criterion
-      if (q.type === 'rate') return renderRate(q);
+      if (q.type === 'rate' && !PulseCore.isPick(q)) return renderRate(q);   // one-tap mode uses the normal poll screen
       $('pick').classList.remove('rating'); $('rateBox').hidden = true; $('send').textContent = 'Lock it in!';
-      $('doneText').textContent = q.type === 'nextword' ? "Watch the room's words appear on the big screen. The next question pops up here by itself." : 'Watch your answer race across the big screen. The next question pops up here by itself.';
+      $('doneText').textContent = q.type === 'rate' ? 'Thanks for voting! Watch the results build up on the big screen.' : q.type === 'nextword' ? "Watch the room's words appear on the big screen. The next question pops up here by itself." : 'Watch your answer race across the big screen. The next question pops up here by itself.';
       // "guess the next word": no options to pick, the word itself is the answer
       const nw = q.type === 'nextword';
       $('pick').classList.toggle('nw', nw);
       $('opts').hidden = nw;
       $('wordField').hidden = !nw && !!q.noWord;
       $('qt').textContent = q.title;
-      $('qctx').hidden = !q.context; $('qctx').textContent = q.context || '';
+      const ctx = q.type === 'rate' ? (q.prompt || 'What stands out most?') : q.context;
+      $('qctx').hidden = !ctx; $('qctx').textContent = ctx || '';
       $('qsent').hidden = !nw;
       if (nw) { const [a, b = ''] = String(q.sentence || '').split(/_{2,}/); $('qsent').innerHTML = ''; $('qsent').append(a); const bl = document.createElement('span'); bl.className = 'blank'; bl.textContent = $('word').value.trim() || '…'; $('qsent').append(bl, b); }
       $('wordLabel').textContent = q.wordPrompt || (nw ? 'Your next word' : 'One word (optional)');
@@ -5193,7 +5233,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
           b.innerHTML = `${o.icon ? orbIcon(LANES[i % LANES.length], o.icon) : orbText(LANES[i % LANES.length], String(i + 1))}<span class="l"></span><span class="radio"></span>`;
           b.querySelector('.l').textContent = String(o.label).replace(/[\[\]]/g, '');
           if (String(o.label).length > 60) b.classList.add('long');
-          if (o.team || o.idea) { const sm = document.createElement('small'); sm.textContent = String(o.team || o.idea).replace(/[\[\]]/g, ''); b.querySelector('.l').appendChild(sm); }
+          if (o.team || o.idea || o.hint) { const sm = document.createElement('small'); sm.textContent = String(o.team || o.idea || o.hint).replace(/[\[\]]/g, ''); b.querySelector('.l').appendChild(sm); }
           b.onclick = () => {
             choice = o.id; markChoice();
             $('send').disabled = false; $('err').hidden = true;
@@ -5412,7 +5452,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       const bl = $('qsent').querySelector('.blank'); if (bl) bl.textContent = $('word').value.trim() || '…';
     });
     $('send').onclick = async () => {
-      if (s && s.question && s.question.type === 'rate') {
+      if (s && s.question && s.question.type === 'rate' && !PulseCore.isPick(s.question)) {
         $('send').disabled = true;
         const rect = $('send').getBoundingClientRect();
         const res = await T.rate(current, ratings);
@@ -5776,7 +5816,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         const q = config.questions[qi];
         const open = [];
         for (let k = 0; k < sim.connected; k++) if (!(sim.answers['bot' + k] || {})[qi]) open.push(k);
-        if (open.length && q.type === 'rate') {
+        if (open.length && q.type === 'rate' && !Core.isPick(q)) {
           // a simulated colleague rates around the demo means (or 3.8), with some spread
           const k = open[(Math.random() * open.length) | 0], means = (q.demo && q.demo.means) || {};
           const ratings = Object.fromEntries(Core.criteriaOf(config, q).map(c => [c.id, Math.max(1, Math.min(5, Math.round((means[c.id] ?? 3.8) + (Math.random() - .5) * 2.2)))]));

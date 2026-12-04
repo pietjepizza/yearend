@@ -1343,14 +1343,20 @@ body.notes-mode { background: #07062f; overflow: auto; }
 .film-player .film-frame.in { opacity: 1; }
 .film-miss { max-width: 60ch; padding: 0 calc(var(--u) * 3); text-align: center; color: var(--fg-2); font-weight: 600; font-size: calc(var(--u) * 1.2); line-height: 1.5; }
 
-/* the film slide: a smaller title, so the HTML gets more room */
-.deck[data-layout="film"] .titleblock .bouncy.mid { font-size: calc(var(--u) * 2.4); }
-.deck[data-layout="film"] .titleblock .sub { font-size: calc(var(--u) * 1.15); margin-top: calc(var(--u) * .2); }
-.deck[data-layout="film"] .film-slide { padding-bottom: 0; }
 /* the criteria under the profile bars: words with two improvements, icons with three or more */
 .awd-pb { grid-template-rows: 1fr auto auto; }
 .awd-pb .ico { display: none; width: calc(var(--u) * 2); height: auto; color: var(--fg-3); }
 .awd.many .awd-pb span { display: none; }
 .awd.many .awd-pb .ico { display: block; }
 .awd.many .awd-pb.won .ico { color: var(--gold); }
-.deck[data-layout="film"] .titleblock { padding: calc(var(--u) * 1.1) 0 calc(var(--u) * .9); }
+/* one-tap mode: one big award per card */
+.awd.one .awd-card { justify-content: center; gap: calc(var(--u) * 2.4); padding: calc(var(--u) * 2) calc(var(--u) * 1.8); }
+.awd.one .awd-badges { flex: none; }
+.awd.one .awd-top b { font-size: calc(var(--u) * 2.5); }
+.awd.one .awd-top span { font-size: calc(var(--u) * 1.25); }
+.awd.one .awd-b { padding: calc(var(--u) * 1.6) calc(var(--u) * 1.6); gap: calc(var(--u) * 1.3); }
+.awd.one .awd-ico { width: calc(var(--u) * 4.4); }
+.awd.one .awd-b b { font-size: calc(var(--u) * 2.2); line-height: 1.1; }
+.awd.one .awd-b small { font-size: calc(var(--u) * 1.15); }
+.awd-q { flex: none; margin-left: auto; width: calc(var(--u) * 3.4); color: var(--gold); opacity: .85; }
+.awd-q .ico { width: 100%; height: auto; }

@@ -41,7 +41,7 @@
     const impBlock = imp ? `<section>
         <div class="k">Improvement Awards · ${imp.list.map(x => `${esc(String(x.title).replace(/[\[\]]/g, ''))}: ${x.n} rating${x.n === 1 ? '' : 's'}`).join(' · ')}</div>
         <h2>Strengths side by side</h2>
-        <table><tr><td></td>${imp.list.map(x => `<td class="n"><b>${esc(String(x.title).replace(/[\[\]]/g, ''))}</b></td>`).join('')}</tr>${imp.criteria.map(c => `<tr><td>${esc(c.label)}</td>${imp.list.map(x => `<td class="n">${x.avg[c.id] == null ? '–' : x.avg[c.id].toFixed(1)}</td>`).join('')}</tr>`).join('')}</table>
+        <table><tr><td></td>${imp.list.map(x => `<td class="n"><b>${esc(String(x.title).replace(/[\[\]]/g, ''))}</b></td>`).join('')}</tr>${imp.criteria.map(c => `<tr><td>${esc(c.label)}</td>${imp.list.map(x => `<td class="n">${imp.pick ? (x.n ? Math.round(100 * (x.share[c.id] || 0)) + '%' : '–') : x.avg[c.id] == null ? '–' : x.avg[c.id].toFixed(1)}</td>`).join('')}</tr>`).join('')}</table>
         ${imp.list.map(x => x.awards.length ? `<p class="take">${esc(String(x.title).replace(/[\[\]]/g, ''))}: ${x.awards.map(w => esc(w.award)).join(' and ')}</p>` : '').join('')}
       </section>` : '';
     const block = q => {

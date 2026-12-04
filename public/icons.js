@@ -1,6 +1,6 @@
 // Minimal line icons, drawn in currentColor, with class hooks for CSS animation.
 // Names: "signal:1-5", "chart:<rocket|bull|volatile|recovery|sideways>", "battery:<0-100>",
-//        "help:<target|focus|team|trophy|snow|heart|boost|spark|mail|notes|fx|search|pen>".
+//        "help:<target|focus|team|trophy|snow|heart|boost|bulb|spark|mail|notes|fx|search|pen>".
 (function (root) {
   const svg = (cls, body) =>
     `<svg class="ico ${cls}" viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
@@ -92,6 +92,7 @@
         snow: `<path class="h" d="${snowflake(24, 16, 13)}" stroke-width="2.2"/>`,
         heart: '<path d="M24 30 C 14 23, 8 18, 8 11.5 A 6.5 6.5 0 0 1 24 8 A 6.5 6.5 0 0 1 40 11.5 C 40 18, 34 23, 24 30 Z"/><path class="h" d="M15 11.5 a3 3 0 0 1 3-3"/>',
         boost: '<path d="M27 3 L12 19 h10 l-4 11 L36 13 h-10 z"/><path class="h" d="M8 8 l3 2 M40 22 l-3-2" />',
+        bulb: '<path d="M24 3a9 9 0 0 0-5.2 16.4c.8.6 1.2 1.4 1.2 2.4V24h8v-2.2c0-1 .4-1.8 1.2-2.4A9 9 0 0 0 24 3z"/><path class="h" d="M20.5 28h7 M24 9v5"/>',
         spark: '<path d="M22 3 C23 12 26 15 35 16 C26 17 23 20 22 29 C21 20 18 17 9 16 C18 15 21 12 22 3 Z"/><path class="h" d="M39 3 v8 M35 7 h8"/>',
         mail: '<rect x="9" y="6" width="30" height="20" rx="3"/><path class="h" d="M10 8 l14 10 l14 -10"/>',
         notes: '<rect x="12" y="3" width="24" height="26" rx="3"/><path class="h" d="M17 11 h14 M17 16 h14 M17 21 h9"/>',

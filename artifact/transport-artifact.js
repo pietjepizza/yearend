@@ -329,7 +329,7 @@
         const q = config.questions[qi];
         const open = [];
         for (let k = 0; k < sim.connected; k++) if (!(sim.answers['bot' + k] || {})[qi]) open.push(k);
-        if (open.length && q.type === 'rate') {
+        if (open.length && q.type === 'rate' && !Core.isPick(q)) {
           // a simulated colleague rates around the demo means (or 3.8), with some spread
           const k = open[(Math.random() * open.length) | 0], means = (q.demo && q.demo.means) || {};
           const ratings = Object.fromEntries(Core.criteriaOf(config, q).map(c => [c.id, Math.max(1, Math.min(5, Math.round((means[c.id] ?? 3.8) + (Math.random() - .5) * 2.2)))]));

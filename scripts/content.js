@@ -36,8 +36,8 @@ function phoneConfig(c) {
     ...(c.criteria ? { criteria: c.criteria } : {}),
     ...(c.finale && c.finale.holidays !== undefined ? { finale: { holidays: c.finale.holidays } } : {}),
     questions: c.questions.map(q => ({
-      ...pick(q, ['id', 'type', 'group', 'title', 'context', 'wordPrompt', 'noWord', 'timer', 'compareWith', 'sentence', 'presenter', 'team', 'idea', 'criteria']),
-      options: (q.options || []).map(o => pick(o, ['id', 'label', 'icon', 'score', 'team'])),
+      ...pick(q, ['id', 'type', 'group', 'title', 'context', 'wordPrompt', 'noWord', 'timer', 'compareWith', 'sentence', 'presenter', 'team', 'idea', 'criteria', 'prompt']),
+      options: (q.options || []).map(o => pick(o, ['id', 'label', 'icon', 'score', 'team', 'hint'])),
     })),
     show: c.show.map(st => st.type === 'question' ? pick(st, ['type', 'question', 'nav', 'extra'])
       : SPECIAL.includes(st.type) ? pick(st, ['type', 'nav', 'extra'])
