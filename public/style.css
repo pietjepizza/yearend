@@ -1363,7 +1363,7 @@ body.notes-mode { background: #07062f; overflow: auto; }
 
 /* ---------- local slide: a file from the presenter's laptop, in a frame inside the slide ---------- */
 .lc-frame { place-items: stretch; }
-.lc-frame.has { background: #ffffff; }
+.lc-frame.has { background: transparent; }
 .lc-frame.drop { outline: calc(var(--u) * .3) dashed var(--sky); outline-offset: calc(var(--u) * -.8); }
 .lc-doc { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: contain; display: block; }
 .lc-empty { place-self: center; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * .9); max-width: 46ch; padding: 0 calc(var(--u) * 2); text-align: center; color: var(--fg-2); font-size: calc(var(--u) * 1.2); line-height: 1.5; }
