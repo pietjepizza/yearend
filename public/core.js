@@ -95,7 +95,8 @@
     out.forEach((st, i) => {
       if (st.extra) { st.chapter = -1; return; }
       const own = st.kind === 'slide' ? st.slide.chapter : (config.show || [])[i] && config.show[i].chapter;
-      const name = own || (i === 0 ? 'Welcome'
+      // "chapter": false keeps a step in the current chapter (a recap inside a closing section, for example)
+      const name = own === false ? '' : own || (i === 0 ? 'Welcome'
         : st.kind === 'slide' && st.slide.type === 'section' ? String(st.nav || st.slide.title || '').replace(/^\s*\d+\s*/, '') || st.slide.title
         : st.kind === 'recap' && !names.includes('Wrap-up') ? 'Wrap-up' : '');
       if (name) names.push(name);

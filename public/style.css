@@ -1268,7 +1268,7 @@ body.notes-mode { background: #07062f; overflow: auto; }
 .rt-line { position: absolute; left: 0; right: 0; bottom: calc(var(--v) / 5 * 100%); border-top: 1px solid rgba(255, 255, 255, .1); }
 .rt-line span { position: absolute; right: calc(100% + var(--u) * .8); top: 0; transform: translateY(-50%); font-size: calc(var(--u) * .95); font-weight: 500; color: var(--fg-3); }
 .rt-g { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 2px; }
-.rt-bar { position: relative; width: min(calc(var(--u) * 4.2), 42%); height: calc(var(--h) * 100%); min-height: 0; background: var(--c); border-radius: 4px 4px 0 0; transition: height 1s var(--ease), opacity .4s; opacity: .62; }
+.rt-bar { position: relative; width: min(calc(var(--u) * 4.2), calc(100% / var(--nb, 2) - 3px)); height: calc(var(--h) * 100%); min-height: 0; background: var(--c); border-radius: 4px 4px 0 0; transition: height 1s var(--ease), opacity .4s; opacity: .62; }
 .rt-bar.cur { opacity: 1; box-shadow: 0 0 calc(var(--u) * 1.4) color-mix(in srgb, var(--c) 45%, transparent); }
 .rt-bar b { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, calc(var(--u) * -.35)); font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 1.25); color: var(--fg); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rt-bar.empty b { display: none; }
@@ -1342,3 +1342,15 @@ body.notes-mode { background: #07062f; overflow: auto; }
 .film-player .film-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .8s ease; }
 .film-player .film-frame.in { opacity: 1; }
 .film-miss { max-width: 60ch; padding: 0 calc(var(--u) * 3); text-align: center; color: var(--fg-2); font-weight: 600; font-size: calc(var(--u) * 1.2); line-height: 1.5; }
+
+/* the film slide: a smaller title, so the HTML gets more room */
+.deck[data-layout="film"] .titleblock .bouncy.mid { font-size: calc(var(--u) * 2.4); }
+.deck[data-layout="film"] .titleblock .sub { font-size: calc(var(--u) * 1.15); margin-top: calc(var(--u) * .2); }
+.deck[data-layout="film"] .film-slide { padding-bottom: 0; }
+/* the criteria under the profile bars: words with two improvements, icons with three or more */
+.awd-pb { grid-template-rows: 1fr auto auto; }
+.awd-pb .ico { display: none; width: calc(var(--u) * 2); height: auto; color: var(--fg-3); }
+.awd.many .awd-pb span { display: none; }
+.awd.many .awd-pb .ico { display: block; }
+.awd.many .awd-pb.won .ico { color: var(--gold); }
+.deck[data-layout="film"] .titleblock { padding: calc(var(--u) * 1.1) 0 calc(var(--u) * .9); }

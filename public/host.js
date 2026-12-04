@@ -991,7 +991,7 @@
           <div class="card rt-chart st" style="--i:0">
             <div class="card-h"><b>Strengths side by side</b><span>Average rating from 1 to 5 · no totals, no ranking</span></div>
             <div class="rt-plot" style="--n:${C}">
-              <div class="rt-area">
+              <div class="rt-area" style="--nb:${R.list.length}">
                 ${[1, 2, 3, 4, 5].map(v => `<i class="rt-line" style="--v:${v}"><span>${v}</span></i>`).join('')}
                 ${R.criteria.map(c => `<div class="rt-g" data-c="${esc(c.id)}">${R.list.map(x => `
                   <div class="rt-bar ${x.qi === R.current ? 'cur' : ''}" data-q="${x.qi}" style="--c:${serie(x.k)};--h:0"><b data-v="0"></b></div>`).join('')}</div>`).join('')}
@@ -1080,6 +1080,7 @@
       const crit = A.criteria;
       let j = 0;
       box.style.setProperty('--n', A.list.length);
+      box.classList.toggle('many', A.list.length > 2);   // three or more cards: criteria as icons under the bars
       box.innerHTML = A.list.map(x => `
         <div class="card awd-card st" style="--i:${x.k};--c:${serie(x.k)}">
           <div class="awd-top"><span class="awd-dot"></span><div><b>${ph(x.title)}</b>${whoOf(x) ? `<span>${whoOf(x)}</span>` : ''}</div></div>
@@ -1088,7 +1089,7 @@
             : `<div class="awd-wait">Waiting for ratings…</div>`}</div>
           <div class="awd-prof">${crit.map(c => {
             const v = x.avg[c.id], won = x.awards.some(w => w.id === c.id);
-            return `<div class="awd-pb ${won ? 'won' : ''}"><i style="--h:${v == null ? 0 : (v / 5).toFixed(3)}"></i><b>${v == null ? '–' : v.toFixed(1)}</b><span>${esc(c.label)}</span></div>`;
+            return `<div class="awd-pb ${won ? 'won' : ''}" title="${esc(c.label)}"><i style="--h:${v == null ? 0 : (v / 5).toFixed(3)}"></i><b>${v == null ? '–' : v.toFixed(1)}</b><span>${esc(c.label)}</span>${icon(c.icon || 'help:target')}</div>`;
           }).join('')}</div>
         </div>`).join('');
       // one celebration, when the last award has landed
