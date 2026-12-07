@@ -1,0 +1,1423 @@
+{
+  "team": "Finance Operations",
+  "event": "[Event name]",
+  "holidayDate": "2026-12-25",
+  "countdown": {
+    "date": "2027-01-04",
+    "label": "[the next milestone]",
+    "after": "[Text once the date has passed]"
+  },
+  "timer": 25,
+  "reactions": [
+    "👏",
+    "🎉",
+    "🔥",
+    "💪",
+    "😂",
+    "🚀"
+  ],
+  "ticker": [
+    "Reconciling the audience… 98% matched",
+    "Applying holiday accruals…",
+    "Rounding difference detected: within tolerance",
+    "Coffee consumption: ahead of forecast",
+    "Loading final_FINAL_v3.xlsx…",
+    "Meetings that could have been an email: in line with guidance",
+    "Variance analysis: vibes are up",
+    "Audit trail confirms: you were here",
+    "Outlook 2027: strong buy"
+  ],
+  "show": [
+    {
+      "type": "title",
+      "nav": "Title",
+      "kicker": "Finance Operations",
+      "title": "[Event name]",
+      "subtitle": "Closing a big year, together",
+      "meta": "[Date] · [Location]",
+      "notes": "Welcome everyone. While people settle in, move on to the next screen with the QR code."
+    },
+    {
+      "type": "lobby",
+      "nav": "Join",
+      "notes": "Ask everyone to scan the QR code. It is anonymous: no names, no login. Wait until most dots have popped in."
+    },
+    {
+      "type": "agenda",
+      "nav": "Agenda",
+      "title": "Today's agenda",
+      "items": [
+        {
+          "time": "[10:00]",
+          "title": "Welcome and warm-up",
+          "who": "[Host]",
+          "live": true
+        },
+        {
+          "time": "[10:10]",
+          "title": "2026 in review",
+          "who": "[Speaker]"
+        },
+        {
+          "time": "[10:25]",
+          "title": "Kudos wall",
+          "who": "Thank a colleague from your phone",
+          "live": true
+        },
+        {
+          "time": "[10:35]",
+          "title": "Improvement Awards",
+          "who": "Two improvements, rated by you",
+          "live": true
+        },
+        {
+          "time": "[10:55]",
+          "title": "The road ahead: peak season",
+          "who": "[Speaker]",
+          "live": true
+        },
+        {
+          "time": "[11:10]",
+          "title": "AI at work",
+          "who": "Warm-up, then [Colleague]: the app and the AI event",
+          "live": true
+        },
+        {
+          "time": "[11:30]",
+          "title": "Q&A",
+          "who": "Everyone"
+        },
+        {
+          "time": "[11:35]",
+          "title": "Yes we can!",
+          "who": "All of us"
+        }
+      ],
+      "notes": "Walk through the agenda and point out the live moments: the polls, the Improvement Award and the Q&A."
+    },
+    {
+      "type": "question",
+      "question": "movie",
+      "nav": "Q1 Movie",
+      "notes": "A light icebreaker. The 25-second countdown starts by itself and the results reveal themselves. Press H to reveal early."
+    },
+    {
+      "type": "section",
+      "nav": "01 Review",
+      "number": "01",
+      "title": "2026 in review",
+      "subtitle": "a big year, and how we got there",
+      "notes": "Look back on 2026."
+    },
+    {
+      "type": "bullets",
+      "nav": "Highlights",
+      "title": "Highlights of 2026",
+      "subtitle": "[Replace with your own highlights]",
+      "points": [
+        {
+          "icon": "chart:rocket",
+          "title": "[Highlight 1]",
+          "text": "[What made it possible]"
+        },
+        {
+          "icon": "help:target",
+          "title": "[Highlight 2]",
+          "text": "[One line about it]"
+        },
+        {
+          "icon": "help:team",
+          "title": "[Highlight 3]",
+          "text": "[One line about it]"
+        },
+        {
+          "icon": "help:trophy",
+          "title": "[Highlight 4]",
+          "text": "[One line about it]"
+        }
+      ],
+      "notes": "[Your talking points for the 2026 highlights]"
+    },
+    {
+      "type": "question",
+      "question": "energy",
+      "nav": "Q2 Energy",
+      "notes": "The honest energy check. Whatever the outcome, thank people for their honesty: that is what makes this work."
+    },
+    {
+      "type": "section",
+      "nav": "02 Kudos wall",
+      "number": "02",
+      "title": "Kudos wall",
+      "subtitle": "Thank a colleague, live on the big screen",
+      "notes": "Time to say thank you: everyone can send a kudos from their phone."
+    },
+    {
+      "type": "kudos",
+      "nav": "Kudos wall",
+      "title": "Kudos wall",
+      "subtitle": "Who deserves a thank-you? Send a kudos from your phone.",
+      "notes": "Invite everyone to thank a colleague or a team: scan the code, pick a kind, write a line. The newest card goes into the spotlight.",
+      "demo": [
+        {
+          "to": "[Colleague]",
+          "text": "Thank you for jumping in during the close",
+          "kind": "thanks"
+        },
+        {
+          "to": "[Team]",
+          "text": "Calm and clear, even on the busiest day",
+          "kind": "calm"
+        },
+        {
+          "to": "[Colleague]",
+          "text": "Always there with a smile and a solution",
+          "kind": "hero"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "nav": "03 Improvements",
+      "number": "03",
+      "title": "Improvement Awards",
+      "subtitle": "Two improvements, five strengths, your ratings",
+      "notes": "Two colleagues share an improvement. After each talk, everyone rates it on five criteria. No winner and no total: every presenter receives two category awards for their strongest points."
+    },
+    {
+      "type": "nominees",
+      "nav": "Meet them",
+      "title": "Meet the improvements",
+      "subtitle": "Each presenter shares their improvement. After each talk, you rate it.",
+      "notes": "Introduce both presenters and how it works: after each talk, scan and rate the improvement on five criteria from 1 to 5. Anonymous. No overall winner: everyone gets two awards."
+    },
+    {
+      "type": "presenting",
+      "question": "imp-1",
+      "nav": "Presenting 1",
+      "notes": "[Presenter 1] shares the improvement ([x] minutes). Then press Next to open the rating."
+    },
+    {
+      "type": "question",
+      "question": "imp-1",
+      "nav": "Rate 1",
+      "notes": "Everyone rates the first improvement on the five criteria. The chart fills in live. Give it about a minute, then move on to the second presentation."
+    },
+    {
+      "type": "presenting",
+      "question": "imp-2",
+      "nav": "Presenting 2",
+      "notes": "[Presenter 2] shares the improvement ([x] minutes). Then press Next to open the rating."
+    },
+    {
+      "type": "question",
+      "question": "imp-2",
+      "nav": "Rate 2",
+      "notes": "Everyone rates the second improvement. Both improvements now stand side by side per criterion: point out their different strengths. No totals, no ranking."
+    },
+    {
+      "type": "awards",
+      "nav": "Awards",
+      "title": "And the awards go to…",
+      "subtitle": "Two category awards each, for the strongest scores compared with their own average",
+      "notes": "The awards appear one by one. Invite both presenters forward, hand over the awards ([prize]) and ask for a big applause."
+    },
+    {
+      "type": "section",
+      "nav": "04 Road ahead",
+      "number": "04",
+      "title": "The road ahead",
+      "subtitle": "[What is coming up]",
+      "notes": "The busiest stretch of the year is coming."
+    },
+    {
+      "type": "roadmap",
+      "nav": "Timeline",
+      "notes": "[Your talking points for the timeline]"
+    },
+    {
+      "type": "bullets",
+      "nav": "Peak plan",
+      "title": "How we'll get through the peak",
+      "subtitle": "[Replace with your plan]",
+      "points": [
+        {
+          "icon": "help:target",
+          "title": "Clear priorities",
+          "text": "[What comes first, what can wait]"
+        },
+        {
+          "icon": "help:focus",
+          "title": "Protected focus time",
+          "text": "[e.g. meeting-free mornings during the close]"
+        },
+        {
+          "icon": "help:team",
+          "title": "Backing each other up",
+          "text": "[Buddy system or coverage plan]"
+        },
+        {
+          "icon": "help:snow",
+          "title": "Recharge moments",
+          "text": "[Christmas and New Year days off: who is off when]"
+        }
+      ],
+      "notes": "How we get through it: clear priorities, protected focus time, backing each other up, and real recharge moments."
+    },
+    {
+      "type": "question",
+      "question": "weather",
+      "nav": "Q3 Weather",
+      "notes": "A light-hearted outlook for January."
+    },
+    {
+      "type": "section",
+      "nav": "05 AI",
+      "number": "05",
+      "title": "AI at work",
+      "subtitle": "What it is, how it works, and what it means for us",
+      "notes": "Five minutes, four quick questions, then [Colleague] takes over. Keep it light: a warm-up, not a lecture."
+    },
+    {
+      "type": "question",
+      "question": "ai-use",
+      "nav": "AI 1 Baseline",
+      "notes": "Baseline (about 45 s). How often do you use AI today? Reveal and read the headline. Say: we ask again at the AI event, to see how far we got."
+    },
+    {
+      "type": "question",
+      "question": "ai-next",
+      "nav": "AI 2 Next word",
+      "notes": "How AI works (about 1.5 min). Let them finish the sentence. Reveal: the blank fills with the model's pick, its ranking appears next to the room's words. Explain: that is all a language model does, predict the most likely next word, one word at a time. It writes fluently, but does not look anything up. (The ranking is an illustration.)"
+    },
+    {
+      "type": "question",
+      "question": "ai-spot",
+      "nav": "AI 3 Hallucination",
+      "notes": "What to watch out for (about 1.5 min). One sentence is made up. Reveal: IAS 42 does not exist, the IAS standards stop at IAS 41. Lesson: AI can invent sources that sound real, so always check the source."
+    },
+    {
+      "type": "question",
+      "question": "ai-task",
+      "nav": "AI 4 Your task",
+      "notes": "What it means for us (about 45 s). Read the top pick. Bridge: this is exactly where January starts. Then hand over to [Colleague]."
+    },
+    {
+      "type": "title",
+      "nav": "Handover",
+      "kicker": "Up next",
+      "title": "Your AI journey starts in January",
+      "subtitle": "Over to [Colleague]",
+      "notes": "Hand over to [Colleague] for the app and the AI event."
+    },
+    {
+      "type": "film",
+      "nav": "Film",
+      "title": "[Film title]",
+      "media": "teaser",
+      "notes": "Plays media/teaser.html full screen with sound. H: skip to the end, or play it again. Press Next when it ends."
+    },
+    {
+      "type": "recap",
+      "nav": "Recap",
+      "notes": "Thank people for their honesty and read the \"We will do\" pledges out loud."
+    },
+    {
+      "type": "qa",
+      "nav": "Q&A",
+      "title": "Questions?",
+      "subtitle": "Ask anonymously on your phone, and vote for the questions you want answered.",
+      "notes": "Questions arrive anonymously on the phones and people upvote the ones they want answered. Click a question once to mark it answered, twice to hide it.",
+      "demo": [
+        "How do we cover the close if someone is ill?",
+        "When do we get the new system training?",
+        "Will there be cake at go-live?",
+        "Can we freeze non-urgent requests in January?",
+        "Who do we call during the go-live weekend?",
+        "How will we celebrate the peak?"
+      ]
+    },
+    {
+      "type": "finale",
+      "nav": "Finale",
+      "notes": "End on a high: YES WE CAN! A few seconds later the screen turns to Happy holidays: baubles, snow and the thank-you. The phones turn into a cheer button."
+    },
+    {
+      "type": "section",
+      "extra": true,
+      "nav": "Check-in",
+      "number": "Feb",
+      "title": "February check-in",
+      "subtitle": "A few weeks after go-live: how are we doing?",
+      "notes": "Welcome back. Same QR code as in December. Do not press Reset first if you want the comparison with December."
+    },
+    {
+      "type": "question",
+      "question": "energy-feb",
+      "extra": true,
+      "nav": "Check-in energy",
+      "notes": "The same energy question as in December. After the reveal, the meter shows the December score next to today."
+    },
+    {
+      "type": "question",
+      "question": "golive",
+      "extra": true,
+      "nav": "Check-in go-live",
+      "notes": "How did the go-live go? Thank people for their honesty, whatever the result."
+    },
+    {
+      "type": "title",
+      "extra": true,
+      "nav": "Check-in thanks",
+      "kicker": "Finance Operations",
+      "title": "Thank you!",
+      "subtitle": "Peak conquered, together.",
+      "notes": "Close the check-in with a thank you."
+    }
+  ],
+  "lobby": {
+    "title": "Your phone, your voice",
+    "intro": "Scan once and join in for the whole session: vote, react and watch your answers appear live on the big screen. Fully anonymous."
+  },
+  "recap": {
+    "title": "Thank you for your honesty!",
+    "subtitle": "Here's what you told us, and what we'll do with it."
+  },
+  "roadmap": {
+    "title": "The road ahead",
+    "subtitle": "[A demanding stretch with a lot to deliver. We get through it together.]",
+    "style": "gantt",
+    "start": "2026-12-01",
+    "end": "2027-02-21",
+    "source": "[Planning as of today]",
+    "workloadLabel": "Team workload",
+    "peakLabel": "Peak",
+    "holidays": [
+      {
+        "label": "Christmas",
+        "start": "2026-12-25",
+        "end": "2026-12-27",
+        "factor": 0.35
+      },
+      {
+        "label": "New Year · back Mon 4 Jan",
+        "start": "2026-12-31",
+        "end": "2027-01-03",
+        "factor": 0.35
+      }
+    ],
+    "rows": [
+      {
+        "label": "[Workstream A]",
+        "items": [
+          {
+            "type": "bar",
+            "label": "[Preparation]",
+            "start": "2026-12-07",
+            "end": "2026-12-18",
+            "weight": 1
+          },
+          {
+            "type": "milestone",
+            "key": true,
+            "label": "[Go-live]",
+            "date": "2027-02-01",
+            "weight": 1
+          },
+          {
+            "type": "bar",
+            "label": "[Hypercare]",
+            "start": "2027-02-01",
+            "end": "2027-02-15",
+            "weight": 1,
+            "fade": true
+          }
+        ]
+      },
+      {
+        "label": "[Workstream B]",
+        "items": [
+          {
+            "type": "bar",
+            "label": "[Testing]",
+            "start": "2027-01-04",
+            "end": "2027-01-22",
+            "weight": 0.8
+          }
+        ]
+      },
+      {
+        "label": "[Close & reporting]",
+        "items": [
+          {
+            "type": "bar",
+            "label": "[Close]",
+            "start": "2027-01-05",
+            "end": "2027-01-06",
+            "weight": 1.6
+          },
+          {
+            "type": "milestone",
+            "label": "[Deadline]",
+            "date": "2027-01-14",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "label": "[Controls]",
+        "items": [
+          {
+            "type": "milestone",
+            "label": "[Deadline]",
+            "date": "2027-01-19",
+            "weight": 0.9
+          }
+        ]
+      }
+    ],
+    "overview": "Peak season, mapped",
+    "steps": [
+      {
+        "type": "start",
+        "when": "Today",
+        "label": "We're here",
+        "note": "[Note]",
+        "load": 60,
+        "month": "Dec"
+      },
+      {
+        "type": "level",
+        "when": "[Date]",
+        "label": "[Milestone]",
+        "note": "[Note]",
+        "load": 75,
+        "month": "Dec"
+      },
+      {
+        "type": "rest",
+        "when": "[Date]",
+        "label": "[Milestone]",
+        "note": "[Note]",
+        "load": 20,
+        "month": "Dec"
+      },
+      {
+        "type": "level",
+        "when": "[Date]",
+        "label": "[Milestone]",
+        "note": "[Note]",
+        "load": 90,
+        "month": "Jan"
+      },
+      {
+        "type": "level",
+        "when": "[Date]",
+        "label": "[Milestone]",
+        "note": "[Note]",
+        "load": 85,
+        "month": "Jan"
+      },
+      {
+        "type": "level",
+        "when": "[Date]",
+        "label": "[Milestone]",
+        "note": "[Note]",
+        "load": 85,
+        "month": "Jan"
+      },
+      {
+        "type": "level",
+        "when": "[Date]",
+        "label": "[Milestone]",
+        "note": "[Note]",
+        "load": 90,
+        "month": "Jan",
+        "group": "[Project]"
+      },
+      {
+        "type": "boss",
+        "when": "[Date]",
+        "label": "[Milestone]",
+        "note": "[Note]",
+        "load": 100,
+        "month": "Feb",
+        "group": "[Project]"
+      },
+      {
+        "type": "level",
+        "when": "[Date]",
+        "label": "[Milestone]",
+        "note": "[Note]",
+        "load": 95,
+        "month": "Feb",
+        "group": "[Project]"
+      },
+      {
+        "type": "level",
+        "when": "[Date]",
+        "label": "[Milestone]",
+        "note": "[Note]",
+        "load": 75,
+        "month": "Feb",
+        "group": "[Project]"
+      },
+      {
+        "type": "finish",
+        "when": "[Date]",
+        "label": "[Milestone]",
+        "note": "[Note]",
+        "load": 40,
+        "month": "Mar"
+      }
+    ],
+    "peakZoneLabel": "Peak weeks",
+    "peakZoneNote": "look out for each other"
+  },
+  "finale": {
+    "lines": [
+      "[Rally line 1]",
+      "[Rally line 2]",
+      "[Rally line 3]"
+    ],
+    "title": "YES WE CAN!",
+    "holidays": "Happy holidays",
+    "thanks": "[Thank you line, for example: Thank you, team · Here's to a happy, healthy new year]"
+  },
+  "questions": [
+    {
+      "id": "movie",
+      "title": "If our big project were a movie, which one would it be?",
+      "wordPrompt": "Your movie tagline in one word (optional)",
+      "takeaways": [
+        {
+          "text": "Our big project, the movie: “{top}”. Popcorn ready!"
+        }
+      ],
+      "pledge": "Celebrate every project milestone together, popcorn included",
+      "options": [
+        {
+          "id": "mission",
+          "label": "Mission: Impossible",
+          "icon": "movie:mission",
+          "note": "…made possible!"
+        },
+        {
+          "id": "oceans",
+          "label": "Ocean's Eleven",
+          "icon": "movie:heist",
+          "note": "Great team, perfect plan"
+        },
+        {
+          "id": "rings",
+          "label": "The Lord of the Rings",
+          "icon": "movie:quest",
+          "note": "Long road, happy ending"
+        },
+        {
+          "id": "fast",
+          "label": "Fast & Furious",
+          "icon": "movie:race",
+          "note": "Family. And deadlines."
+        },
+        {
+          "id": "toy",
+          "label": "Toy Story",
+          "icon": "movie:toy",
+          "note": "To go-live and beyond!"
+        }
+      ],
+      "demo": {
+        "weights": [
+          12,
+          9,
+          8,
+          5,
+          7
+        ],
+        "words": [
+          "epic",
+          "teamwork",
+          "sequel",
+          "blockbuster",
+          "thriller",
+          "popcorn",
+          "plot-twist",
+          "heroes",
+          "adventure",
+          "epic"
+        ]
+      }
+    },
+    {
+      "id": "energy",
+      "title": "How charged are you for peak season?",
+      "context": "[Context line]",
+      "wordPrompt": "What keeps you going? (one word, optional)",
+      "takeaways": [
+        {
+          "minTopBox": 60,
+          "text": "{topBox}% are charged for the peak. Bring it on!"
+        },
+        {
+          "minTopBox": 35,
+          "text": "Charging up nicely. We'll pace the peak together"
+        },
+        {
+          "text": "Recharge first, then we go, and we go together"
+        }
+      ],
+      "pledge": "Protect the days off at Christmas and New Year: laptops closed, batteries recharged",
+      "options": [
+        {
+          "id": "full",
+          "label": "Fully charged, bring it on!",
+          "icon": "battery:100",
+          "score": 5,
+          "note": "Let's gooo!"
+        },
+        {
+          "id": "ready",
+          "label": "Charged and ready",
+          "icon": "battery:70",
+          "score": 4,
+          "note": "Ready to roll!"
+        },
+        {
+          "id": "charging",
+          "label": "Charging up",
+          "icon": "battery:35",
+          "score": 3,
+          "note": "Almost there!"
+        },
+        {
+          "id": "holiday",
+          "label": "Need a recharge",
+          "icon": "battery:10",
+          "score": 2,
+          "note": "Christmas days, here I come"
+        }
+      ],
+      "demo": {
+        "weights": [
+          8,
+          14,
+          9,
+          5
+        ],
+        "words": [
+          "coffee",
+          "team",
+          "holiday",
+          "coffee",
+          "family",
+          "music",
+          "team",
+          "sports",
+          "chocolate",
+          "sleep",
+          "coffee",
+          "colleagues"
+        ]
+      },
+      "meterLabel": "Team energy"
+    },
+    {
+      "id": "weather",
+      "title": "What's the weather forecast for January?",
+      "context": "Your outlook for the start of 2027",
+      "wordPrompt": "What will you bring? (one word, optional)",
+      "meterLabel": "Team forecast",
+      "takeaways": [
+        {
+          "minTopBox": 60,
+          "text": "{topBox}% expect sunshine. Sunglasses on!"
+        },
+        {
+          "minTopBox": 35,
+          "text": "Mixed forecast, and we've got umbrellas for everyone"
+        },
+        {
+          "text": "Storm first, rainbow after. We'll weather it together"
+        }
+      ],
+      "pledge": "Short weekly check-ins, so nobody gets caught in the rain",
+      "options": [
+        {
+          "id": "sunny",
+          "label": "Sunny, bring it on",
+          "icon": "weather:sun",
+          "score": 5,
+          "note": "Sunglasses on!"
+        },
+        {
+          "id": "mostly",
+          "label": "Mostly sunny, some deadlines",
+          "icon": "weather:partly",
+          "score": 4,
+          "note": "Light jacket weather"
+        },
+        {
+          "id": "showers",
+          "label": "Showers, but we brought umbrellas",
+          "icon": "weather:rain",
+          "score": 3,
+          "note": "Umbrellas ready!"
+        },
+        {
+          "id": "rainbow",
+          "label": "Storm first, rainbow after",
+          "icon": "weather:rainbow",
+          "score": 2,
+          "note": "Rainbow incoming!"
+        }
+      ],
+      "demo": {
+        "weights": [
+          7,
+          15,
+          9,
+          6
+        ],
+        "words": [
+          "umbrella",
+          "coffee",
+          "optimism",
+          "snacks",
+          "sunglasses",
+          "energy",
+          "patience",
+          "teamwork",
+          "humour",
+          "coffee"
+        ]
+      }
+    },
+    {
+      "id": "energy-feb",
+      "group": "checkin",
+      "title": "How charged are you now, a few weeks after go-live?",
+      "context": "Same question as in December. Let us see how we are doing.",
+      "meterLabel": "Team energy",
+      "compareWith": "energy",
+      "compareLabel": "December",
+      "wordPrompt": "What would help you most right now? (one word, optional)",
+      "takeaways": [
+        {
+          "minTopBox": 60,
+          "text": "{topBox}% feel charged. The peak is behind us!"
+        },
+        {
+          "minTopBox": 35,
+          "text": "Getting there: {topBox}% feel charged. Let us keep looking out for each other."
+        },
+        {
+          "text": "Thank you for your honesty. Recharging is now the priority."
+        }
+      ],
+      "options": [
+        {
+          "id": "full",
+          "label": "Fully charged, bring it on!",
+          "icon": "battery:100",
+          "score": 5,
+          "note": "Let's gooo!"
+        },
+        {
+          "id": "ready",
+          "label": "Charged and ready",
+          "icon": "battery:70",
+          "score": 4,
+          "note": "Ready to roll!"
+        },
+        {
+          "id": "charging",
+          "label": "Charging up",
+          "icon": "battery:35",
+          "score": 3,
+          "note": "Almost there!"
+        },
+        {
+          "id": "holiday",
+          "label": "Need a recharge",
+          "icon": "battery:10",
+          "score": 2,
+          "note": "Christmas days, here I come"
+        }
+      ],
+      "demo": {
+        "weights": [
+          10,
+          14,
+          7,
+          3
+        ],
+        "words": [
+          "rest",
+          "training",
+          "coffee",
+          "team",
+          "time",
+          "focus"
+        ]
+      }
+    },
+    {
+      "id": "golive",
+      "group": "checkin",
+      "title": "How did the go-live go for you?",
+      "meterLabel": "Go-live experience",
+      "wordPrompt": "The go-live in one word (optional)",
+      "takeaways": [
+        {
+          "minAvg": 4,
+          "text": "Mostly smooth sailing: {topPct}% say “{top}”."
+        },
+        {
+          "minAvg": 3,
+          "text": "Bumpy but we got through it, together."
+        },
+        {
+          "text": "Tough weeks. Thank you for sticking with it; let us fix what still hurts."
+        }
+      ],
+      "options": [
+        {
+          "id": "smooth",
+          "label": "Smoother than expected",
+          "icon": "weather:sun",
+          "score": 5,
+          "note": "Nice!"
+        },
+        {
+          "id": "bumpy",
+          "label": "Bumpy, but we got there",
+          "icon": "weather:partly",
+          "score": 4,
+          "note": "Teamwork!"
+        },
+        {
+          "id": "finding",
+          "label": "Still finding my way",
+          "icon": "weather:rain",
+          "score": 3,
+          "note": "Hang in there"
+        },
+        {
+          "id": "support",
+          "label": "Tough, I could use support",
+          "icon": "help:team",
+          "score": 2,
+          "note": "We have got you"
+        }
+      ],
+      "demo": {
+        "weights": [
+          9,
+          15,
+          8,
+          3
+        ],
+        "words": [
+          "teamwork",
+          "bumpy",
+          "proud",
+          "relief",
+          "learning",
+          "smooth"
+        ]
+      }
+    },
+    {
+      "id": "ai-use",
+      "group": "ai",
+      "title": "How often do you use AI today?",
+      "context": "At work or at home: chatbots, assistants, anything goes",
+      "wordPrompt": "AI in one word (optional)",
+      "timer": 20,
+      "meterLabel": "AI use today",
+      "takeaways": [
+        {
+          "minAvg": 3.5,
+          "text": "Already part of the routine for many of you. Let's share what works"
+        },
+        {
+          "minAvg": 2.3,
+          "text": "Curious, but not daily yet. January is made for you"
+        },
+        {
+          "text": "A fresh start for most of us. Perfect timing for January"
+        }
+      ],
+      "options": [
+        {
+          "id": "daily",
+          "label": "Every day",
+          "icon": "signal:5",
+          "score": 5
+        },
+        {
+          "id": "weekly",
+          "label": "Every week",
+          "icon": "signal:4",
+          "score": 4
+        },
+        {
+          "id": "sometimes",
+          "label": "Now and then",
+          "icon": "signal:3",
+          "score": 3
+        },
+        {
+          "id": "tried",
+          "label": "Tried it once or twice",
+          "icon": "signal:2",
+          "score": 2
+        },
+        {
+          "id": "never",
+          "label": "Never",
+          "icon": "signal:1",
+          "score": 1
+        }
+      ],
+      "demo": {
+        "weights": [
+          4,
+          7,
+          9,
+          8,
+          5
+        ],
+        "words": [
+          "curious",
+          "helpful",
+          "copilot",
+          "future",
+          "smart",
+          "hype",
+          "efficient",
+          "exciting",
+          "assistant",
+          "productivity",
+          "magic",
+          "risky",
+          "helpful",
+          "curious"
+        ]
+      }
+    },
+    {
+      "id": "ai-next",
+      "group": "ai",
+      "type": "nextword",
+      "title": "Guess the next word",
+      "context": "Finish the sentence with one word: the first one that comes to mind",
+      "sentence": "The quarterly results were better than ___",
+      "wordPrompt": "Your next word",
+      "timer": 25,
+      "options": [
+        {
+          "id": "w",
+          "label": "Your word"
+        }
+      ],
+      "model": [
+        {
+          "word": "expected",
+          "p": 46
+        },
+        {
+          "word": "anticipated",
+          "p": 13
+        },
+        {
+          "word": "forecast",
+          "p": 10
+        },
+        {
+          "word": "last",
+          "p": 8
+        },
+        {
+          "word": "planned",
+          "p": 5
+        }
+      ],
+      "lesson": "That is all a language model does: predict the most likely next word, one word at a time. It writes fluently, but it does not look anything up. So it can sound sure and still be wrong.",
+      "demo": {
+        "words": [
+          "expected",
+          "expected",
+          "expected",
+          "forecast",
+          "expected",
+          "planned",
+          "last",
+          "anticipated",
+          "expected",
+          "hoped",
+          "budget",
+          "expected",
+          "forecast",
+          "ever"
+        ]
+      }
+    },
+    {
+      "id": "ai-spot",
+      "group": "ai",
+      "type": "spot",
+      "title": "Spot the hallucination",
+      "context": "An AI assistant explains the year-end close. One sentence is made up. Which one?",
+      "prompt": "Asked: “Explain the year-end close in four sentences.”",
+      "timer": 30,
+      "noWord": true,
+      "options": [
+        {
+          "id": "s1",
+          "label": "The year-end close makes sure every transaction of the year is recorded in the right period."
+        },
+        {
+          "id": "s2",
+          "label": "Accruals record costs that belong to this year but have not been invoiced yet."
+        },
+        {
+          "id": "s3",
+          "label": "Under IAS 42, every manual journal entry above €10,000 needs a second reviewer.",
+          "correct": true
+        },
+        {
+          "id": "s4",
+          "label": "Reconciliations compare balances from two sources and explain any differences."
+        }
+      ],
+      "explain": "IAS 42 does not exist: the IAS standards stop at IAS 41. The rule sounds plausible and the number sounds official, but it is made up. That is a hallucination.",
+      "lesson": "AI can invent sources that sound real. Always check the source before you use it.",
+      "demo": {
+        "weights": [
+          2,
+          3,
+          9,
+          4
+        ]
+      }
+    },
+    {
+      "id": "ai-task",
+      "group": "ai",
+      "title": "Which task would you hand to an AI assistant first?",
+      "context": "Pick the one that would save you the most time",
+      "wordPrompt": "Another task? One word (optional)",
+      "timer": 20,
+      "takeaways": [
+        {
+          "text": "Top pick: “{top}” ({topPct}%). That is where January starts"
+        }
+      ],
+      "options": [
+        {
+          "id": "mail",
+          "label": "Emails and messages",
+          "icon": "help:mail"
+        },
+        {
+          "id": "notes",
+          "label": "Meeting notes",
+          "icon": "help:notes"
+        },
+        {
+          "id": "excel",
+          "label": "Excel formulas",
+          "icon": "help:fx"
+        },
+        {
+          "id": "variance",
+          "label": "Variance comments",
+          "icon": "chart:volatile"
+        },
+        {
+          "id": "search",
+          "label": "Finding policies",
+          "icon": "help:search"
+        },
+        {
+          "id": "self",
+          "label": "Nothing, I'll do it myself",
+          "icon": "help:pen"
+        }
+      ],
+      "demo": {
+        "weights": [
+          9,
+          8,
+          10,
+          6,
+          7,
+          2
+        ],
+        "words": [
+          "reports",
+          "translations",
+          "summaries",
+          "planning",
+          "presentations",
+          "reconciliations",
+          "templates"
+        ]
+      }
+    },
+    {
+      "id": "imp-1",
+      "type": "rate",
+      "group": "award",
+      "title": "[Improvement 1]",
+      "presenter": "[Presenter]",
+      "team": "[Team]",
+      "idea": "[What changed, in one line]",
+      "timer": 0,
+      "noWord": true,
+      "demo": {
+        "means": {
+          "impact": 4.4,
+          "efficiency": 3.6,
+          "innovation": 4.3,
+          "collaboration": 3.4,
+          "inspiration": 4.0
+        }
+      }
+    },
+    {
+      "id": "imp-2",
+      "type": "rate",
+      "group": "award",
+      "title": "[Improvement 2]",
+      "presenter": "[Presenter]",
+      "team": "[Team]",
+      "idea": "[What changed, in one line]",
+      "timer": 0,
+      "noWord": true,
+      "demo": {
+        "means": {
+          "impact": 3.9,
+          "efficiency": 4.5,
+          "innovation": 3.5,
+          "collaboration": 4.4,
+          "inspiration": 3.8
+        }
+      }
+    }
+  ],
+  "spareQuestions": [
+    {
+      "title": "How are you feeling right now?",
+      "wordPrompt": "One word for your mood (optional)",
+      "takeaways": [
+        {
+          "minTopBox": 60,
+          "text": "{topBox}% feel positive or energised. What a team!"
+        },
+        {
+          "minTopBox": 35,
+          "text": "Honest answers, strong team. Thank you!"
+        },
+        {
+          "text": "Thanks for being honest. Now let's look after each other"
+        }
+      ],
+      "pledge": "Short weekly check-ins through the peak, so nobody runs on empty",
+      "options": [
+        {
+          "id": "energised",
+          "label": "Energised",
+          "icon": "signal:5",
+          "score": 5,
+          "note": "Unstoppable!"
+        },
+        {
+          "id": "positive",
+          "label": "Positive",
+          "icon": "signal:4",
+          "score": 4,
+          "note": "Love that energy!"
+        },
+        {
+          "id": "steady",
+          "label": "Steady",
+          "icon": "signal:3",
+          "score": 3,
+          "note": "Rock solid!"
+        },
+        {
+          "id": "stretched",
+          "label": "Stretched",
+          "icon": "signal:2",
+          "score": 2,
+          "note": "We've got your back"
+        },
+        {
+          "id": "recharge",
+          "label": "Need a recharge",
+          "icon": "signal:1",
+          "score": 1,
+          "note": "Rest is part of the plan"
+        }
+      ],
+      "demo": {
+        "weights": [
+          5,
+          11,
+          7,
+          6,
+          2
+        ],
+        "words": [
+          "proud",
+          "busy",
+          "grateful",
+          "tired",
+          "focused",
+          "proud",
+          "excited",
+          "busy",
+          "relieved",
+          "hectic",
+          "happy",
+          "proud",
+          "festive",
+          "stretched",
+          "motivated"
+        ]
+      }
+    },
+    {
+      "title": "If 2026 were a share price, what would the chart look like?",
+      "wordPrompt": "Describe 2026 in one word (optional)",
+      "takeaways": [
+        {
+          "text": "2026 in one chart: “{top}”. What a year!"
+        }
+      ],
+      "pledge": "Celebrate the a big year together, because we earned it",
+      "options": [
+        {
+          "id": "rocket",
+          "label": "Exponential growth",
+          "icon": "chart:rocket",
+          "note": "To the moon!"
+        },
+        {
+          "id": "bull",
+          "label": "Steady bull run",
+          "icon": "chart:bull",
+          "note": "Textbook growth!"
+        },
+        {
+          "id": "volatile",
+          "label": "Volatile, but up",
+          "icon": "chart:volatile",
+          "note": "Up is up!"
+        },
+        {
+          "id": "recovery",
+          "label": "Dip and recovery",
+          "icon": "chart:recovery",
+          "note": "Comeback kids!"
+        },
+        {
+          "id": "sideways",
+          "label": "Building the base",
+          "icon": "chart:sideways",
+          "note": "Ready to break out!"
+        }
+      ],
+      "demo": {
+        "weights": [
+          8,
+          7,
+          12,
+          4,
+          2
+        ],
+        "words": [
+          "success",
+          "intense",
+          "growth",
+          "rollercoaster",
+          "busy",
+          "success",
+          "wild",
+          "solid",
+          "intense",
+          "rewarding",
+          "success",
+          "fast"
+        ]
+      }
+    },
+    {
+      "title": "What will make us unstoppable through the peak?",
+      "context": "Your top picks go straight into our plan",
+      "wordPrompt": "Your own idea? (one word, optional)",
+      "takeaways": [
+        {
+          "text": "Power-up #1: “{top}”. Let's make it happen!"
+        }
+      ],
+      "pledge": "Your #1 power-up goes into our peak plan, starting next week",
+      "options": [
+        {
+          "id": "priorities",
+          "label": "Clear priorities",
+          "icon": "help:target",
+          "note": "Focus mode: ON"
+        },
+        {
+          "id": "focus",
+          "label": "Protected focus time",
+          "icon": "help:focus",
+          "note": "Do not disturb!"
+        },
+        {
+          "id": "backup",
+          "label": "Backing each other up",
+          "icon": "help:team",
+          "note": "Team power!"
+        },
+        {
+          "id": "wins",
+          "label": "Celebrating every win",
+          "icon": "help:trophy",
+          "note": "Cake incoming!"
+        },
+        {
+          "id": "break",
+          "label": "A real holiday break",
+          "icon": "help:snow",
+          "note": "Laptops closed ✓"
+        }
+      ],
+      "demo": {
+        "weights": [
+          9,
+          11,
+          6,
+          4,
+          8
+        ],
+        "words": [
+          "clarity",
+          "templates",
+          "automation",
+          "patience",
+          "pizza",
+          "documentation",
+          "training",
+          "clarity",
+          "headcount",
+          "cake"
+        ]
+      }
+    }
+  ]
+}
