@@ -1130,7 +1130,7 @@
           if (orbEl) orbEl.outerHTML = orbText(LANES[k % LANES.length], initials(typed.name || people[k].name));
         });
         // a hint for the presenter while a name is still a placeholder; then the footer shows the team name again
-        $('source').textContent = T.canControl && $('shouts').querySelector('.s-name .ph') ? 'Click a name, title or team to type it · hover a card for a photo (or drag photos onto the cards) · all of it stays on this laptop' : s.team;
+        $('source').textContent = T.canControl && $('shouts').querySelector('.s-name .ph') ? 'All information is stored on this laptop only' : s.team;
       });
       textRefresh = show;
       if (T.canControl && grid && root.PulseLocal) {
