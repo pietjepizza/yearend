@@ -1024,6 +1024,95 @@
     // a file loaded in another window on this laptop (the presenter view) shows up here straight away
     if (root.PulseLocal) PulseLocal.onChange(() => { if (latest && latest.slide && latest.slide.type === 'local' && localRefresh) localRefresh(); });
 
+    // ---------- NEW JOINERS: headshots from this laptop ----------
+    // Each card on a "shoutouts" slide can show a photo instead of the initials. The presenter hovers a card and
+    // clicks the camera, or drags photos onto the cards (several at once fill the next cards). Like a local slide,
+    // the browser keeps them on this laptop only (PulseLocal): nothing is uploaded, and the phones never get them.
+    // A photo belongs to the card's position, or to the person's "photo" id when the content gives one.
+    const CAMERA_ICO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>';
+    const PHOTO_TYPES = /^image\/(png|jpeg|webp|gif)$/;
+    let photoUrls = [], photoRefresh = null, photoArmed = { k: -1, at: 0 };
+    const photoId = (s, k) => `${(s.slide && s.slide.local) || 'welcome-' + s.index}:photo:${((s.slide.people || [])[k] || {}).photo || k}`;
+    // phone photos are often 5 to 10 MB: keep a copy of at most 1000 px, which is plenty for a circle on screen
+    async function shrinkPhoto(f) {
+      try {
+        const url = URL.createObjectURL(f);
+        const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+        URL.revokeObjectURL(url);
+        const sc = Math.min(1, 1000 / Math.max(img.naturalWidth, img.naturalHeight));
+        if (sc === 1 && f.size < 1.5e6) return f;
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const png = f.type === 'image/png', b = await new Promise(res => c.toBlob(res, png ? 'image/png' : 'image/jpeg', 0.9));
+        return b ? new File([b], f.name.replace(/\.\w+$/, '') + (png ? '.png' : '.jpg'), { type: b.type }) : f;
+      } catch (e) { return f; }
+    }
+    function joinerPhotos(s) {
+      const idx = s.index, people = (s.slide && s.slide.people) || [];
+      let target = 0;
+      const show = () => Promise.all(people.map((p, k) => root.PulseLocal ? PulseLocal.get(photoId(s, k)) : null)).then(vals => {
+        if (!latest || latest.index !== idx || !$('shouts')) return;
+        photoUrls.forEach(u => URL.revokeObjectURL(u)); photoUrls = [];
+        let n = 0;
+        vals.forEach((v, k) => {
+          const card = document.querySelector(`.s-shout[data-k="${k}"]`); if (!card) return;
+          const img = card.querySelector('.s-photo'), av = card.querySelector('.s-avatar');
+          if (v && v.blob) { const u = URL.createObjectURL(v.blob); photoUrls.push(u); img.src = u; n++; }
+          else img.removeAttribute('src');
+          av.classList.toggle('has', !!(v && v.blob));
+        });
+        // a hint for the presenter until the first photo is in; the footer shows the team name after that
+        $('source').textContent = T.canControl && !n && people.length ? 'Photos: hover a card and click the camera, or drag photos onto the cards. They stay on this laptop.' : s.team;
+      });
+      photoRefresh = show;
+      if (T.canControl) {
+        const load = async (files, from) => {
+          const list = [...(files || [])].filter(f => PHOTO_TYPES.test(f.type));
+          if (!list.length) { if (files && files.length) FX.toast($('toast'), 'Use a JPG or PNG photo'); return; }
+          // fill this card and the next ones; dropped on the grid itself, fill the empty cards first
+          let ks = people.map((p, k) => k).filter(k => k >= from);
+          if (from < 0) {
+            const have = await Promise.all(people.map((p, k) => PulseLocal.get(photoId(s, k))));
+            ks = people.map((p, k) => k).filter(k => !have[k]).concat(people.map((p, k) => k).filter(k => have[k]));
+          }
+          for (let i = 0; i < list.length && i < ks.length; i++) await PulseLocal.put(photoId(s, ks[i]), await shrinkPhoto(list[i]));
+          if (list.length > ks.length) FX.toast($('toast'), `${ks.length} photo${ks.length === 1 ? '' : 's'} added: there ${ks.length === 1 ? 'is' : 'are'} no more cards`);
+          show();
+        };
+        const grid = $('shouts'), input = $('shFile');
+        input.onchange = e => { load(e.target.files, target); e.target.value = ''; };
+        grid.addEventListener('click', e => {
+          const b = e.target.closest('button[data-a]'), card = e.target.closest('.s-shout'); if (!b || !card) return;
+          const k = Number(card.dataset.k);
+          if (b.dataset.a === 'add') { target = k; input.click(); return; }
+          if (photoArmed.k !== k || Date.now() - photoArmed.at > 3000) {
+            photoArmed = { k, at: Date.now() }; b.textContent = 'Click again to remove';
+            setTimeout(() => { if (b.isConnected) b.textContent = 'Remove'; }, 3000); return;
+          }
+          photoArmed = { k: -1, at: 0 }; PulseLocal.remove(photoId(s, k)).then(show);
+        });
+        grid.addEventListener('dragover', e => {
+          e.preventDefault();
+          grid.querySelectorAll('.s-shout.drop').forEach(c => c.classList.remove('drop'));
+          const card = e.target.closest('.s-shout'); if (card) card.classList.add('drop');
+        });
+        grid.addEventListener('dragleave', e => { if (!grid.contains(e.relatedTarget)) grid.querySelectorAll('.s-shout.drop').forEach(c => c.classList.remove('drop')); });
+        grid.addEventListener('drop', e => {
+          e.preventDefault();
+          grid.querySelectorAll('.s-shout.drop').forEach(c => c.classList.remove('drop'));
+          const card = e.target.closest('.s-shout');
+          load(e.dataTransfer && e.dataTransfer.files, card ? Number(card.dataset.k) : -1);
+        });
+      }
+      show();
+    }
+    if (root.PulseLocal) PulseLocal.onChange(() => { if (latest && latest.slide && latest.slide.type === 'shoutouts' && photoRefresh) photoRefresh(); });
+    // a file dropped beside its target must not open in the browser: that would leave the show
+    const hasFiles = e => !!(e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files'));
+    addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
+    addEventListener('drop', e => { if (hasFiles(e)) e.preventDefault(); });
+
     // ---------- IMPROVEMENT AWARDS: rate each improvement on five criteria ----------
     // One colour per improvement, the same on every screen. Blue, orange and aqua from the validated reference
     // palette (dataviz validator, against the dark slide surface: all checks pass, also for colour blindness).
@@ -1471,14 +1560,17 @@
       } else if (sl.type === 'shoutouts') {
         T2.innerHTML = head();
         const people = sl.people || [];
-        C.innerHTML = `<div class="s-shouts" style="--n:${people.length}">${people.map((p, k) => {
+        C.innerHTML = `<div class="s-shouts" id="shouts" style="--n:${people.length}">${people.map((p, k) => {
           const ini = String(p.name || '?').replace(/[\[\]]/g, '').split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || '★';
-          return `<div class="card s-shout" style="--k:${k}">
-            <div class="s-avatar">${CROWN}${orbText(LANES[k % LANES.length], ini)}</div>
+          return `<div class="card s-shout" style="--k:${k};--c:${LANES[k % LANES.length]}" data-k="${k}">
+            <div class="s-avatar">${CROWN}${orbText(LANES[k % LANES.length], ini)}<img class="s-photo" alt="">${T.canControl
+              ? `<button type="button" class="s-pic-add" data-a="add" title="Add a photo from this laptop">${CAMERA_ICO}</button>
+                 <div class="s-pic-tools"><button type="button" data-a="add">Replace</button><button type="button" data-a="rm">Remove</button></div>` : ''}</div>
             <b>${ph(p.name || '')}</b>${p.team ? `<span class="s-team">${ph(p.team)}</span>` : ''}
             ${p.reason ? `<p>${ph(p.reason)}</p>` : ''}
           </div>`;
-        }).join('')}</div>`;
+        }).join('')}</div>${T.canControl ? '<input type="file" id="shFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>' : ''}`;
+        joinerPhotos(s);
       } else if (sl.type === 'chart') {
         T2.innerHTML = head();
         const co = sl.callout || {};

@@ -120,6 +120,14 @@
         const id = s.slide.local || 'slide';
         if (root.PulseLocal) PulseLocal.get(id).then(v => { const el = $('nvLocal'); if (el) el.innerHTML = v ? `Loaded on this device: <b>${esc(v.name)}</b>` : 'Not loaded on this device. Load it on the presenter screen of the laptop: choose the file or drag it in.'; });
       }
+      else if (s.slide && s.slide.type === 'shoutouts' && (s.slide.people || []).length) {
+        const people = s.slide.people, base = s.slide.local || 'welcome-' + s.index;
+        parts.push('<span id="nvPhotos">Checking the photos on this device…</span>');
+        if (root.PulseLocal) Promise.all(people.map((p, k) => PulseLocal.get(`${base}:photo:${p.photo || k}`))).then(vals => {
+          const el = $('nvPhotos'), n = vals.filter(Boolean).length; if (!el) return;
+          el.innerHTML = `Photos on this device: <b>${n} of ${people.length}</b>` + (n < people.length ? '. Add them on the presenter screen: hover a card and click the camera, or drag photos onto the cards. They stay on this laptop.' : '');
+        });
+      }
       else if (s.slide && s.slide.type === 'film') parts.push('<span>Plays with sound as soon as this screen opens</span>', '<span>Skip or replay: <b>H</b> or the button above</span>');
       else if (s.awards) s.awards.list.forEach(x => parts.push(`<span><b>${esc(plain(x.title))}</b>: ${x.awards.map(w => esc(w.award)).join(', ') || 'no ratings yet'}</span>`));
       else if (s.participants != null) parts.push(`<span><b>${s.participants}</b> people have voted so far</span>`);
@@ -164,7 +172,7 @@
       else if (k === 'enter' && e.target.closest && e.target.closest('li[data-i]')) act('goto', Number(e.target.closest('li[data-i]').dataset.i));
     });
     // a slide loaded from this laptop (in the presenter screen) shows up here straight away
-    if (root.PulseLocal) PulseLocal.onChange(() => { if (latest && latest.slide && latest.slide.type === 'local') liveInfo(latest); });
+    if (root.PulseLocal) PulseLocal.onChange(() => { if (latest && latest.slide && ['local', 'shoutouts'].includes(latest.slide.type)) liveInfo(latest); });
     T.onStatus = msg => ($('nvStatus').textContent = msg || '');
     T.subscribe(render, null);
   }
