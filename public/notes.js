@@ -122,10 +122,12 @@
       }
       else if (s.slide && s.slide.type === 'shoutouts' && (s.slide.people || []).length) {
         const people = s.slide.people, base = s.slide.local || 'welcome-' + s.index;
-        parts.push('<span id="nvPhotos">Checking the photos on this device…</span>');
-        if (root.PulseLocal) Promise.all(people.map((p, k) => PulseLocal.get(`${base}:photo:${p.photo || k}`))).then(vals => {
-          const el = $('nvPhotos'), n = vals.filter(Boolean).length; if (!el) return;
-          el.innerHTML = `Photos on this device: <b>${n} of ${people.length}</b>` + (n < people.length ? '. Add them on the presenter screen: hover a card and click the camera, or drag photos onto the cards. They stay on this laptop.' : '');
+        parts.push('<span id="nvPhotos">Checking this device…</span>');
+        const key = (p, k, kind) => `${base}:${kind}:${p.photo || k}`;
+        if (root.PulseLocal) Promise.all(people.flatMap((p, k) => [PulseLocal.get(key(p, k, 'photo')), PulseLocal.get(key(p, k, 'text'))])).then(vals => {
+          const el = $('nvPhotos'); if (!el) return;
+          const photos = vals.filter((v, i) => i % 2 === 0 && v).length, names = vals.filter((v, i) => i % 2 === 1 && v && v.value && v.value.name).length;
+          el.innerHTML = `On this device: <b>${names} of ${people.length}</b> names, <b>${photos} of ${people.length}</b> photos` + (names < people.length || photos < people.length ? '. On the presenter screen: click a name or title to type it; hover a card for a photo or drag photos onto the cards. It all stays on this laptop.' : '');
         });
       }
       else if (s.slide && s.slide.type === 'film') parts.push('<span>Plays with sound as soon as this screen opens</span>', '<span>Skip or replay: <b>H</b> or the button above</span>');

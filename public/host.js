@@ -1032,7 +1032,9 @@
     const CAMERA_ICO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>';
     const PHOTO_TYPES = /^image\/(png|jpeg|webp|gif)$/;
     let photoUrls = [], photoRefresh = null, photoArmed = { k: -1, at: 0 };
-    const photoId = (s, k) => `${(s.slide && s.slide.local) || 'welcome-' + s.index}:photo:${((s.slide.people || [])[k] || {}).photo || k}`;
+    const joinerKey = (s, k, kind) => `${(s.slide && s.slide.local) || 'welcome-' + s.index}:${kind}:${((s.slide.people || [])[k] || {}).photo || k}`;
+    const photoId = (s, k) => joinerKey(s, k, 'photo');
+    const initials = name => String(name || '?').replace(/[\[\]]/g, '').split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || '★';
     // phone photos are often 5 to 10 MB: keep a copy of at most 1000 px, which is plenty for a circle on screen
     async function shrinkPhoto(f) {
       try {
@@ -1062,8 +1064,6 @@
           else img.removeAttribute('src');
           av.classList.toggle('has', !!(v && v.blob));
         });
-        // a hint for the presenter until the first photo is in; the footer shows the team name after that
-        $('source').textContent = T.canControl && !n && people.length ? 'Photos: hover a card and click the camera, or drag photos onto the cards. They stay on this laptop.' : s.team;
       });
       photoRefresh = show;
       if (T.canControl) {
@@ -1107,7 +1107,74 @@
       }
       show();
     }
-    if (root.PulseLocal) PulseLocal.onChange(() => { if (latest && latest.slide && latest.slide.type === 'shoutouts' && photoRefresh) photoRefresh(); });
+    // Names and job titles typed on the slide itself (presenter screen): click a name or title and type, Enter goes
+    // to the next one. Kept on this laptop only (PulseLocal), never in the content, never online, never on phones.
+    let textRefresh = null, textQueue = Promise.resolve();
+    const FIELD = { name: { max: 40, ph: '[Name]', of: p => p.name }, title: { max: 60, ph: '[Job title]', of: p => p.team } };
+    function joinerTexts(s) {
+      const idx = s.index, people = (s.slide && s.slide.people) || [], grid = $('shouts');
+      const show = () => Promise.all(people.map((p, k) => root.PulseLocal ? PulseLocal.get(joinerKey(s, k, 'text')) : null)).then(vals => {
+        if (!latest || latest.index !== idx || !$('shouts')) return;
+        vals.forEach((v, k) => {
+          const card = document.querySelector(`.s-shout[data-k="${k}"]`), typed = (v && v.value) || {};
+          if (!card) return;
+          card.querySelectorAll('[data-f]').forEach(el => {
+            if (el === document.activeElement) return;   // never overwrite what someone is typing
+            const f = el.dataset.f, t = typed[f];
+            el.innerHTML = t ? esc(t) : ph(FIELD[f].of(people[k]) || FIELD[f].ph);
+            el.classList.toggle('typed', !!t);
+          });
+          const orbEl = card.querySelector('.s-avatar .orb');
+          if (orbEl) orbEl.outerHTML = orbText(LANES[k % LANES.length], initials(typed.name || people[k].name));
+        });
+        // a hint for the presenter while a name is still a placeholder; then the footer shows the team name again
+        $('source').textContent = T.canControl && $('shouts').querySelector('.s-name .ph') ? 'Click a name or title to type it · hover a card for a photo (or drag photos onto the cards) · all of it stays on this laptop' : s.team;
+      });
+      textRefresh = show;
+      if (T.canControl && grid && root.PulseLocal) {
+        const fields = [...grid.querySelectorAll('[data-f]')];
+        const save = el => {
+          const k = Number(el.closest('.s-shout').dataset.k), f = el.dataset.f, id = joinerKey(s, k, 'text');
+          const txt = el.textContent.replace(/\s+/g, ' ').trim().slice(0, FIELD[f].max);
+          textQueue = textQueue.then(() => PulseLocal.get(id)).then(v => {
+            const val = { ...((v && v.value) || {}) };
+            if (txt) val[f] = txt; else delete val[f];
+            return Object.keys(val).length ? PulseLocal.set(id, val) : PulseLocal.remove(id);
+          }).then(show, show);
+        };
+        fields.forEach((el, i) => {
+          try { el.contentEditable = 'plaintext-only'; } catch (e) {}
+          if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true';
+          el.spellcheck = false;
+          el.title = 'Click to type · saved on this laptop only';
+          el.addEventListener('focus', () => {
+            el.dataset.before = el.classList.contains('typed') ? el.textContent : '';
+            if (!el.classList.contains('typed')) el.textContent = '';
+            const r = document.createRange(); r.selectNodeContents(el);
+            const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+          });
+          el.addEventListener('keydown', e => {
+            if (e.key === 'Enter') { e.preventDefault(); const nx = fields[i + 1]; if (nx) nx.focus(); else el.blur(); }
+            else if (e.key === 'Escape') { e.preventDefault(); el.textContent = el.dataset.before || ''; el.blur(); }
+          });
+          el.addEventListener('beforeinput', e => {
+            if (/^insert/.test(e.inputType) && e.inputType !== 'insertFromPaste' && el.textContent.length >= FIELD[el.dataset.f].max && getSelection().isCollapsed) e.preventDefault();
+          });
+          el.addEventListener('paste', e => {
+            e.preventDefault();
+            const t = ((e.clipboardData && e.clipboardData.getData('text/plain')) || '').replace(/\s+/g, ' ').trim();
+            if (t) document.execCommand('insertText', false, t.slice(0, FIELD[el.dataset.f].max));
+          });
+          el.addEventListener('blur', () => save(el));
+        });
+      }
+      show();
+    }
+    if (root.PulseLocal) PulseLocal.onChange(() => {
+      if (!latest || !latest.slide || latest.slide.type !== 'shoutouts') return;
+      if (photoRefresh) photoRefresh();
+      if (textRefresh) textRefresh();
+    });
     // a file dropped beside its target must not open in the browser: that would leave the show
     const hasFiles = e => !!(e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files'));
     addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
@@ -1559,18 +1626,18 @@
         }), 500);
       } else if (sl.type === 'shoutouts') {
         T2.innerHTML = head();
-        const people = sl.people || [];
-        C.innerHTML = `<div class="s-shouts" id="shouts" style="--n:${people.length}">${people.map((p, k) => {
-          const ini = String(p.name || '?').replace(/[\[\]]/g, '').split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || '★';
-          return `<div class="card s-shout" style="--k:${k};--c:${LANES[k % LANES.length]}" data-k="${k}">
-            <div class="s-avatar">${CROWN}${orbText(LANES[k % LANES.length], ini)}<img class="s-photo" alt="">${T.canControl
+        const people = sl.people || [], n = people.length, cols = n <= 4 ? n : n <= 6 ? 3 : n <= 8 ? 4 : 5;
+        C.innerHTML = `<div class="s-shouts ${n > 4 ? 'many' : ''} ${T.canControl ? 'editable' : ''}" id="shouts" style="--n:${n};--cols:${Math.max(1, cols)}">${people.map((p, k) => `
+          <div class="card s-shout" style="--k:${k};--c:${LANES[k % LANES.length]}" data-k="${k}">
+            <div class="s-avatar">${CROWN}${orbText(LANES[k % LANES.length], initials(p.name))}<img class="s-photo" alt="">${T.canControl
               ? `<button type="button" class="s-pic-add" data-a="add" title="Add a photo from this laptop">${CAMERA_ICO}</button>
                  <div class="s-pic-tools"><button type="button" data-a="add">Replace</button><button type="button" data-a="rm">Remove</button></div>` : ''}</div>
-            <b>${ph(p.name || '')}</b>${p.team ? `<span class="s-team">${ph(p.team)}</span>` : ''}
+            <b class="s-name" data-f="name">${ph(p.name || '[Name]')}</b>
+            <span class="s-team" data-f="title">${ph(p.team || '[Job title]')}</span>
             ${p.reason ? `<p>${ph(p.reason)}</p>` : ''}
-          </div>`;
-        }).join('')}</div>${T.canControl ? '<input type="file" id="shFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>' : ''}`;
+          </div>`).join('')}</div>${T.canControl ? '<input type="file" id="shFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>' : ''}`;
         joinerPhotos(s);
+        joinerTexts(s);
       } else if (sl.type === 'chart') {
         T2.innerHTML = head();
         const co = sl.callout || {};
@@ -2386,7 +2453,7 @@
       clearTimeout(idleT); idleT = setTimeout(() => document.body.classList.remove('show-controls'), 2600);
     });
     addEventListener('keydown', e => {
-      if (e.target.closest && e.target.closest('input,textarea')) return;
+      if (e.target.isContentEditable || (e.target.closest && e.target.closest('input,textarea'))) return;
       const k = e.key.toLowerCase();
       if (k === '?' || (k === '/' && e.shiftKey)) { e.preventDefault(); return control('help'); }
       if (help && help.isOpen()) { if (k === 'escape') help.close(); return; }

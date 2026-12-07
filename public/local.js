@@ -3,6 +3,7 @@
 // not to GitHub, not to Supabase, not to the phones. Other windows on the same laptop (the presenter view) hear
 // about changes through a BroadcastChannel.
 //   PulseLocal.get(id) → { name, type, size, blob, at } or null      PulseLocal.put(id, file)
+//   PulseLocal.set(id, value) keeps a small value (typed text) → get(id) gives { value, at }
 //   PulseLocal.remove(id)                                            PulseLocal.onChange(fn(id))
 (function (root) {
   const DB = 'pulse-local', STORE = 'files';
@@ -39,6 +40,13 @@
     async get(id) { const v = await run('readonly', st => st.get(id)); return v || mem.get(id) || null; },
     async put(id, file) {
       const v = { name: file.name, type: file.type, size: file.size, blob: file, at: Date.now() };
+      mem.set(id, v);
+      await run('readwrite', st => st.put(v, id));
+      tell(id);
+      return v;
+    },
+    async set(id, value) {
+      const v = { value, at: Date.now() };
       mem.set(id, v);
       await run('readwrite', st => st.put(v, id));
       tell(id);

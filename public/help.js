@@ -136,7 +136,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
                 <li><b>Clear the test votes.</b> Move the mouse and click <i>Reset</i> twice in the bar at the bottom. Skip this before the February check-in if you want the comparison with December.</li>
                 <li><b>Presenter view (optional).</b> Click <i>Open presenter view</i>: it opens on your laptop with notes and the next screen. Drag this window to the projector and make it full screen.</li>
                 <li><b>Test the QR code</b> on the Join screen with your own phone.</li>
-                ${T && T.config && (T.config.show || []).some(st => st.type === 'shoutouts') ? '<li><b>Add the new colleagues\' photos</b> (optional). On their slide, hover a card and click the camera, or drag photos onto the cards. They stay on this laptop: nothing is uploaded.</li>' : ''}
+                ${T && T.config && (T.config.show || []).some(st => st.type === 'shoutouts') ? '<li><b>Type the new colleagues\' names and titles, and add their photos.</b> On their slide, click a name or title and type (Enter goes to the next one); hover a card and click the camera, or drag photos onto the cards. It all stays on this laptop: nothing is uploaded.</li>' : ''}
                 ${T && T.config && (T.config.show || []).some(st => st.type === 'local') ? '<li><b>Load the slide from your laptop.</b> Go to that slide and choose the file, or drag it in. It stays on this laptop: nothing is uploaded, and it is remembered on this laptop.</li>' : ''}
                 <li><b>Clicker:</b> a presentation clicker works too. It sends Page Down and Page Up.</li>
               </ol>
