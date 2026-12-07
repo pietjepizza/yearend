@@ -476,13 +476,15 @@ body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
 .s-pic-tools button { border: 1px solid var(--line); background: rgba(255, 255, 255, .08); color: #fff; border-radius: 999px; padding: .3em .85em; font: 600 calc(var(--u) * .85) var(--body); cursor: pointer; }
 .s-shout:hover .s-avatar.has .s-pic-tools, .s-pic-tools:focus-within { display: flex; }
 .s-shout.drop { outline: calc(var(--u) * .25) dashed var(--sky); outline-offset: calc(var(--u) * -.6); }
-.s-name, .s-team { overflow-wrap: anywhere; max-width: 100%; }
+.s-name, .s-team, .s-dept { overflow-wrap: anywhere; max-width: 100%; }
+.s-dept { font-size: calc(var(--u) * 1.05); font-weight: 500; color: var(--fg-2); line-height: 1.35; }
 /* many new colleagues (5 to 10): smaller cards in two rows */
 .s-shouts.many { gap: calc(var(--u) * 1.1); grid-auto-rows: 1fr; }
-.s-shouts.many .s-shout { padding: calc(var(--u) * 1.7) calc(var(--u) * .8) calc(var(--u) * 1.6); gap: calc(var(--u) * .35); }
-.s-shouts.many .s-avatar { width: calc(var(--u) * 6.9); margin-bottom: calc(var(--u) * 1); }
+.s-shouts.many .s-shout { padding: calc(var(--u) * 1.7) calc(var(--u) * .8) calc(var(--u) * 1.6); gap: calc(var(--u) * .35); justify-content: center; }
+.s-shouts.many .s-avatar { width: calc(var(--u) * 6.3); margin-bottom: calc(var(--u) * .9); }
 .s-shouts.many .s-shout b { font-size: calc(var(--u) * 1.6); line-height: 1.2; }
 .s-shouts.many .s-team { font-size: calc(var(--u) * .88); line-height: 1.35; }
+.s-shouts.many .s-dept { font-size: calc(var(--u) * .95); }
 .s-shouts.many .s-pic-add { width: calc(var(--u) * 2.1); height: calc(var(--u) * 2.1); }
 .entering .s-shouts.many .s-shout { animation-delay: calc(var(--k) * 110ms + .4s); }
 .entering .s-shouts.many .s-avatar .crown { animation-delay: calc(var(--k) * 110ms + 1s); }

@@ -638,13 +638,15 @@ body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
 .s-pic-tools button { border: 1px solid var(--line); background: rgba(255, 255, 255, .08); color: #fff; border-radius: 999px; padding: .3em .85em; font: 600 calc(var(--u) * .85) var(--body); cursor: pointer; }
 .s-shout:hover .s-avatar.has .s-pic-tools, .s-pic-tools:focus-within { display: flex; }
 .s-shout.drop { outline: calc(var(--u) * .25) dashed var(--sky); outline-offset: calc(var(--u) * -.6); }
-.s-name, .s-team { overflow-wrap: anywhere; max-width: 100%; }
+.s-name, .s-team, .s-dept { overflow-wrap: anywhere; max-width: 100%; }
+.s-dept { font-size: calc(var(--u) * 1.05); font-weight: 500; color: var(--fg-2); line-height: 1.35; }
 /* many new colleagues (5 to 10): smaller cards in two rows */
 .s-shouts.many { gap: calc(var(--u) * 1.1); grid-auto-rows: 1fr; }
-.s-shouts.many .s-shout { padding: calc(var(--u) * 1.7) calc(var(--u) * .8) calc(var(--u) * 1.6); gap: calc(var(--u) * .35); }
-.s-shouts.many .s-avatar { width: calc(var(--u) * 6.9); margin-bottom: calc(var(--u) * 1); }
+.s-shouts.many .s-shout { padding: calc(var(--u) * 1.7) calc(var(--u) * .8) calc(var(--u) * 1.6); gap: calc(var(--u) * .35); justify-content: center; }
+.s-shouts.many .s-avatar { width: calc(var(--u) * 6.3); margin-bottom: calc(var(--u) * .9); }
 .s-shouts.many .s-shout b { font-size: calc(var(--u) * 1.6); line-height: 1.2; }
 .s-shouts.many .s-team { font-size: calc(var(--u) * .88); line-height: 1.35; }
+.s-shouts.many .s-dept { font-size: calc(var(--u) * .95); }
 .s-shouts.many .s-pic-add { width: calc(var(--u) * 2.1); height: calc(var(--u) * 2.1); }
 .entering .s-shouts.many .s-shout { animation-delay: calc(var(--k) * 110ms + .4s); }
 .entering .s-shouts.many .s-avatar .crown { animation-delay: calc(var(--k) * 110ms + 1s); }
@@ -2562,7 +2564,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
                 <li><b>Clear the test votes.</b> Move the mouse and click <i>Reset</i> twice in the bar at the bottom. Skip this before the February check-in if you want the comparison with December.</li>
                 <li><b>Presenter view (optional).</b> Click <i>Open presenter view</i>: it opens on your laptop with notes and the next screen. Drag this window to the projector and make it full screen.</li>
                 <li><b>Test the QR code</b> on the Join screen with your own phone.</li>
-                ${T && T.config && (T.config.show || []).some(st => st.type === 'shoutouts') ? '<li><b>Type the new colleagues\' names and titles, and add their photos.</b> On their slide, click a name or title and type (Enter goes to the next one); hover a card and click the camera, or drag photos onto the cards. It all stays on this laptop: nothing is uploaded.</li>' : ''}
+                ${T && T.config && (T.config.show || []).some(st => st.type === 'shoutouts') ? '<li><b>Type the new colleagues\' names, job titles and teams, and add their photos.</b> On their slide, click a name, title or team and type (Enter goes to the next one); hover a card and click the camera, or drag photos onto the cards. It all stays on this laptop: nothing is uploaded.</li>' : ''}
                 ${T && T.config && (T.config.show || []).some(st => st.type === 'local') ? '<li><b>Load the slide from your laptop.</b> Go to that slide and choose the file, or drag it in. It stays on this laptop: nothing is uploaded, and it is remembered on this laptop.</li>' : ''}
                 <li><b>Clicker:</b> a presentation clicker works too. It sends Page Down and Page Up.</li>
               </ol>
@@ -2768,7 +2770,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         if (root.PulseLocal) Promise.all(people.flatMap((p, k) => [PulseLocal.get(key(p, k, 'photo')), PulseLocal.get(key(p, k, 'text'))])).then(vals => {
           const el = $('nvPhotos'); if (!el) return;
           const photos = vals.filter((v, i) => i % 2 === 0 && v).length, names = vals.filter((v, i) => i % 2 === 1 && v && v.value && v.value.name).length;
-          el.innerHTML = `On this device: <b>${names} of ${people.length}</b> names, <b>${photos} of ${people.length}</b> photos` + (names < people.length || photos < people.length ? '. On the presenter screen: click a name or title to type it; hover a card for a photo or drag photos onto the cards. It all stays on this laptop.' : '');
+          el.innerHTML = `On this device: <b>${names} of ${people.length}</b> names, <b>${photos} of ${people.length}</b> photos` + (names < people.length || photos < people.length ? '. On the presenter screen: click a name, title or team to type it; hover a card for a photo or drag photos onto the cards. It all stays on this laptop.' : '');
         });
       }
       else if (s.slide && s.slide.type === 'film') parts.push('<span>Plays with sound as soon as this screen opens</span>', '<span>Skip or replay: <b>H</b> or the button above</span>');
@@ -3934,10 +3936,12 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       }
       show();
     }
-    // Names and job titles typed on the slide itself (presenter screen): click a name or title and type, Enter goes
+    // Names, job titles and teams typed on the slide itself (presenter screen): click one and type, Enter goes
     // to the next one. Kept on this laptop only (PulseLocal), never in the content, never online, never on phones.
     let textRefresh = null, textQueue = Promise.resolve();
-    const FIELD = { name: { max: 40, ph: '[Name]', of: p => p.name }, title: { max: 60, ph: '[Job title]', of: p => p.team } };
+    // content: { name, title, team }; older content used "team" for the job title and had no team field
+    const FIELD = { name: { max: 40, ph: '[Name]', of: p => p.name }, title: { max: 60, ph: '[Job title]', of: p => 'title' in p ? p.title : p.team },
+      team: { max: 50, ph: '[Team]', of: p => 'title' in p ? p.team : '' } };
     function joinerTexts(s) {
       const idx = s.index, people = (s.slide && s.slide.people) || [], grid = $('shouts');
       const show = () => Promise.all(people.map((p, k) => root.PulseLocal ? PulseLocal.get(joinerKey(s, k, 'text')) : null)).then(vals => {
@@ -3955,7 +3959,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
           if (orbEl) orbEl.outerHTML = orbText(LANES[k % LANES.length], initials(typed.name || people[k].name));
         });
         // a hint for the presenter while a name is still a placeholder; then the footer shows the team name again
-        $('source').textContent = T.canControl && $('shouts').querySelector('.s-name .ph') ? 'Click a name or title to type it · hover a card for a photo (or drag photos onto the cards) · all of it stays on this laptop' : s.team;
+        $('source').textContent = T.canControl && $('shouts').querySelector('.s-name .ph') ? 'Click a name, title or team to type it · hover a card for a photo (or drag photos onto the cards) · all of it stays on this laptop' : s.team;
       });
       textRefresh = show;
       if (T.canControl && grid && root.PulseLocal) {
@@ -4460,7 +4464,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
               ? `<button type="button" class="s-pic-add" data-a="add" title="Add a photo from this laptop">${CAMERA_ICO}</button>
                  <div class="s-pic-tools"><button type="button" data-a="add">Replace</button><button type="button" data-a="rm">Remove</button></div>` : ''}</div>
             <b class="s-name" data-f="name">${ph(p.name || '[Name]')}</b>
-            <span class="s-team" data-f="title">${ph(p.team || '[Job title]')}</span>
+            <span class="s-team" data-f="title">${ph(('title' in p ? p.title : p.team) || '[Job title]')}</span>
+            <span class="s-dept" data-f="team">${ph(('title' in p ? p.team : '') || '[Team]')}</span>
             ${p.reason ? `<p>${ph(p.reason)}</p>` : ''}
           </div>`).join('')}</div>${T.canControl ? '<input type="file" id="shFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>' : ''}`;
         joinerPhotos(s);

@@ -1107,10 +1107,12 @@
       }
       show();
     }
-    // Names and job titles typed on the slide itself (presenter screen): click a name or title and type, Enter goes
+    // Names, job titles and teams typed on the slide itself (presenter screen): click one and type, Enter goes
     // to the next one. Kept on this laptop only (PulseLocal), never in the content, never online, never on phones.
     let textRefresh = null, textQueue = Promise.resolve();
-    const FIELD = { name: { max: 40, ph: '[Name]', of: p => p.name }, title: { max: 60, ph: '[Job title]', of: p => p.team } };
+    // content: { name, title, team }; older content used "team" for the job title and had no team field
+    const FIELD = { name: { max: 40, ph: '[Name]', of: p => p.name }, title: { max: 60, ph: '[Job title]', of: p => 'title' in p ? p.title : p.team },
+      team: { max: 50, ph: '[Team]', of: p => 'title' in p ? p.team : '' } };
     function joinerTexts(s) {
       const idx = s.index, people = (s.slide && s.slide.people) || [], grid = $('shouts');
       const show = () => Promise.all(people.map((p, k) => root.PulseLocal ? PulseLocal.get(joinerKey(s, k, 'text')) : null)).then(vals => {
@@ -1128,7 +1130,7 @@
           if (orbEl) orbEl.outerHTML = orbText(LANES[k % LANES.length], initials(typed.name || people[k].name));
         });
         // a hint for the presenter while a name is still a placeholder; then the footer shows the team name again
-        $('source').textContent = T.canControl && $('shouts').querySelector('.s-name .ph') ? 'Click a name or title to type it · hover a card for a photo (or drag photos onto the cards) · all of it stays on this laptop' : s.team;
+        $('source').textContent = T.canControl && $('shouts').querySelector('.s-name .ph') ? 'Click a name, title or team to type it · hover a card for a photo (or drag photos onto the cards) · all of it stays on this laptop' : s.team;
       });
       textRefresh = show;
       if (T.canControl && grid && root.PulseLocal) {
@@ -1633,7 +1635,8 @@
               ? `<button type="button" class="s-pic-add" data-a="add" title="Add a photo from this laptop">${CAMERA_ICO}</button>
                  <div class="s-pic-tools"><button type="button" data-a="add">Replace</button><button type="button" data-a="rm">Remove</button></div>` : ''}</div>
             <b class="s-name" data-f="name">${ph(p.name || '[Name]')}</b>
-            <span class="s-team" data-f="title">${ph(p.team || '[Job title]')}</span>
+            <span class="s-team" data-f="title">${ph(('title' in p ? p.title : p.team) || '[Job title]')}</span>
+            <span class="s-dept" data-f="team">${ph(('title' in p ? p.team : '') || '[Team]')}</span>
             ${p.reason ? `<p>${ph(p.reason)}</p>` : ''}
           </div>`).join('')}</div>${T.canControl ? '<input type="file" id="shFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>' : ''}`;
         joinerPhotos(s);

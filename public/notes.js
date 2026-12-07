@@ -127,7 +127,7 @@
         if (root.PulseLocal) Promise.all(people.flatMap((p, k) => [PulseLocal.get(key(p, k, 'photo')), PulseLocal.get(key(p, k, 'text'))])).then(vals => {
           const el = $('nvPhotos'); if (!el) return;
           const photos = vals.filter((v, i) => i % 2 === 0 && v).length, names = vals.filter((v, i) => i % 2 === 1 && v && v.value && v.value.name).length;
-          el.innerHTML = `On this device: <b>${names} of ${people.length}</b> names, <b>${photos} of ${people.length}</b> photos` + (names < people.length || photos < people.length ? '. On the presenter screen: click a name or title to type it; hover a card for a photo or drag photos onto the cards. It all stays on this laptop.' : '');
+          el.innerHTML = `On this device: <b>${names} of ${people.length}</b> names, <b>${photos} of ${people.length}</b> photos` + (names < people.length || photos < people.length ? '. On the presenter screen: click a name, title or team to type it; hover a card for a photo or drag photos onto the cards. It all stays on this laptop.' : '');
         });
       }
       else if (s.slide && s.slide.type === 'film') parts.push('<span>Plays with sound as soon as this screen opens</span>', '<span>Skip or replay: <b>H</b> or the button above</span>');
