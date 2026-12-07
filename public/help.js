@@ -137,7 +137,10 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
                 <li><b>Presenter view (optional).</b> Click <i>Open presenter view</i>: it opens on your laptop with notes and the next screen. Drag this window to the projector and make it full screen.</li>
                 <li><b>Test the QR code</b> on the Join screen with your own phone.</li>
                 ${T && T.config && (T.config.show || []).some(st => st.type === 'shoutouts') ? '<li><b>Type the new colleagues\' names, job titles and teams, and add their photos.</b> On their slide, click a name, title or team and type (Enter goes to the next one); hover a card and click the camera, or drag photos onto the cards. It all stays on this laptop: nothing is uploaded.</li>' : ''}
-                ${T && T.config && (T.config.show || []).some(st => st.type === 'local') ? '<li><b>Load the slide from your laptop.</b> Go to that slide and choose the file, or drag it in. It stays on this laptop: nothing is uploaded, and it is remembered on this laptop.</li>' : ''}
+                ${(() => {
+                  const ls = T && T.config ? (T.config.show || []).filter(st => st.type === 'local') : [];
+                  return ls.length ? `<li><b>Load the ${ls.length === 1 ? 'slide' : ls.length + ' slides'} from your laptop</b> (${ls.map(st => esc(st.nav || 'slide')).join(', ')}). Go to each one and choose the file, or drag it in. They stay on this laptop: nothing is uploaded, and they are remembered on this laptop.</li>` : '';
+                })()}
                 <li><b>Clicker:</b> a presentation clicker works too. It sends Page Down and Page Up.</li>
               </ol>
             </section>
