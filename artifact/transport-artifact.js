@@ -146,10 +146,11 @@
     async function rate(index, ratings) {
       const qi = qiNow();
       if (index !== control.current || qi < 0) return 'moved';
-      const r = Core.cleanRatings(Core.criteriaOf(config, config.questions[qi]), ratings);
+      const q = config.questions[qi], cat = Core.isCatAward(q);
+      const r = cat ? Core.cleanPicks(q, ratings) : Core.cleanRatings(Core.criteriaOf(config, q), ratings);
       if (!r) return 'short';
       if (mine.epoch !== control.epoch) mine = { epoch: control.epoch, answers: {} };
-      mine.answers[qi] = { ratings: r, ts: Date.now() };
+      mine.answers[qi] = cat ? { picks: r, ts: Date.now() } : { ratings: r, ts: Date.now() };
       return saveMine();
     }
     // Q&A: a phone keeps its own questions and upvotes under answers.ask, written like a vote.
@@ -329,7 +330,18 @@
         const q = config.questions[qi];
         const open = [];
         for (let k = 0; k < sim.connected; k++) if (!(sim.answers['bot' + k] || {})[qi]) open.push(k);
-        if (open.length && q.type === 'rate' && !Core.isPick(q)) {
+        if (open.length && Core.isCatAward(q)) {
+          // a simulated colleague picks an improvement per category, leaning on demo.picks weights if given
+          const k = open[(Math.random() * open.length) | 0], w = (q.demo && q.demo.picks) || {};
+          const picks = Object.fromEntries(q.categories.map(c => {
+            const ws = q.options.map((o, i) => (w[c.id] && w[c.id][i]) ?? 1), sum = ws.reduce((a, b) => a + b, 0);
+            let r = Math.random() * sum, i = 0;
+            while (i < ws.length - 1 && (r -= ws[i]) > 0) i++;
+            return [c.id, q.options[i].id];
+          }));
+          (sim.answers['bot' + k] ||= {})[qi] = { picks, ts: Date.now() };
+          emit();
+        } else if (open.length && q.type === 'rate' && !Core.isPick(q)) {
           // a simulated colleague rates around the demo means (or 3.8), with some spread
           const k = open[(Math.random() * open.length) | 0], means = (q.demo && q.demo.means) || {};
           const ratings = Object.fromEntries(Core.criteriaOf(config, q).map(c => [c.id, Math.max(1, Math.min(5, Math.round((means[c.id] ?? 3.8) + (Math.random() - .5) * 2.2)))]));

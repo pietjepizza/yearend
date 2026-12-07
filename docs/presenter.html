@@ -817,6 +817,7 @@ body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
 .done p b { color: var(--ice); }
 .chosen { display: inline-flex; align-items: center; gap: 10px; margin-top: 16px; padding: 8px 16px 8px 8px; background: var(--glass); border: 1px solid var(--line); border-radius: 999px; font-family: var(--display); font-weight: 600; font-size: 15px; }
 .chosen .orb { width: 34px; filter: none; }
+.chosen:has(.ct-mine) { display: flex; border-radius: 16px; padding: 12px 16px; }
 .link { display: block; margin: 14px auto 0; background: none; border: 0; font-weight: 600; color: var(--ice); text-decoration: underline; text-underline-offset: 3px; }
 
 .react { margin-top: 22px; padding: 16px 14px 18px; background: var(--glass); border: 1px solid var(--line); border-radius: 16px; }
@@ -999,14 +1000,25 @@ body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
 .aw-card.aw-win .aw-bar i { background: var(--gold); }
 .aw-card.aw-lose { opacity: .55; filter: saturate(.6); }
 /* everyone gets a prize: the others keep full colour and get a thank-you ribbon */
-.aw-ribbon.aw-thanks { background: rgba(95, 184, 255, .16); color: var(--sky); border: 1px solid rgba(95, 184, 255, .55); }
-.aw-card.aw-thanked { border-color: rgba(95, 184, 255, .55); }
-.aw-card.aw-thanked .aw-thanks { display: inline-flex; animation: chipin .5s var(--spring) both .5s; }
-.aw.all .aw-ribbon { margin-top: auto; }
-.aw-prize-all { margin-left: calc(var(--u) * 2.5); }
-.aw-prize-all .ico { color: var(--sky); }
-.aw-prize-all b { color: var(--sky); }
 @keyframes awwin { 50% { box-shadow: 0 0 calc(var(--u) * 5) rgba(255, 196, 0, .75), 0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(0, 0, 20, .35); } }
+/* the award vote with categories: each card collects its award, the footer lists the awards */
+.aw-won { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * .7); }
+.aw-medal { display: flex; align-items: center; gap: calc(var(--u) * .9); padding: calc(var(--u) * .7) calc(var(--u) * 1.3) calc(var(--u) * .7) calc(var(--u) * .8); border-radius: calc(var(--u) * 1); background: linear-gradient(100deg, #ffd34d, #e0a800); color: #1d1300; box-shadow: 0 calc(var(--u) * .4) calc(var(--u) * 1.6) rgba(255, 196, 0, .35); }
+.aw-medal.in { animation: chipin .6s var(--spring) both; }
+.aw-medal > .ico { flex: none; width: calc(var(--u) * 2.8); height: auto; }
+.aw-medal b { display: block; font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 1.7); line-height: 1.1; }
+.aw-medal small { display: block; font-weight: 600; font-size: calc(var(--u) * 1.05); color: rgba(29, 19, 0, .75); margin-top: .15em; }
+.aw-medal small .ph { color: inherit; border-color: rgba(29, 19, 0, .4); background: rgba(255, 255, 255, .25); }
+.aw-card.aw-got { border-color: var(--gold); box-shadow: 0 0 calc(var(--u) * 2) rgba(255, 196, 0, .25); }
+.aw-catlist { display: flex; align-items: center; gap: calc(var(--u) * .8); min-width: 0; margin-left: calc(var(--u) * 1); }
+.aw-cat { display: inline-flex; align-items: center; gap: .45em; padding: .35em .8em .35em .55em; border-radius: 999px; border: 1px solid var(--line); background: var(--glass); font-size: calc(var(--u) * 1.1); white-space: nowrap; transition: background .3s, border-color .3s, color .3s, box-shadow .3s; }
+.aw-cat .ico { width: 1.5em; height: auto; color: var(--gold); }
+.aw-cat b { font-family: var(--display); font-weight: 600; }
+.aw-cat.now { border-color: #fff; background: rgba(143, 211, 255, .2); box-shadow: 0 0 calc(var(--u) * 1.4) rgba(143, 211, 255, .55); animation: catnow .8s ease-in-out infinite alternate; }
+@keyframes catnow { to { transform: scale(1.07); } }
+.aw-cat.done { border-color: var(--gold); background: rgba(255, 196, 0, .16); color: var(--gold); }
+.aw-catline { flex: none; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: calc(var(--u) * .8); font-size: calc(var(--u) * 1.15); color: var(--fg-2); font-weight: 600; }
+.aw-catline .aw-cat { font-size: calc(var(--u) * 1.15); }
 .aw-foot { flex: none; display: flex; align-items: center; gap: calc(var(--u) * 2); padding: calc(var(--u) * .9) calc(var(--u) * 1.4); }
 .aw-foot .qr { width: calc(var(--u) * 7); flex: none; background: #fff; border-radius: calc(var(--u) * .6); padding: calc(var(--u) * .35); }
 .aw-foot .qr svg { display: block; width: 100%; height: auto; }
@@ -1459,6 +1471,27 @@ body.notes-mode { background: #07062f; overflow: auto; }
 .rt-mine { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; width: 100%; }
 .rt-mine span { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; line-height: 1.2; color: var(--fg-2); text-align: center; }
 .rt-mine b { font-family: var(--display); font-size: 22px; color: var(--fg); }
+/* the award vote with categories: per award, tap one of the improvements */
+#pick.cats .q-t { margin-bottom: 4px; }
+#pick.cats .q-ctx { margin: 0 0 12px; }
+.ct-row { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .04); transition: border-color .2s, background .2s; }
+.ct-row.set { border-color: rgba(255, 196, 0, .5); background: rgba(255, 196, 0, .06); }
+.ct-l { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.ct-l .ico { flex: none; width: 24px; height: auto; color: var(--gold); }
+.ct-l b { display: block; font-family: var(--display); font-weight: 700; font-size: 16px; line-height: 1.15; }
+.ct-l small { display: block; font-size: 12.5px; line-height: 1.25; color: var(--fg-3); margin-top: 1px; }
+.ct-btns { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 6px; }
+.ct-btns button { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 76px; padding: 6px 4px 8px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .06); color: var(--fg-2); font: 600 12.5px/1.2 var(--body); text-align: center; cursor: pointer; transition: transform .15s var(--spring), background .2s, border-color .2s, box-shadow .2s; -webkit-tap-highlight-color: transparent; }
+.ct-btns button .orb { width: 34px; height: auto; flex: none; filter: none; }
+.ct-btns button span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.ct-btns button:active { transform: scale(.95); }
+.ct-btns button.pick { background: color-mix(in srgb, var(--c) 28%, transparent); border-color: var(--c); color: #fff; box-shadow: 0 0 14px color-mix(in srgb, var(--c) 50%, transparent); }
+.ct-mine { display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; }
+.ct-mine span { display: flex; flex-direction: column; gap: 1px; font-size: 12px; color: var(--fg-3); }
+.ct-mine b { font-family: var(--display); font-size: 16px; color: var(--fg); }
+.ct-won { display: block; margin: 2px 0; }
+.ct-won:last-of-type { margin-bottom: 10px; }
+.ct-won b { color: var(--gold); }
 
 /* ---------- Improvement Awards: live ratings, side by side ---------- */
 .rt { flex: 1; display: grid; grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr); gap: calc(var(--u) * 1.8); min-height: 0; }
@@ -1710,6 +1743,48 @@ body.notes-mode { background: #07062f; overflow: auto; }
     return { group: g, qn: same.indexOf(qi) + 1, qtotal: same.length };
   }
 
+  // The Improvement Award vote with categories: one ballot, and per category every phone picks an improvement.
+  // responses[qi][token] = { picks: { [category]: optionId }, ts }. Every presenter wins one category: the categories
+  // go to different improvements, in the way that matches the most votes in total.
+  const isCatAward = q => !!(q && q.type === 'award' && Array.isArray(q.categories) && q.categories.length);
+  // a ballot counts when it picks a known improvement for every category
+  function cleanPicks(q, p) {
+    if (!isCatAward(q) || !p || typeof p !== 'object') return null;
+    const out = {};
+    for (const c of q.categories) if (q.options.some(o => o.id === p[c.id])) out[c.id] = p[c.id];
+    return Object.keys(out).length === q.categories.length ? out : null;
+  }
+  // How long the big screen takes per category in the reveal; the phones wait for it before they show the winners.
+  const AWARD_STEP_MS = 5200;
+  function analyseCats(q, byToken) {
+    const C = q.categories, O = q.options;
+    const counts = Object.fromEntries(C.map(c => [c.id, Object.fromEntries(O.map(o => [o.id, 0]))]));
+    let n = 0;
+    for (const a of Object.values(byToken || {})) {
+      const p = a && cleanPicks(q, a.picks);
+      if (!p) continue;
+      n++;
+      for (const c of C) counts[c.id][p[c.id]]++;
+    }
+    // With at least as many categories as improvements, every improvement wins at least one; with fewer, no
+    // improvement wins twice. Of those, the assignment with the most votes in total wins (ties: the first found).
+    const everyone = C.length >= O.length;
+    let best = null, bestScore = -1;
+    const pick = [], used = new Map();
+    (function walk(i, score) {
+      if (C.length - i < (everyone ? O.filter(o => !used.get(o.id)).length : 0)) return;
+      if (i === C.length) { if (score > bestScore) { bestScore = score; best = pick.slice(); } return; }
+      for (const o of O) {
+        if (!everyone && used.get(o.id)) continue;
+        pick.push(o.id); used.set(o.id, (used.get(o.id) || 0) + 1);
+        walk(i + 1, score + counts[C[i].id][o.id]);
+        pick.pop(); used.set(o.id, used.get(o.id) - 1);
+      }
+    })(0, 0);
+    const winners = C.map((c, i) => ({ category: c.id, label: c.label, award: c.award || `${c.label} Award`, icon: c.icon, prize: c.prize || q.prize || '', option: best[i], votes: counts[c.id][best[i]] }));
+    return { n, counts, winners };
+  }
+
   // Anonymous Q&A: each phone keeps its own questions and upvotes in responses.ask[token] = { q: [{ id, text, ts }], up: [id] }.
   function qaList(byToken, qa) {
     const done = new Set((qa && qa.done) || []), hide = new Set((qa && qa.hidden) || []);
@@ -1838,13 +1913,15 @@ body.notes-mode { background: #07062f; overflow: auto; }
     return {
       team: config.team, event: config.event, at: Date.now(),
       participants: new Set(Object.entries(state.responses || {}).filter(([k]) => k !== 'ask').flatMap(([, r]) => Object.keys(r || {}))).size,
-      questions: Q.map((q, i) => ({ id: q.id, title: q.title, type: q.type || 'poll', group: groupOf(q), pledge: q.pledge, sentence: q.sentence, options: q.options || [], presenter: q.presenter, team: q.team, ...analyse(q, (state.responses || {})[i], state.hidden), ...(q.type === 'rate' ? { rate: analyseRate(config, q, (state.responses || {})[i]) } : {}) })),
+      questions: Q.map((q, i) => ({ id: q.id, title: q.title, type: q.type || 'poll', group: groupOf(q), pledge: q.pledge, sentence: q.sentence, options: q.options || [], presenter: q.presenter, team: q.team, ...analyse(q, (state.responses || {})[i], state.hidden), ...(q.type === 'rate' ? { rate: analyseRate(config, q, (state.responses || {})[i]) } : {}), ...(isCatAward(q) ? catSummary(q, (state.responses || {})[i]) : {}) })),
       improvements: Q.some(q => q.type === 'rate') ? rateAwards(config, state) : null,
       qa: qaList((state.responses || {}).ask, state.qa),
       kudos: kudosList((state.responses || {}).kudos, state.kudosHidden),
       tug: state.tug && state.tug.final ? { teams: ((config.show || []).find(st => st.type === 'tug') || {}).teams || ['Debit', 'Credit'], final: state.tug.final } : null,
     };
   }
+  // the category vote in the summary: its ballots count as its responses
+  const catSummary = (q, byToken) => { const cats = analyseCats(q, byToken); return { categories: q.categories, cats, stats: { n: cats.n, top: null } }; };
   const clampIndex = (config, i) => Math.max(0, Math.min(lastIndex(config), Number(i) || 0));
   const stepAt = (config, i) => steps(config)[clampIndex(config, i)];
   const qiAt = (config, i) => { const st = stepAt(config, i); return st && st.kind === 'question' ? st.qi : -1; };
@@ -1894,7 +1971,7 @@ body.notes-mode { background: #07062f; overflow: auto; }
       const qa = type === 'qa' ? qaList((state.responses || {}).ask, state.qa) : undefined;
       const tug = type === 'tug' ? tugState((state.responses || {}).tug, state.tug) : undefined;
       const kudos = type === 'kudos' ? kudosList((state.responses || {}).kudos, state.kudosHidden) : undefined;
-      return { ...base, stage: 'slide', slide: step.slide, nominees: aw ? aw.options : nomineesRate, qa, tug, kudos, participants,
+      return { ...base, stage: 'slide', slide: step.slide, nominees: aw ? aw.options : nomineesRate, awardCats: isCatAward(aw) ? aw.categories : undefined, qa, tug, kudos, participants,
         ...(presenting ? { presenting: { ...presenting, of: rates.list.length, criteria: rates.criteria } } : {}),
         ...(rates && type === 'awards' ? { awards: rates } : {}),
         ...(type === 'film' ? { film: state.film || null } : {}) };
@@ -1904,6 +1981,10 @@ body.notes-mode { background: #07062f; overflow: auto; }
       return { ...base, stage: step.kind, recap: config.recap || {}, roadmap: config.roadmap || {}, finale: config.finale || {}, items, participants };
     }
     const ci = q.compareWith ? Q.findIndex(x => x.id === q.compareWith) : -1;
+    if (isCatAward(q)) {
+      const cats = analyseCats(q, state.responses[qi]);
+      return { ...base, stage: 'question', question: q, counts: {}, words: {}, stats: { n: cats.n }, takeaway: null, recent: [], cats };
+    }
     if (q.type === 'rate') {
       const all = rateAwards(config, state), me = all.list.find(x => x.qi === qi);
       return { ...base, stage: 'question', question: q, counts: {}, words: {}, stats: { n: me ? me.n : 0 }, takeaway: null, recent: [],
@@ -1917,7 +1998,7 @@ body.notes-mode { background: #07062f; overflow: auto; }
     };
   }
 
-  return { norm, clean, analyse, analyseRate, cleanRatings, criteriaOf, isPick, rateList, rateAwards, DEFAULT_CRITERIA, publicState, enter, steps, lastIndex, nextIndex, prevIndex, firstExtra, qiAt, navLabel, numbering, qaList, summary, teamOf, tugState, kudosList, makePlayer, cleanPlayer, playerName, ADJ, NOUN };
+  return { norm, clean, analyse, analyseRate, cleanRatings, criteriaOf, isPick, isCatAward, cleanPicks, analyseCats, AWARD_STEP_MS, rateList, rateAwards, DEFAULT_CRITERIA, publicState, enter, steps, lastIndex, nextIndex, prevIndex, firstExtra, qiAt, navLabel, numbering, qaList, summary, teamOf, tugState, kudosList, makePlayer, cleanPlayer, playerName, ADJ, NOUN };
 });
 
 </script>
@@ -2480,18 +2561,23 @@ body.notes-mode { background: #07062f; overflow: auto; }
         <table><tr><td></td>${imp.list.map(x => `<td class="n"><b>${esc(String(x.title).replace(/[\[\]]/g, ''))}</b></td>`).join('')}</tr>${imp.criteria.map(c => `<tr><td>${esc(c.label)}</td>${imp.list.map(x => `<td class="n">${imp.pick ? (x.n ? Math.round(100 * (x.share[c.id] || 0)) + '%' : '–') : x.avg[c.id] == null ? '–' : x.avg[c.id].toFixed(1)}</td>`).join('')}</tr>`).join('')}</table>
         ${imp.list.map(x => x.awards.length ? `<p class="take">${esc(String(x.title).replace(/[\[\]]/g, ''))}: ${x.awards.map(w => esc(w.award)).join(' and ')}</p>` : '').join('')}
       </section>` : '';
+    const plain = v => esc(String(v || '').replace(/[\[\]]/g, ''));
+    // the category awards: the votes per award and improvement, and who won which award
+    const catRows = q => `<tr><td></td>${q.options.map(o => `<td class="n"><b>${plain(o.label)}</b></td>`).join('')}</tr>`
+      + q.categories.map(c => `<tr><td>${plain(c.award || c.label)}</td>${q.options.map(o => `<td class="n">${q.cats.counts[c.id][o.id]}</td>`).join('')}</tr>`).join('');
     const block = q => {
-      const rows = q.type === 'nextword' ? '' : q.options.map(o => {
+      const rows = q.cats ? catRows(q) : q.type === 'nextword' ? '' : q.options.map(o => {
         const c = q.counts[o.id] || 0, pct = q.stats.n ? Math.round(100 * c / q.stats.n) : 0;
         return `<tr><td>${esc(String(o.label).replace(/[\[\]]/g, ''))}${o.correct ? ' <b>(made up)</b>' : ''}</td><td class="bar"><i style="width:${pct}%"></i></td><td class="n">${pct}%</td><td class="n">${c}</td></tr>`;
       }).join('');
       const words = Object.entries(q.words || {}).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([w, n]) => `<span>${esc(w)}${n > 1 ? ` <b>${n}</b>` : ''}</span>`).join('');
-      const label = q.type === 'award' ? 'Improvement Award' : q.group === 'checkin' ? 'February check-in' : q.group === 'ai' ? 'AI warm-up' : 'Poll';
+      const label = q.cats ? 'Improvement Awards' : q.type === 'award' ? 'Improvement Award' : q.group === 'checkin' ? 'February check-in' : q.group === 'ai' ? 'AI warm-up' : 'Poll';
       return `<section>
         <div class="k">${label} · ${q.stats.n} response${q.stats.n === 1 ? '' : 's'}${q.stats.avg != null ? ` · average ${q.stats.avg} / 5` : ''}</div>
         <h2>${esc(q.title)}</h2>
         ${q.takeaway && !['award', 'nextword', 'spot'].includes(q.type) ? `<p class="take">${esc(q.takeaway)}</p>` : ''}
         ${q.type === 'nextword' && q.sentence ? `<p class="take">${esc(q.sentence)}</p>` : ''}
+        ${q.cats ? q.cats.winners.map(w => `<p class="take">${plain(w.award)}: <b>${plain((q.options.find(o => o.id === w.option) || {}).label)}</b> (${w.votes} of ${q.cats.n} votes)</p>`).join('') : ''}
         ${q.type === 'award' && q.stats.top ? `<p class="take">Winner: <b>${esc(String(q.stats.top).replace(/[\[\]]/g, ''))}</b> (${q.stats.topPct}% of the votes)</p>` : ''}
         <table>${rows}</table>
         ${words ? `<div class="words">${words}</div>` : ''}
@@ -2764,6 +2850,9 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         } else if (q.type === 'spot') {
           const made = (q.options || []).find(o => o.correct);
           if (s.revealed && s.stats.n && made) parts.push(`<span>Spotted it: <b>${Math.round(100 * (s.counts[made.id] || 0) / s.stats.n)}%</b></span>`);
+        } else if (s.cats) {
+          // the category awards: the presenter sees who wins what once it is revealed
+          if (s.revealed && s.stats.n) s.cats.winners.forEach(w => parts.push(`<span>${esc(w.award)}: <b>${esc(plain((q.options.find(o => o.id === w.option) || {}).label || ''))}</b></span>`));
         } else if (s.revealed && s.stats.n) parts.push(`<span>Top: <b>${esc(plain(s.stats.top))}</b> (${s.stats.topPct}%)</span>`);
       } else if (s.stage === 'lobby') parts.push(`<span><b>${s.connected || 0}</b> phones connected</span>`);
       else if (s.tug) parts.push(`<span>Phase: <b>${esc(s.tug.phase || 'ready')}</b></span>`, `<span>Players <b>${s.tug.players[0]}</b> vs <b>${s.tug.players[1]}</b></span>`, `<span>Pulls <b>${s.tug.taps[0]}</b> vs <b>${s.tug.taps[1]}</b></span>`);
@@ -2800,7 +2889,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       $('nvNext').textContent = s.next ? 'then: ' + s.next : 'End of this part of the show';
       const isFilm = !!(s.slide && s.slide.type === 'film');
       $('nvReveal').hidden = (s.stage !== 'question' && !s.tug && !isFilm) || !!(s.question && s.question.type === 'rate');
-      $('nvReveal').innerHTML = (isFilm ? 'Skip or replay the film' : s.tug ? (s.tug.phase === 'done' ? 'Rematch' : 'Start the tug of war') : s.revealed ? 'Hide results' : s.question && s.question.type === 'award' ? 'Reveal the winner' : 'Reveal results') + '<span class="nv-kbd"> (H)</span>';
+      $('nvReveal').innerHTML = (isFilm ? 'Skip or replay the film' : s.tug ? (s.tug.phase === 'done' ? 'Rematch' : 'Start the tug of war') : s.revealed ? 'Hide results' : s.cats ? 'Reveal the awards' : s.question && s.question.type === 'award' ? 'Reveal the winner' : 'Reveal results') + '<span class="nv-kbd"> (H)</span>';
       liveInfo(s);
       // the running order, built once from the content
       const steps = T.config ? PulseCore.steps(T.config) : null;
@@ -4176,25 +4265,25 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
           </div>
         </div>
         <div class="banner" id="banner"></div>`;
-      // q.thanks: everyone gets a prize. Then the reveal shows only the winner (no shares, no ranking) and every
-      // other presenter gets a thank-you ribbon instead of being dimmed.
-      const all = !!q.thanks;
+      // With categories every presenter wins one award: the cards collect their award during the reveal, the
+      // footer lists the awards, and no shares or ranking are shown. Without: one winner, with the vote shares.
+      const cat = PulseCore.isCatAward(q);
       $('content').innerHTML = `
-        <div class="aw ${all ? 'all' : ''}" id="aw">
+        <div class="aw ${cat ? 'cats' : ''}" id="aw">
           <div class="aw-cards" style="--n:${q.options.length}">
-            ${q.options.map((o, k) => nomineeCard(o, k, `
-              ${all ? '' : '<div class="aw-res"><div class="aw-bar"><i></i></div><span class="aw-pct">?</span></div>'}
-              <div class="aw-ribbon">${TROPHY}<span>Winner${q.prize ? ` · ${ph(q.prize)}` : ''}</span></div>
-              ${all ? `<div class="aw-ribbon aw-thanks">${GIFT}<span>${ph(q.thanks)}</span></div>` : ''}`)).join('')}
+            ${q.options.map((o, k) => nomineeCard(o, k, cat ? '<div class="aw-won"></div>' : `
+              <div class="aw-res"><div class="aw-bar"><i></i></div><span class="aw-pct">?</span></div>
+              <div class="aw-ribbon">${TROPHY}<span>Winner${q.prize ? ` · ${ph(q.prize)}` : ''}</span></div>`)).join('')}
           </div>
           <div class="card aw-foot st" style="--i:4">
             <div class="qr" id="awQr">${T.qrHtml()}</div>
             <div class="aw-count"><b id="k-n" data-v="0">0</b><span>votes in</span></div>
-            <div class="aw-prize">${TROPHY}<div><small>The winner takes home</small><b>${ph(q.prize || '[Prize]')}</b></div></div>
-            ${all ? `<div class="aw-prize aw-prize-all">${GIFT}<div><small>And every presenter gets</small><b>${ph(q.thanks)}</b></div></div>` : ''}
+            ${cat ? `<div class="aw-catlist">${q.categories.map(c => `<div class="aw-cat" data-c="${esc(c.id)}">${icon(c.icon || 'help:trophy')}<b>${esc(c.award || c.label + ' Award')}</b></div>`).join('')}</div>
+            <div class="aw-prize">${GIFT}<div><small>Every presenter wins</small><b>${ph(q.prize || '[Prize]')}</b></div></div>`
+            : `<div class="aw-prize">${TROPHY}<div><small>The winner takes home</small><b>${ph(q.prize || '[Prize]')}</b></div></div>`}
           </div>
         </div>`;
-      $('source').textContent = 'Improvement Award';
+      $('source').textContent = cat ? 'Improvement Awards' : 'Improvement Award';
       $('ticker').innerHTML = (s.ticker || []).map(j => `<span class="joke">${esc(j)}</span>`).join('');
       rolling = false;
     }
@@ -4205,13 +4294,11 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     function showAwardResult(s) {
       const n = s.stats.n, wins = winnersOf(s), q = s.question;
       $('aw').classList.add('aw-out');
-      const all = !!q.thanks;
       document.querySelectorAll('.aw-card').forEach(card => {
         const c = s.counts[card.dataset.id] || 0, pct = n ? Math.round(100 * c / n) : 0;
         card.classList.remove('aw-spot');
         card.classList.toggle('aw-win', wins.includes(card.dataset.id));
-        card.classList.toggle(all ? 'aw-thanked' : 'aw-lose', wins.length > 0 && !wins.includes(card.dataset.id));
-        if (all) return;   // everyone gets a prize: no shares on screen
+        card.classList.toggle('aw-lose', wins.length > 0 && !wins.includes(card.dataset.id));
         card.querySelector('.aw-bar i').style.width = pct + '%';
         FX.tween(card.querySelector('.aw-pct'), pct, v => Math.round(v) + '%');
       });
@@ -4229,8 +4316,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     function clearAwardResult() {
       $('aw').classList.remove('aw-out');
       document.querySelectorAll('.aw-card').forEach(card => {
-        card.classList.remove('aw-win', 'aw-lose', 'aw-spot', 'aw-thanked');
-        if (!card.querySelector('.aw-bar')) return;
+        card.classList.remove('aw-win', 'aw-lose', 'aw-spot');
         card.querySelector('.aw-bar i').style.width = '0%';
         card.querySelector('.aw-pct').textContent = '?';
         card.querySelector('.aw-pct').dataset.v = 0;
@@ -4269,23 +4355,112 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       };
       later(step, 600);
     }
+    // ---------- the category awards: one drumroll per award, and every presenter wins one ----------
+    const catWinners = s => (s.cats && s.stats.n ? s.cats.winners : []);
+    const optName = (q, id) => String((q.options.find(o => o.id === id) || {}).label || '').replace(/[\[\]]/g, '');
+    const medal = (w, late) => `<div class="aw-medal ${late ? '' : 'in'}">${icon(w.icon || 'help:trophy')}<div><b>${esc(w.award)}</b>${w.prize ? `<small>${ph(w.prize)}</small>` : ''}</div></div>`;
+    function setBanner(kind, html) {
+      const b = $('banner');
+      if (b.dataset.k === html && b.classList.contains(kind)) return;
+      b.dataset.k = html; b.className = 'banner ' + kind; b.innerHTML = html;
+      if (kind === 'result') FX.splitWords(b, 45);
+      b.classList.remove('in'); void b.offsetWidth; b.classList.add('in');
+    }
+    function clearCatResult() {
+      $('aw').classList.remove('aw-out');
+      document.querySelectorAll('.aw-card').forEach(card => { card.classList.remove('aw-win', 'aw-spot', 'aw-got'); card.querySelector('.aw-won').innerHTML = ''; });
+      document.querySelectorAll('.aw-cat').forEach(c => c.classList.remove('now', 'done'));
+    }
+    // all awards at once, without the show: after a reload, or when a late vote changes the outcome
+    function showCatResult(s) {
+      const W = catWinners(s), q = s.question;
+      clearCatResult();
+      if (!W.length) return setBanner('result', 'No votes yet');
+      $('aw').classList.add('aw-out');
+      for (const w of W) {
+        const card = document.querySelector(`.aw-card[data-id="${CSS.escape(w.option)}"]`);
+        if (card) { card.classList.add('aw-got'); card.querySelector('.aw-won').insertAdjacentHTML('beforeend', medal(w, true)); }
+        const chip = document.querySelector(`.aw-cat[data-c="${CSS.escape(w.category)}"]`); if (chip) chip.classList.add('done');
+      }
+      setBanner('result', emphasise(q.winnerText || 'Congratulations! Every presenter wins an award'));
+    }
+    // The reveal: per award a spotlight jumps between the improvements, slows down and lands on the winner, who gets
+    // the award on the card. Each award takes AWARD_STEP_MS (the phones wait that long), then the finale.
+    function catRoll() {
+      const s0 = latest, W = catWinners(s0), q = s0.question;
+      const cards = [...document.querySelectorAll('.aw-card')];
+      if (!cards.length || !W.length) { showCatResult(s0); return; }
+      rolling = true;
+      clearCatResult();
+      $('aw').classList.add('aw-out');
+      const STEP = PulseCore.AWARD_STEP_MS, t0 = Date.now();
+      const award = j => {
+        if (!rolling || !$('aw')) return;
+        const w = W[j], target = Math.max(0, cards.findIndex(c => c.dataset.id === w.option));
+        const chip = document.querySelector(`.aw-cat[data-c="${CSS.escape(w.category)}"]`);
+        document.querySelectorAll('.aw-cat.now').forEach(c => c.classList.remove('now'));
+        if (chip) chip.classList.add('now');
+        cards.forEach(c => c.classList.remove('aw-win'));
+        setBanner('hint', `${j === W.length - 1 && W.length > 1 ? 'And the last one… ' : ''}The ${esc(w.award)} goes to…`);
+        const hops = cards.length * 2 + target;
+        let i = 0, k = 0;
+        const hop = () => {
+          if (!rolling || !$('aw')) return;
+          cards.forEach((c, x) => c.classList.toggle('aw-spot', x === i));
+          pulse.spike(.4);
+          if (k >= hops) {
+            later(() => {
+              if (!rolling || !$('aw')) return;
+              const card = cards[target];
+              card.classList.remove('aw-spot'); card.classList.add('aw-win', 'aw-got');
+              card.querySelector('.aw-won').insertAdjacentHTML('beforeend', medal(w));
+              if (chip) { chip.classList.remove('now'); chip.classList.add('done'); }
+              setBanner('result', emphasise(`The ${w.award} goes to “${optName(q, w.option)}”!`));
+              confetti.burst(j % 2 ? 'cannons' : 'top'); flashLights(); pulse.spike(1);
+              if (j < W.length - 1) later(() => award(j + 1), Math.max(600, t0 + (j + 1) * STEP - Date.now()));
+              else later(() => {
+                if (!rolling || !$('aw')) return;
+                rolling = false;
+                cardsKey = JSON.stringify(catWinners(latest).map(x => x.option));
+                cards.forEach(c => c.classList.remove('aw-win'));
+                setBanner('result', emphasise(q.winnerText || 'Congratulations! Every presenter wins an award'));
+                slam('EVERYONE WINS!'); flashLights();
+                $('deck').classList.remove('shake'); void $('deck').offsetWidth; $('deck').classList.add('shake');
+                later(() => { confetti.burst('cannons'); flashLights(); fireworks.start(); }, 500);
+                later(() => fireworks.stop(), 7000);
+              }, 1800);
+            }, 550);
+            return;
+          }
+          i = (i + 1) % cards.length; k++;
+          later(hop, 60 + 330 * Math.pow(k / hops, 2.2));
+        };
+        later(hop, 500);
+      };
+      award(0);
+    }
     function paintAward(s, meta) {
       const n = s.stats.n;
       FX.tween($('k-n'), n);
       if (meta.pop) { const c = $('k-n').parentElement; c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
       $('awQr').parentElement.classList.toggle('call', n < 3);
+      const cat = PulseCore.isCatAward(s.question);
+      const coming = cat ? 'Votes are coming in… the results stay secret until the reveal!' : 'Votes are coming in… the result stays secret until the reveal!';
       if (!s.revealed) {
         if (rolling) rolling = false;
         cardsKey = '';
         if (revealedPrev !== false) {
-          clearAwardResult();
+          cat ? clearCatResult() : clearAwardResult();
           const b = $('banner');
-          b.className = 'banner hint';
-          b.textContent = n ? 'Votes are coming in… the result stays secret until the reveal!' : 'Scan the code and vote for the improvement that impressed you most';
+          b.className = 'banner hint'; b.dataset.k = '';
+          b.textContent = n ? coming : cat ? `Scan the code and pick a story for each award. Every presenter wins one!` : 'Scan the code and vote for the improvement that impressed you most';
           b.classList.remove('in'); void b.offsetWidth; b.classList.add('in');
-        } else if (n && $('banner').textContent.startsWith('Scan')) $('banner').textContent = 'Votes are coming in… the result stays secret until the reveal!';
-      } else if (revealedPrev === false) drumroll();
-      else if (!rolling && cardsKey !== JSON.stringify(s.counts)) { cardsKey = JSON.stringify(s.counts); showAwardResult(s); }
+        } else if (n && $('banner').textContent.startsWith('Scan')) $('banner').textContent = coming;
+      } else if (revealedPrev === false) cat ? catRoll() : drumroll();
+      else if (!rolling) {
+        const key = cat ? JSON.stringify(catWinners(s).map(x => x.option)) : JSON.stringify(s.counts);
+        if (cardsKey !== key) { cardsKey = key; cat ? showCatResult(s) : showAwardResult(s); }
+      }
       stopTimer(false);
       revealedPrev = s.revealed;
     }
@@ -4521,8 +4696,10 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       } else if (sl.type === 'nominees') {
         T2.innerHTML = head();
         const list = s.nominees || [];
-        C.innerHTML = `<div class="aw nominees"><div class="aw-cards" style="--n:${list.length}">${list.map((o, k) => nomineeCard(o, k)).join('')}</div></div>`;
-        $('source').textContent = s.nominees && s.question === undefined && !s.slide.question ? 'Improvement Awards' : 'Improvement Award';
+        const cats = s.awardCats || [];
+        C.innerHTML = `<div class="aw nominees"><div class="aw-cards" style="--n:${list.length}">${list.map((o, k) => nomineeCard(o, k)).join('')}</div>
+          ${cats.length ? `<div class="aw-catline st" style="--i:4"><span>After the stories you vote for ${cats.length} awards</span>${cats.map(c => `<div class="aw-cat">${icon(c.icon || 'help:trophy')}<b>${esc(c.award || c.label + ' Award')}</b></div>`).join('')}<span>Every presenter wins one</span></div>` : ''}</div>`;
+        $('source').textContent = cats.length || (s.nominees && s.question === undefined && !s.slide.question) ? 'Improvement Awards' : 'Improvement Award';
       } else if (sl.type === 'quote') {
         T2.innerHTML = '';
         C.innerHTML = `<div class="s-quote"><div class="s-qmark">“</div><blockquote>${ph(sl.quote || '')}</blockquote>${sl.by ? `<div class="s-by">${ph(sl.by)}</div>` : ''}</div>`;
@@ -5556,24 +5733,26 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         return show('wrap');
       }
 
-      const q = s.question, award = q.type === 'award';
+      const q = s.question, award = q.type === 'award', cat = PulseCore.isCatAward(q);
+      if (cat && s.revealed) return renderCatResult(q);
       if (award && s.revealed) {
         // the winner is out: show it on the phone too
         const best = Math.max(0, ...Object.values(s.counts || {}));
         const names = best ? q.options.filter(o => (s.counts[o.id] || 0) === best).map(o => String(o.label).replace(/[\[\]]/g, '')) : [];
         $('step').textContent = 'Award';
         $('wrapTitle').textContent = !names.length ? 'Look up!' : names.length > 1 ? "It's a tie!" : 'We have a winner!';
-        $('wrapText').textContent = names.length ? `The Improvement Award goes to ${names.join(' and ')}.${q.thanks ? ' And every presenter gets a prize: give them all a big cheer!' : ' Give them a cheer!'}` : 'The winner is on the big screen now. Give them a cheer!';
+        $('wrapText').textContent = names.length ? `The Improvement Award goes to ${names.join(' and ')}. Give them a cheer!` : 'The winner is on the big screen now. Give them a cheer!';
         if ($('wrap').dataset.k !== 'aw' + s.index) { $('wrap').dataset.k = 'aw' + s.index; shown = null; }
         return show('wrap');
       }
       const checkin = s.group === 'checkin';
       const ai = s.group === 'ai', imp = q.type === 'rate';
       $('step').textContent = award ? 'Award' : imp ? `Vote ${s.qn} of ${s.qtotal}` : checkin ? `Check-in ${s.qn} of ${s.qtotal}` : ai ? `AI ${s.qn} of ${s.qtotal}` : `Q${s.qn} of ${s.qtotal}`;
-      $('qk').textContent = award ? 'Improvement Award' : imp ? `Improvement ${s.qn} of ${s.qtotal}` : checkin ? 'February check-in' : ai ? `AI warm-up ${s.qn} of ${s.qtotal}` : `Question ${s.qn}`;
+      $('qk').textContent = cat ? 'Improvement Awards' : award ? 'Improvement Award' : imp ? `Improvement ${s.qn} of ${s.qtotal}` : checkin ? 'February check-in' : ai ? `AI warm-up ${s.qn} of ${s.qtotal}` : `Question ${s.qn}`;
       // Improvement Awards: rate the improvement 1-5 on every criterion
       if (q.type === 'rate' && !PulseCore.isPick(q)) return renderRate(q);   // one-tap mode uses the normal poll screen
-      $('pick').classList.remove('rating'); $('rateBox').hidden = true; $('send').textContent = 'Lock it in!';
+      if (cat) return renderCats(q);
+      $('pick').classList.remove('rating', 'cats'); $('rateBox').hidden = true; $('send').textContent = 'Lock it in!';
       $('doneText').textContent = q.type === 'rate' ? 'Thanks for voting! Watch the results build up on the big screen.' : q.type === 'nextword' ? "Watch the room's words appear on the big screen. The next question pops up here by itself." : 'Watch your answer race across the big screen. The next question pops up here by itself.';
       // "guess the next word": no options to pick, the word itself is the answer
       const nw = q.type === 'nextword';
@@ -5629,9 +5808,9 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       const who = [q.presenter, q.team].filter(Boolean).join(' · ').replace(/[\[\]]/g, '');
       $('qctx').hidden = !who; $('qctx').textContent = who;
       $('qsent').hidden = true; $('opts').hidden = true; $('wordField').hidden = true;
-      $('pick').classList.add('rating'); $('rateBox').hidden = false;
+      $('pick').classList.remove('cats'); $('pick').classList.add('rating'); $('rateBox').hidden = false;
       if (rateKey !== String(s.index)) {
-        rateKey = String(s.index);
+        rateKey = String(s.index); catKey = '';
         ratings = s.mine && s.mine.ratings ? { ...s.mine.ratings } : {};
         $('rateBox').innerHTML = `<div class="rt-scale"><span>1 = a little</span><span>5 = a lot</span></div>` + crit.map((c, i) => `
           <div class="rt-row st" style="--i:${i + 2};--c:${LANES[i % LANES.length]}" data-c="${c.id}">
@@ -5664,6 +5843,96 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       const left = crit.filter(c => !ratings[c.id]).length;
       $('send').disabled = left > 0;
       $('send').textContent = left ? `Rate all ${crit.length} (${left} to go)` : 'Lock in my ratings';
+    }
+
+    // ---------- Improvement Awards with categories: one ballot, an improvement per category ----------
+    let picks = {}, catKey = '', catTimer = 0;
+    const revealAt = {}, sawOpen = {};
+    const plainLabel = o => String((o && o.label) || '').replace(/[\[\]]/g, '');
+    function renderCats(q) {
+      $('step').textContent = 'Award';
+      $('qt').textContent = q.title;
+      $('qctx').hidden = !q.context; $('qctx').textContent = q.context || '';
+      $('qsent').hidden = true; $('opts').hidden = true; $('wordField').hidden = true;
+      $('pick').classList.remove('rating'); $('pick').classList.add('cats'); $('rateBox').hidden = false;
+      const key = 'aw' + s.index;
+      sawOpen[key] = true; delete revealAt[key];   // seen open: at the reveal this phone waits for the drumroll
+      if (catKey !== String(s.index)) {
+        catKey = String(s.index); rateKey = '';
+        picks = s.mine && s.mine.picks ? { ...s.mine.picks } : {};
+        $('rateBox').innerHTML = q.categories.map((c, i) => `
+          <div class="ct-row st" style="--i:${i + 2}">
+            <div class="ct-l">${icon(c.icon || 'help:trophy')}<div><b></b><small></small></div></div>
+            <div class="ct-btns" role="radiogroup" style="--n:${q.options.length}">${q.options.map((o, k) => `
+              <button type="button" role="radio" style="--c:${LANES[k % LANES.length]}">${orbText(LANES[k % LANES.length], String(k + 1))}<span></span></button>`).join('')}</div>
+          </div>`).join('');
+        $('rateBox').querySelectorAll('.ct-row').forEach((row, i) => {
+          const c = q.categories[i];
+          row.dataset.c = c.id;
+          row.querySelector('.ct-l b').textContent = c.label;
+          row.querySelector('.ct-l small').textContent = c.hint || c.award || '';
+          row.querySelectorAll('button').forEach((b, k) => {
+            b.dataset.o = q.options[k].id;
+            b.querySelector('span').textContent = plainLabel(q.options[k]);
+            b.onclick = () => { picks[c.id] = b.dataset.o; paintCats(q); $('err').hidden = true; if (navigator.vibrate) navigator.vibrate(8); };
+          });
+        });
+      }
+      paintCats(q);
+      $('doneText').textContent = 'Thanks for voting! The awards are revealed on the big screen, and every presenter wins one.';
+      if (s.mine && s.mine.picks && !editing) {
+        $('chosen').innerHTML = `<div class="ct-mine">${q.categories.map(() => '<span><small></small><b></b></span>').join('')}</div>`;
+        $('chosen').querySelectorAll('.ct-mine span').forEach((el, i) => {
+          const c = q.categories[i], k = q.options.findIndex(o => o.id === s.mine.picks[c.id]);
+          el.querySelector('small').textContent = c.label;
+          el.querySelector('b').textContent = k < 0 ? '–' : `${k + 1}. ${plainLabel(q.options[k])}`;
+        });
+        show('done');
+      } else show('pick');
+    }
+    function paintCats(q) {
+      $('rateBox').querySelectorAll('.ct-row').forEach(row => {
+        const v = picks[row.dataset.c];
+        row.classList.toggle('set', !!v);
+        row.querySelectorAll('button').forEach(b => { b.classList.toggle('pick', b.dataset.o === v); b.setAttribute('aria-checked', b.dataset.o === v); });
+      });
+      const left = q.categories.filter(c => !picks[c.id]).length;
+      $('send').disabled = left > 0;
+      $('send').textContent = left ? `Pick one for every award (${left} to go)` : 'Lock in my votes';
+    }
+    // The reveal: a phone that had the vote open waits while the big screen rolls the drums for each award, so it
+    // does not spoil the surprise; a phone that joins later sees the winners at once.
+    function renderCatResult(q) {
+      const key = 'aw' + s.index;
+      if (!(key in revealAt)) revealAt[key] = sawOpen[key] ? Date.now() : 0;
+      const wait = revealAt[key] + q.categories.length * PulseCore.AWARD_STEP_MS + 1500 - Date.now();
+      const W = (s.cats && s.stats.n) ? s.cats.winners : [];
+      $('step').textContent = 'Award';
+      clearTimeout(catTimer);
+      let k;
+      if (wait > 0 && W.length) {
+        k = 'awc-wait' + s.index;
+        $('wrapTitle').textContent = 'Look up!';
+        $('wrapText').textContent = 'The Improvement Awards are being revealed on the big screen…';
+        catTimer = setTimeout(() => render(), wait);
+      } else if (W.length) {
+        k = 'awc' + s.index;
+        $('wrapTitle').textContent = 'Every presenter wins!';
+        $('wrapText').innerHTML = '';
+        W.forEach(w => {
+          const line = document.createElement('span'); line.className = 'ct-won';
+          const o = q.options.find(x => x.id === w.option);
+          line.append(Object.assign(document.createElement('b'), { textContent: w.award }), ' · ', plainLabel(o));
+          $('wrapText').append(line);
+        });
+        $('wrapText').append('Give them all a big cheer!');
+      } else {
+        k = 'awc-none' + s.index;
+        $('wrapTitle').textContent = 'Look up!';
+        $('wrapText').textContent = 'The awards are on the big screen now. Give the presenters a big cheer!';
+      }
+      if ($('wrap').dataset.k !== k) { $('wrap').dataset.k = k; shown = null; }
+      return show('wrap');
     }
 
     // ---------- tug of war ----------
@@ -5818,13 +6087,14 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       const bl = $('qsent').querySelector('.blank'); if (bl) bl.textContent = $('word').value.trim() || '…';
     });
     $('send').onclick = async () => {
-      if (s && s.question && s.question.type === 'rate' && !PulseCore.isPick(s.question)) {
+      const catVote = s && s.question && PulseCore.isCatAward(s.question);
+      if (catVote || (s && s.question && s.question.type === 'rate' && !PulseCore.isPick(s.question))) {
         $('send').disabled = true;
         const rect = $('send').getBoundingClientRect();
-        const res = await T.rate(current, ratings);
+        const res = await T.rate(current, catVote ? picks : ratings);
         editing = false;
-        if (res === 'moved') { $('err').textContent = 'The screen just moved on. Please rate the one on screen now.'; $('err').hidden = false; }
-        else if (res !== 'ok') { $('err').textContent = 'Your ratings could not be saved. Check your connection and try again.'; $('err').hidden = false; $('send').disabled = false; return; }
+        if (res === 'moved') { $('err').textContent = catVote ? 'The screen just moved on.' : 'The screen just moved on. Please rate the one on screen now.'; $('err').hidden = false; }
+        else if (res !== 'ok') { $('err').textContent = `Your ${catVote ? 'votes' : 'ratings'} could not be saved. Check your connection and try again.`; $('err').hidden = false; $('send').disabled = false; return; }
         else confetti.burst('point', { x: rect.left + rect.width / 2, y: rect.top });
         $('send').textContent = 'Lock it in!';
         return load();
@@ -5999,10 +6269,11 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     async function rate(index, ratings) {
       const qi = qiNow();
       if (index !== control.current || qi < 0) return 'moved';
-      const r = Core.cleanRatings(Core.criteriaOf(config, config.questions[qi]), ratings);
+      const q = config.questions[qi], cat = Core.isCatAward(q);
+      const r = cat ? Core.cleanPicks(q, ratings) : Core.cleanRatings(Core.criteriaOf(config, q), ratings);
       if (!r) return 'short';
       if (mine.epoch !== control.epoch) mine = { epoch: control.epoch, answers: {} };
-      mine.answers[qi] = { ratings: r, ts: Date.now() };
+      mine.answers[qi] = cat ? { picks: r, ts: Date.now() } : { ratings: r, ts: Date.now() };
       return saveMine();
     }
     // Q&A: a phone keeps its own questions and upvotes under answers.ask, written like a vote.
@@ -6182,7 +6453,18 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         const q = config.questions[qi];
         const open = [];
         for (let k = 0; k < sim.connected; k++) if (!(sim.answers['bot' + k] || {})[qi]) open.push(k);
-        if (open.length && q.type === 'rate' && !Core.isPick(q)) {
+        if (open.length && Core.isCatAward(q)) {
+          // a simulated colleague picks an improvement per category, leaning on demo.picks weights if given
+          const k = open[(Math.random() * open.length) | 0], w = (q.demo && q.demo.picks) || {};
+          const picks = Object.fromEntries(q.categories.map(c => {
+            const ws = q.options.map((o, i) => (w[c.id] && w[c.id][i]) ?? 1), sum = ws.reduce((a, b) => a + b, 0);
+            let r = Math.random() * sum, i = 0;
+            while (i < ws.length - 1 && (r -= ws[i]) > 0) i++;
+            return [c.id, q.options[i].id];
+          }));
+          (sim.answers['bot' + k] ||= {})[qi] = { picks, ts: Date.now() };
+          emit();
+        } else if (open.length && q.type === 'rate' && !Core.isPick(q)) {
           // a simulated colleague rates around the demo means (or 3.8), with some spread
           const k = open[(Math.random() * open.length) | 0], means = (q.demo && q.demo.means) || {};
           const ratings = Object.fromEntries(Core.criteriaOf(config, q).map(c => [c.id, Math.max(1, Math.min(5, Math.round((means[c.id] ?? 3.8) + (Math.random() - .5) * 2.2)))]));

@@ -144,7 +144,11 @@ const server = http.createServer(async (req, res) => {
     if (Number(b.index) !== state.current || qi < 0) return json(res, 409, { error: 'question changed' });
     const q = QUESTIONS[qi];
     let answer;
-    if (q.type === 'rate' && !Core.isPick(q)) {
+    if (Core.isCatAward(q)) {
+      const picks = Core.cleanPicks(q, b.ratings || b.picks);
+      if (!picks) return json(res, 400, { error: 'pick an improvement for every category' });
+      answer = { picks, ts: Date.now() };
+    } else if (q.type === 'rate' && !Core.isPick(q)) {
       const ratings = Core.cleanRatings(Core.criteriaOf(CONFIG, q), b.ratings);
       if (!ratings) return json(res, 400, { error: 'rate every criterion from 1 to 5' });
       answer = { ratings, ts: Date.now() };

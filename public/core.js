@@ -126,6 +126,48 @@
     return { group: g, qn: same.indexOf(qi) + 1, qtotal: same.length };
   }
 
+  // The Improvement Award vote with categories: one ballot, and per category every phone picks an improvement.
+  // responses[qi][token] = { picks: { [category]: optionId }, ts }. Every presenter wins one category: the categories
+  // go to different improvements, in the way that matches the most votes in total.
+  const isCatAward = q => !!(q && q.type === 'award' && Array.isArray(q.categories) && q.categories.length);
+  // a ballot counts when it picks a known improvement for every category
+  function cleanPicks(q, p) {
+    if (!isCatAward(q) || !p || typeof p !== 'object') return null;
+    const out = {};
+    for (const c of q.categories) if (q.options.some(o => o.id === p[c.id])) out[c.id] = p[c.id];
+    return Object.keys(out).length === q.categories.length ? out : null;
+  }
+  // How long the big screen takes per category in the reveal; the phones wait for it before they show the winners.
+  const AWARD_STEP_MS = 5200;
+  function analyseCats(q, byToken) {
+    const C = q.categories, O = q.options;
+    const counts = Object.fromEntries(C.map(c => [c.id, Object.fromEntries(O.map(o => [o.id, 0]))]));
+    let n = 0;
+    for (const a of Object.values(byToken || {})) {
+      const p = a && cleanPicks(q, a.picks);
+      if (!p) continue;
+      n++;
+      for (const c of C) counts[c.id][p[c.id]]++;
+    }
+    // With at least as many categories as improvements, every improvement wins at least one; with fewer, no
+    // improvement wins twice. Of those, the assignment with the most votes in total wins (ties: the first found).
+    const everyone = C.length >= O.length;
+    let best = null, bestScore = -1;
+    const pick = [], used = new Map();
+    (function walk(i, score) {
+      if (C.length - i < (everyone ? O.filter(o => !used.get(o.id)).length : 0)) return;
+      if (i === C.length) { if (score > bestScore) { bestScore = score; best = pick.slice(); } return; }
+      for (const o of O) {
+        if (!everyone && used.get(o.id)) continue;
+        pick.push(o.id); used.set(o.id, (used.get(o.id) || 0) + 1);
+        walk(i + 1, score + counts[C[i].id][o.id]);
+        pick.pop(); used.set(o.id, used.get(o.id) - 1);
+      }
+    })(0, 0);
+    const winners = C.map((c, i) => ({ category: c.id, label: c.label, award: c.award || `${c.label} Award`, icon: c.icon, prize: c.prize || q.prize || '', option: best[i], votes: counts[c.id][best[i]] }));
+    return { n, counts, winners };
+  }
+
   // Anonymous Q&A: each phone keeps its own questions and upvotes in responses.ask[token] = { q: [{ id, text, ts }], up: [id] }.
   function qaList(byToken, qa) {
     const done = new Set((qa && qa.done) || []), hide = new Set((qa && qa.hidden) || []);
@@ -254,13 +296,15 @@
     return {
       team: config.team, event: config.event, at: Date.now(),
       participants: new Set(Object.entries(state.responses || {}).filter(([k]) => k !== 'ask').flatMap(([, r]) => Object.keys(r || {}))).size,
-      questions: Q.map((q, i) => ({ id: q.id, title: q.title, type: q.type || 'poll', group: groupOf(q), pledge: q.pledge, sentence: q.sentence, options: q.options || [], presenter: q.presenter, team: q.team, ...analyse(q, (state.responses || {})[i], state.hidden), ...(q.type === 'rate' ? { rate: analyseRate(config, q, (state.responses || {})[i]) } : {}) })),
+      questions: Q.map((q, i) => ({ id: q.id, title: q.title, type: q.type || 'poll', group: groupOf(q), pledge: q.pledge, sentence: q.sentence, options: q.options || [], presenter: q.presenter, team: q.team, ...analyse(q, (state.responses || {})[i], state.hidden), ...(q.type === 'rate' ? { rate: analyseRate(config, q, (state.responses || {})[i]) } : {}), ...(isCatAward(q) ? catSummary(q, (state.responses || {})[i]) : {}) })),
       improvements: Q.some(q => q.type === 'rate') ? rateAwards(config, state) : null,
       qa: qaList((state.responses || {}).ask, state.qa),
       kudos: kudosList((state.responses || {}).kudos, state.kudosHidden),
       tug: state.tug && state.tug.final ? { teams: ((config.show || []).find(st => st.type === 'tug') || {}).teams || ['Debit', 'Credit'], final: state.tug.final } : null,
     };
   }
+  // the category vote in the summary: its ballots count as its responses
+  const catSummary = (q, byToken) => { const cats = analyseCats(q, byToken); return { categories: q.categories, cats, stats: { n: cats.n, top: null } }; };
   const clampIndex = (config, i) => Math.max(0, Math.min(lastIndex(config), Number(i) || 0));
   const stepAt = (config, i) => steps(config)[clampIndex(config, i)];
   const qiAt = (config, i) => { const st = stepAt(config, i); return st && st.kind === 'question' ? st.qi : -1; };
@@ -310,7 +354,7 @@
       const qa = type === 'qa' ? qaList((state.responses || {}).ask, state.qa) : undefined;
       const tug = type === 'tug' ? tugState((state.responses || {}).tug, state.tug) : undefined;
       const kudos = type === 'kudos' ? kudosList((state.responses || {}).kudos, state.kudosHidden) : undefined;
-      return { ...base, stage: 'slide', slide: step.slide, nominees: aw ? aw.options : nomineesRate, qa, tug, kudos, participants,
+      return { ...base, stage: 'slide', slide: step.slide, nominees: aw ? aw.options : nomineesRate, awardCats: isCatAward(aw) ? aw.categories : undefined, qa, tug, kudos, participants,
         ...(presenting ? { presenting: { ...presenting, of: rates.list.length, criteria: rates.criteria } } : {}),
         ...(rates && type === 'awards' ? { awards: rates } : {}),
         ...(type === 'film' ? { film: state.film || null } : {}) };
@@ -320,6 +364,10 @@
       return { ...base, stage: step.kind, recap: config.recap || {}, roadmap: config.roadmap || {}, finale: config.finale || {}, items, participants };
     }
     const ci = q.compareWith ? Q.findIndex(x => x.id === q.compareWith) : -1;
+    if (isCatAward(q)) {
+      const cats = analyseCats(q, state.responses[qi]);
+      return { ...base, stage: 'question', question: q, counts: {}, words: {}, stats: { n: cats.n }, takeaway: null, recent: [], cats };
+    }
     if (q.type === 'rate') {
       const all = rateAwards(config, state), me = all.list.find(x => x.qi === qi);
       return { ...base, stage: 'question', question: q, counts: {}, words: {}, stats: { n: me ? me.n : 0 }, takeaway: null, recent: [],
@@ -333,5 +381,5 @@
     };
   }
 
-  return { norm, clean, analyse, analyseRate, cleanRatings, criteriaOf, isPick, rateList, rateAwards, DEFAULT_CRITERIA, publicState, enter, steps, lastIndex, nextIndex, prevIndex, firstExtra, qiAt, navLabel, numbering, qaList, summary, teamOf, tugState, kudosList, makePlayer, cleanPlayer, playerName, ADJ, NOUN };
+  return { norm, clean, analyse, analyseRate, cleanRatings, criteriaOf, isPick, isCatAward, cleanPicks, analyseCats, AWARD_STEP_MS, rateList, rateAwards, DEFAULT_CRITERIA, publicState, enter, steps, lastIndex, nextIndex, prevIndex, firstExtra, qiAt, navLabel, numbering, qaList, summary, teamOf, tugState, kudosList, makePlayer, cleanPlayer, playerName, ADJ, NOUN };
 });

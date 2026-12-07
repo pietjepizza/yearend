@@ -44,18 +44,23 @@
         <table><tr><td></td>${imp.list.map(x => `<td class="n"><b>${esc(String(x.title).replace(/[\[\]]/g, ''))}</b></td>`).join('')}</tr>${imp.criteria.map(c => `<tr><td>${esc(c.label)}</td>${imp.list.map(x => `<td class="n">${imp.pick ? (x.n ? Math.round(100 * (x.share[c.id] || 0)) + '%' : '–') : x.avg[c.id] == null ? '–' : x.avg[c.id].toFixed(1)}</td>`).join('')}</tr>`).join('')}</table>
         ${imp.list.map(x => x.awards.length ? `<p class="take">${esc(String(x.title).replace(/[\[\]]/g, ''))}: ${x.awards.map(w => esc(w.award)).join(' and ')}</p>` : '').join('')}
       </section>` : '';
+    const plain = v => esc(String(v || '').replace(/[\[\]]/g, ''));
+    // the category awards: the votes per award and improvement, and who won which award
+    const catRows = q => `<tr><td></td>${q.options.map(o => `<td class="n"><b>${plain(o.label)}</b></td>`).join('')}</tr>`
+      + q.categories.map(c => `<tr><td>${plain(c.award || c.label)}</td>${q.options.map(o => `<td class="n">${q.cats.counts[c.id][o.id]}</td>`).join('')}</tr>`).join('');
     const block = q => {
-      const rows = q.type === 'nextword' ? '' : q.options.map(o => {
+      const rows = q.cats ? catRows(q) : q.type === 'nextword' ? '' : q.options.map(o => {
         const c = q.counts[o.id] || 0, pct = q.stats.n ? Math.round(100 * c / q.stats.n) : 0;
         return `<tr><td>${esc(String(o.label).replace(/[\[\]]/g, ''))}${o.correct ? ' <b>(made up)</b>' : ''}</td><td class="bar"><i style="width:${pct}%"></i></td><td class="n">${pct}%</td><td class="n">${c}</td></tr>`;
       }).join('');
       const words = Object.entries(q.words || {}).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([w, n]) => `<span>${esc(w)}${n > 1 ? ` <b>${n}</b>` : ''}</span>`).join('');
-      const label = q.type === 'award' ? 'Improvement Award' : q.group === 'checkin' ? 'February check-in' : q.group === 'ai' ? 'AI warm-up' : 'Poll';
+      const label = q.cats ? 'Improvement Awards' : q.type === 'award' ? 'Improvement Award' : q.group === 'checkin' ? 'February check-in' : q.group === 'ai' ? 'AI warm-up' : 'Poll';
       return `<section>
         <div class="k">${label} · ${q.stats.n} response${q.stats.n === 1 ? '' : 's'}${q.stats.avg != null ? ` · average ${q.stats.avg} / 5` : ''}</div>
         <h2>${esc(q.title)}</h2>
         ${q.takeaway && !['award', 'nextword', 'spot'].includes(q.type) ? `<p class="take">${esc(q.takeaway)}</p>` : ''}
         ${q.type === 'nextword' && q.sentence ? `<p class="take">${esc(q.sentence)}</p>` : ''}
+        ${q.cats ? q.cats.winners.map(w => `<p class="take">${plain(w.award)}: <b>${plain((q.options.find(o => o.id === w.option) || {}).label)}</b> (${w.votes} of ${q.cats.n} votes)</p>`).join('') : ''}
         ${q.type === 'award' && q.stats.top ? `<p class="take">Winner: <b>${esc(String(q.stats.top).replace(/[\[\]]/g, ''))}</b> (${q.stats.topPct}% of the votes)</p>` : ''}
         <table>${rows}</table>
         ${words ? `<div class="words">${words}</div>` : ''}

@@ -110,6 +110,9 @@
         } else if (q.type === 'spot') {
           const made = (q.options || []).find(o => o.correct);
           if (s.revealed && s.stats.n && made) parts.push(`<span>Spotted it: <b>${Math.round(100 * (s.counts[made.id] || 0) / s.stats.n)}%</b></span>`);
+        } else if (s.cats) {
+          // the category awards: the presenter sees who wins what once it is revealed
+          if (s.revealed && s.stats.n) s.cats.winners.forEach(w => parts.push(`<span>${esc(w.award)}: <b>${esc(plain((q.options.find(o => o.id === w.option) || {}).label || ''))}</b></span>`));
         } else if (s.revealed && s.stats.n) parts.push(`<span>Top: <b>${esc(plain(s.stats.top))}</b> (${s.stats.topPct}%)</span>`);
       } else if (s.stage === 'lobby') parts.push(`<span><b>${s.connected || 0}</b> phones connected</span>`);
       else if (s.tug) parts.push(`<span>Phase: <b>${esc(s.tug.phase || 'ready')}</b></span>`, `<span>Players <b>${s.tug.players[0]}</b> vs <b>${s.tug.players[1]}</b></span>`, `<span>Pulls <b>${s.tug.taps[0]}</b> vs <b>${s.tug.taps[1]}</b></span>`);
@@ -146,7 +149,7 @@
       $('nvNext').textContent = s.next ? 'then: ' + s.next : 'End of this part of the show';
       const isFilm = !!(s.slide && s.slide.type === 'film');
       $('nvReveal').hidden = (s.stage !== 'question' && !s.tug && !isFilm) || !!(s.question && s.question.type === 'rate');
-      $('nvReveal').innerHTML = (isFilm ? 'Skip or replay the film' : s.tug ? (s.tug.phase === 'done' ? 'Rematch' : 'Start the tug of war') : s.revealed ? 'Hide results' : s.question && s.question.type === 'award' ? 'Reveal the winner' : 'Reveal results') + '<span class="nv-kbd"> (H)</span>';
+      $('nvReveal').innerHTML = (isFilm ? 'Skip or replay the film' : s.tug ? (s.tug.phase === 'done' ? 'Rematch' : 'Start the tug of war') : s.revealed ? 'Hide results' : s.cats ? 'Reveal the awards' : s.question && s.question.type === 'award' ? 'Reveal the winner' : 'Reveal results') + '<span class="nv-kbd"> (H)</span>';
       liveInfo(s);
       // the running order, built once from the content
       const steps = T.config ? PulseCore.steps(T.config) : null;

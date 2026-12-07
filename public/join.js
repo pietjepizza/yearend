@@ -219,24 +219,26 @@
         return show('wrap');
       }
 
-      const q = s.question, award = q.type === 'award';
+      const q = s.question, award = q.type === 'award', cat = PulseCore.isCatAward(q);
+      if (cat && s.revealed) return renderCatResult(q);
       if (award && s.revealed) {
         // the winner is out: show it on the phone too
         const best = Math.max(0, ...Object.values(s.counts || {}));
         const names = best ? q.options.filter(o => (s.counts[o.id] || 0) === best).map(o => String(o.label).replace(/[\[\]]/g, '')) : [];
         $('step').textContent = 'Award';
         $('wrapTitle').textContent = !names.length ? 'Look up!' : names.length > 1 ? "It's a tie!" : 'We have a winner!';
-        $('wrapText').textContent = names.length ? `The Improvement Award goes to ${names.join(' and ')}.${q.thanks ? ' And every presenter gets a prize: give them all a big cheer!' : ' Give them a cheer!'}` : 'The winner is on the big screen now. Give them a cheer!';
+        $('wrapText').textContent = names.length ? `The Improvement Award goes to ${names.join(' and ')}. Give them a cheer!` : 'The winner is on the big screen now. Give them a cheer!';
         if ($('wrap').dataset.k !== 'aw' + s.index) { $('wrap').dataset.k = 'aw' + s.index; shown = null; }
         return show('wrap');
       }
       const checkin = s.group === 'checkin';
       const ai = s.group === 'ai', imp = q.type === 'rate';
       $('step').textContent = award ? 'Award' : imp ? `Vote ${s.qn} of ${s.qtotal}` : checkin ? `Check-in ${s.qn} of ${s.qtotal}` : ai ? `AI ${s.qn} of ${s.qtotal}` : `Q${s.qn} of ${s.qtotal}`;
-      $('qk').textContent = award ? 'Improvement Award' : imp ? `Improvement ${s.qn} of ${s.qtotal}` : checkin ? 'February check-in' : ai ? `AI warm-up ${s.qn} of ${s.qtotal}` : `Question ${s.qn}`;
+      $('qk').textContent = cat ? 'Improvement Awards' : award ? 'Improvement Award' : imp ? `Improvement ${s.qn} of ${s.qtotal}` : checkin ? 'February check-in' : ai ? `AI warm-up ${s.qn} of ${s.qtotal}` : `Question ${s.qn}`;
       // Improvement Awards: rate the improvement 1-5 on every criterion
       if (q.type === 'rate' && !PulseCore.isPick(q)) return renderRate(q);   // one-tap mode uses the normal poll screen
-      $('pick').classList.remove('rating'); $('rateBox').hidden = true; $('send').textContent = 'Lock it in!';
+      if (cat) return renderCats(q);
+      $('pick').classList.remove('rating', 'cats'); $('rateBox').hidden = true; $('send').textContent = 'Lock it in!';
       $('doneText').textContent = q.type === 'rate' ? 'Thanks for voting! Watch the results build up on the big screen.' : q.type === 'nextword' ? "Watch the room's words appear on the big screen. The next question pops up here by itself." : 'Watch your answer race across the big screen. The next question pops up here by itself.';
       // "guess the next word": no options to pick, the word itself is the answer
       const nw = q.type === 'nextword';
@@ -292,9 +294,9 @@
       const who = [q.presenter, q.team].filter(Boolean).join(' · ').replace(/[\[\]]/g, '');
       $('qctx').hidden = !who; $('qctx').textContent = who;
       $('qsent').hidden = true; $('opts').hidden = true; $('wordField').hidden = true;
-      $('pick').classList.add('rating'); $('rateBox').hidden = false;
+      $('pick').classList.remove('cats'); $('pick').classList.add('rating'); $('rateBox').hidden = false;
       if (rateKey !== String(s.index)) {
-        rateKey = String(s.index);
+        rateKey = String(s.index); catKey = '';
         ratings = s.mine && s.mine.ratings ? { ...s.mine.ratings } : {};
         $('rateBox').innerHTML = `<div class="rt-scale"><span>1 = a little</span><span>5 = a lot</span></div>` + crit.map((c, i) => `
           <div class="rt-row st" style="--i:${i + 2};--c:${LANES[i % LANES.length]}" data-c="${c.id}">
@@ -327,6 +329,96 @@
       const left = crit.filter(c => !ratings[c.id]).length;
       $('send').disabled = left > 0;
       $('send').textContent = left ? `Rate all ${crit.length} (${left} to go)` : 'Lock in my ratings';
+    }
+
+    // ---------- Improvement Awards with categories: one ballot, an improvement per category ----------
+    let picks = {}, catKey = '', catTimer = 0;
+    const revealAt = {}, sawOpen = {};
+    const plainLabel = o => String((o && o.label) || '').replace(/[\[\]]/g, '');
+    function renderCats(q) {
+      $('step').textContent = 'Award';
+      $('qt').textContent = q.title;
+      $('qctx').hidden = !q.context; $('qctx').textContent = q.context || '';
+      $('qsent').hidden = true; $('opts').hidden = true; $('wordField').hidden = true;
+      $('pick').classList.remove('rating'); $('pick').classList.add('cats'); $('rateBox').hidden = false;
+      const key = 'aw' + s.index;
+      sawOpen[key] = true; delete revealAt[key];   // seen open: at the reveal this phone waits for the drumroll
+      if (catKey !== String(s.index)) {
+        catKey = String(s.index); rateKey = '';
+        picks = s.mine && s.mine.picks ? { ...s.mine.picks } : {};
+        $('rateBox').innerHTML = q.categories.map((c, i) => `
+          <div class="ct-row st" style="--i:${i + 2}">
+            <div class="ct-l">${icon(c.icon || 'help:trophy')}<div><b></b><small></small></div></div>
+            <div class="ct-btns" role="radiogroup" style="--n:${q.options.length}">${q.options.map((o, k) => `
+              <button type="button" role="radio" style="--c:${LANES[k % LANES.length]}">${orbText(LANES[k % LANES.length], String(k + 1))}<span></span></button>`).join('')}</div>
+          </div>`).join('');
+        $('rateBox').querySelectorAll('.ct-row').forEach((row, i) => {
+          const c = q.categories[i];
+          row.dataset.c = c.id;
+          row.querySelector('.ct-l b').textContent = c.label;
+          row.querySelector('.ct-l small').textContent = c.hint || c.award || '';
+          row.querySelectorAll('button').forEach((b, k) => {
+            b.dataset.o = q.options[k].id;
+            b.querySelector('span').textContent = plainLabel(q.options[k]);
+            b.onclick = () => { picks[c.id] = b.dataset.o; paintCats(q); $('err').hidden = true; if (navigator.vibrate) navigator.vibrate(8); };
+          });
+        });
+      }
+      paintCats(q);
+      $('doneText').textContent = 'Thanks for voting! The awards are revealed on the big screen, and every presenter wins one.';
+      if (s.mine && s.mine.picks && !editing) {
+        $('chosen').innerHTML = `<div class="ct-mine">${q.categories.map(() => '<span><small></small><b></b></span>').join('')}</div>`;
+        $('chosen').querySelectorAll('.ct-mine span').forEach((el, i) => {
+          const c = q.categories[i], k = q.options.findIndex(o => o.id === s.mine.picks[c.id]);
+          el.querySelector('small').textContent = c.label;
+          el.querySelector('b').textContent = k < 0 ? '–' : `${k + 1}. ${plainLabel(q.options[k])}`;
+        });
+        show('done');
+      } else show('pick');
+    }
+    function paintCats(q) {
+      $('rateBox').querySelectorAll('.ct-row').forEach(row => {
+        const v = picks[row.dataset.c];
+        row.classList.toggle('set', !!v);
+        row.querySelectorAll('button').forEach(b => { b.classList.toggle('pick', b.dataset.o === v); b.setAttribute('aria-checked', b.dataset.o === v); });
+      });
+      const left = q.categories.filter(c => !picks[c.id]).length;
+      $('send').disabled = left > 0;
+      $('send').textContent = left ? `Pick one for every award (${left} to go)` : 'Lock in my votes';
+    }
+    // The reveal: a phone that had the vote open waits while the big screen rolls the drums for each award, so it
+    // does not spoil the surprise; a phone that joins later sees the winners at once.
+    function renderCatResult(q) {
+      const key = 'aw' + s.index;
+      if (!(key in revealAt)) revealAt[key] = sawOpen[key] ? Date.now() : 0;
+      const wait = revealAt[key] + q.categories.length * PulseCore.AWARD_STEP_MS + 1500 - Date.now();
+      const W = (s.cats && s.stats.n) ? s.cats.winners : [];
+      $('step').textContent = 'Award';
+      clearTimeout(catTimer);
+      let k;
+      if (wait > 0 && W.length) {
+        k = 'awc-wait' + s.index;
+        $('wrapTitle').textContent = 'Look up!';
+        $('wrapText').textContent = 'The Improvement Awards are being revealed on the big screen…';
+        catTimer = setTimeout(() => render(), wait);
+      } else if (W.length) {
+        k = 'awc' + s.index;
+        $('wrapTitle').textContent = 'Every presenter wins!';
+        $('wrapText').innerHTML = '';
+        W.forEach(w => {
+          const line = document.createElement('span'); line.className = 'ct-won';
+          const o = q.options.find(x => x.id === w.option);
+          line.append(Object.assign(document.createElement('b'), { textContent: w.award }), ' · ', plainLabel(o));
+          $('wrapText').append(line);
+        });
+        $('wrapText').append('Give them all a big cheer!');
+      } else {
+        k = 'awc-none' + s.index;
+        $('wrapTitle').textContent = 'Look up!';
+        $('wrapText').textContent = 'The awards are on the big screen now. Give the presenters a big cheer!';
+      }
+      if ($('wrap').dataset.k !== k) { $('wrap').dataset.k = k; shown = null; }
+      return show('wrap');
     }
 
     // ---------- tug of war ----------
@@ -481,13 +573,14 @@
       const bl = $('qsent').querySelector('.blank'); if (bl) bl.textContent = $('word').value.trim() || '…';
     });
     $('send').onclick = async () => {
-      if (s && s.question && s.question.type === 'rate' && !PulseCore.isPick(s.question)) {
+      const catVote = s && s.question && PulseCore.isCatAward(s.question);
+      if (catVote || (s && s.question && s.question.type === 'rate' && !PulseCore.isPick(s.question))) {
         $('send').disabled = true;
         const rect = $('send').getBoundingClientRect();
-        const res = await T.rate(current, ratings);
+        const res = await T.rate(current, catVote ? picks : ratings);
         editing = false;
-        if (res === 'moved') { $('err').textContent = 'The screen just moved on. Please rate the one on screen now.'; $('err').hidden = false; }
-        else if (res !== 'ok') { $('err').textContent = 'Your ratings could not be saved. Check your connection and try again.'; $('err').hidden = false; $('send').disabled = false; return; }
+        if (res === 'moved') { $('err').textContent = catVote ? 'The screen just moved on.' : 'The screen just moved on. Please rate the one on screen now.'; $('err').hidden = false; }
+        else if (res !== 'ok') { $('err').textContent = `Your ${catVote ? 'votes' : 'ratings'} could not be saved. Check your connection and try again.`; $('err').hidden = false; $('send').disabled = false; return; }
         else confetti.burst('point', { x: rect.left + rect.width / 2, y: rect.top });
         $('send').textContent = 'Lock it in!';
         return load();
