@@ -1,12 +1,12 @@
 /* =====================================================================
-   Peak Season Pulse: ASML-blue "light show" style
+   Peak Season Pulse: deep blue "light show" style
    A deep blue stage with slow light-blue glows and a faint wafer grid,
    glassy cards, clean type, blue characters and gold only for winners.
-   Provisional ASML-inspired palette: swap exact brand values here.
+   Provisional palette: swap exact brand values here.
    ===================================================================== */
 :root {
   --bg: #07062f;           /* deepest navy */
-  --brand: #10069f;        /* ASML-style deep blue */
+  --brand: #10069f;        /* deep brand blue */
   --brand-2: #2a1fd1;
   --blue: #3b6fff;
   --sky: #5fb8ff;          /* light blue accent */
@@ -836,6 +836,14 @@ body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
 .aw-card.aw-win .aw-ribbon { display: inline-flex; animation: chipin .5s var(--spring) both .2s; }
 .aw-card.aw-win .aw-bar i { background: var(--gold); }
 .aw-card.aw-lose { opacity: .55; filter: saturate(.6); }
+/* everyone gets a prize: the others keep full colour and get a thank-you ribbon */
+.aw-ribbon.aw-thanks { background: rgba(95, 184, 255, .16); color: var(--sky); border: 1px solid rgba(95, 184, 255, .55); }
+.aw-card.aw-thanked { border-color: rgba(95, 184, 255, .55); }
+.aw-card.aw-thanked .aw-thanks { display: inline-flex; animation: chipin .5s var(--spring) both .5s; }
+.aw.all .aw-ribbon { margin-top: auto; }
+.aw-prize-all { margin-left: calc(var(--u) * 2.5); }
+.aw-prize-all .ico { color: var(--sky); }
+.aw-prize-all b { color: var(--sky); }
 @keyframes awwin { 50% { box-shadow: 0 0 calc(var(--u) * 5) rgba(255, 196, 0, .75), 0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(0, 0, 20, .35); } }
 .aw-foot { flex: none; display: flex; align-items: center; gap: calc(var(--u) * 2); padding: calc(var(--u) * .9) calc(var(--u) * 1.4); }
 .aw-foot .qr { width: calc(var(--u) * 7); flex: none; background: #fff; border-radius: calc(var(--u) * .6); padding: calc(var(--u) * .35); }

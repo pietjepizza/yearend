@@ -1323,6 +1323,7 @@
         ${extra}
       </div>`;
     let rolling = false;
+    const GIFT = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7.5M12 8.5V21"/><path d="M12 8.5C10.5 5 7 4.5 7 6.5S10 8.5 12 8.5zM12 8.5C13.5 5 17 4.5 17 6.5S14 8.5 12 8.5z"/></svg>';
     function buildAward(s) {
       const q = s.question;
       $('titleblock').innerHTML = `
@@ -1335,17 +1336,22 @@
           </div>
         </div>
         <div class="banner" id="banner"></div>`;
+      // q.thanks: everyone gets a prize. Then the reveal shows only the winner (no shares, no ranking) and every
+      // other presenter gets a thank-you ribbon instead of being dimmed.
+      const all = !!q.thanks;
       $('content').innerHTML = `
-        <div class="aw" id="aw">
+        <div class="aw ${all ? 'all' : ''}" id="aw">
           <div class="aw-cards" style="--n:${q.options.length}">
             ${q.options.map((o, k) => nomineeCard(o, k, `
-              <div class="aw-res"><div class="aw-bar"><i></i></div><span class="aw-pct">?</span></div>
-              <div class="aw-ribbon">${TROPHY}<span>Winner${q.prize ? ` · ${ph(q.prize)}` : ''}</span></div>`)).join('')}
+              ${all ? '' : '<div class="aw-res"><div class="aw-bar"><i></i></div><span class="aw-pct">?</span></div>'}
+              <div class="aw-ribbon">${TROPHY}<span>Winner${q.prize ? ` · ${ph(q.prize)}` : ''}</span></div>
+              ${all ? `<div class="aw-ribbon aw-thanks">${GIFT}<span>${ph(q.thanks)}</span></div>` : ''}`)).join('')}
           </div>
           <div class="card aw-foot st" style="--i:4">
             <div class="qr" id="awQr">${T.qrHtml()}</div>
             <div class="aw-count"><b id="k-n" data-v="0">0</b><span>votes in</span></div>
             <div class="aw-prize">${TROPHY}<div><small>The winner takes home</small><b>${ph(q.prize || '[Prize]')}</b></div></div>
+            ${all ? `<div class="aw-prize aw-prize-all">${GIFT}<div><small>And every presenter gets</small><b>${ph(q.thanks)}</b></div></div>` : ''}
           </div>
         </div>`;
       $('source').textContent = 'Improvement Award';
@@ -1359,11 +1365,13 @@
     function showAwardResult(s) {
       const n = s.stats.n, wins = winnersOf(s), q = s.question;
       $('aw').classList.add('aw-out');
+      const all = !!q.thanks;
       document.querySelectorAll('.aw-card').forEach(card => {
         const c = s.counts[card.dataset.id] || 0, pct = n ? Math.round(100 * c / n) : 0;
         card.classList.remove('aw-spot');
         card.classList.toggle('aw-win', wins.includes(card.dataset.id));
-        card.classList.toggle('aw-lose', wins.length > 0 && !wins.includes(card.dataset.id));
+        card.classList.toggle(all ? 'aw-thanked' : 'aw-lose', wins.length > 0 && !wins.includes(card.dataset.id));
+        if (all) return;   // everyone gets a prize: no shares on screen
         card.querySelector('.aw-bar i').style.width = pct + '%';
         FX.tween(card.querySelector('.aw-pct'), pct, v => Math.round(v) + '%');
       });
@@ -1381,7 +1389,8 @@
     function clearAwardResult() {
       $('aw').classList.remove('aw-out');
       document.querySelectorAll('.aw-card').forEach(card => {
-        card.classList.remove('aw-win', 'aw-lose', 'aw-spot');
+        card.classList.remove('aw-win', 'aw-lose', 'aw-spot', 'aw-thanked');
+        if (!card.querySelector('.aw-bar')) return;
         card.querySelector('.aw-bar i').style.width = '0%';
         card.querySelector('.aw-pct').textContent = '?';
         card.querySelector('.aw-pct').dataset.v = 0;

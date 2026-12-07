@@ -226,7 +226,7 @@
         const names = best ? q.options.filter(o => (s.counts[o.id] || 0) === best).map(o => String(o.label).replace(/[\[\]]/g, '')) : [];
         $('step').textContent = 'Award';
         $('wrapTitle').textContent = !names.length ? 'Look up!' : names.length > 1 ? "It's a tie!" : 'We have a winner!';
-        $('wrapText').textContent = names.length ? `The Improvement Award goes to ${names.join(' and ')}. Give them a cheer!` : 'The winner is on the big screen now. Give them a cheer!';
+        $('wrapText').textContent = names.length ? `The Improvement Award goes to ${names.join(' and ')}.${q.thanks ? ' And every presenter gets a prize: give them all a big cheer!' : ' Give them a cheer!'}` : 'The winner is on the big screen now. Give them a cheer!';
         if ($('wrap').dataset.k !== 'aw' + s.index) { $('wrap').dataset.k = 'aw' + s.index; shown = null; }
         return show('wrap');
       }
