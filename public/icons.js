@@ -1,6 +1,6 @@
 // Minimal line icons, drawn in currentColor, with class hooks for CSS animation.
 // Names: "signal:1-5", "chart:<rocket|bull|volatile|recovery|sideways>", "battery:<0-100>",
-//        "help:<target|focus|team|trophy|snow|heart|boost|bulb|spark|mail|notes|fx|search|pen>",
+//        "help:<target|focus|team|trophy|snow|heart|boost|bulb|spark|mail|notes|fx|search|pen|chat|translate|shield|bot>",
 //        "topic:<report|dashboard|flow>" (larger pictures for the improvement cards).
 (function (root) {
   const svg = (cls, body) =>
@@ -100,6 +100,10 @@
         fx: '<rect x="7" y="5" width="34" height="22" rx="3"/><path class="h" d="M15 22 c2 0 2.4-2 3-5 l1.4-6 c.5-2 1.4-3 3.4-3 M14.5 14 h8 M26 13 l7 8 M33 13 l-7 8"/>',
         search: '<circle cx="20" cy="14" r="9"/><path class="h" d="M27 21 l9 8"/>',
         pen: '<path d="M30 5 l7 7 l-17 17 h-7 v-7 z"/><path class="h" d="M26 9 l7 7"/>',
+        chat: '<path d="M12 4 h24 a4 4 0 0 1 4 4 v11 a4 4 0 0 1 -4 4 h-14 l-7 6 v-6 h-3 a4 4 0 0 1 -4 -4 v-11 a4 4 0 0 1 4 -4 z"/><path class="h" d="M17 13.5 h1 M23.5 13.5 h1 M30 13.5 h1" stroke-width="3.2"/>',
+        translate: '<path d="M8 3 h16 a3 3 0 0 1 3 3 v9 a3 3 0 0 1 -3 3 h-9 l-5 4 v-4 h-2 a3 3 0 0 1 -3 -3 v-9 a3 3 0 0 1 3 -3 z"/><path d="M12 14 l4 -8 l4 8 M13.4 11.5 h5.2" stroke-width="2"/><path class="h" d="M30 11 h10 a3 3 0 0 1 3 3 v9 a3 3 0 0 1 -3 3 h-2 v4 l-5 -4 h-6 a3 3 0 0 1 -3 -3 v-2 M30 17 h9 M30 21.5 h6"/>',
+        shield: '<path d="M24 3 L37 8 V16 C37 23 31.5 27.5 24 30 C16.5 27.5 11 23 11 16 V8 Z"/><path class="h" d="M18.5 16.5 l4 4 l7.5 -8"/>',
+        bot: '<rect x="12" y="9" width="24" height="18" rx="5"/><path d="M24 9 V5 M9 15 v6 M39 15 v6"/><circle class="h" cx="24" cy="4" r="1.8" fill="currentColor" stroke="none"/><path class="h" d="M19 16.5 v2.5 M29 16.5 v2.5 M20 22.5 h8"/>',
       };
       return svg('i-help help-' + arg, bodies[arg] || bodies.target);
     }

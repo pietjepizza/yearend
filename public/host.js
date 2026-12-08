@@ -1445,6 +1445,20 @@
     }
     addEventListener('resize', () => alignNames());
     if (document.fonts) document.fonts.ready.then(() => alignNames());
+    // The ticker keeps the same reading speed (about 7% of the stage width a second) whether it holds a few lines
+    // or a long run of jokes and live words. Small changes leave the pace alone, so it does not jump.
+    (function tickerPace() {
+      const el = $('ticker');
+      if (!el || !window.MutationObserver) return;
+      let cur = 0;
+      const pace = () => {
+        const u = Math.min(innerWidth, innerHeight * 1.7778) / 100, d = Math.max(20, el.offsetWidth / (7 * u));
+        if (!cur || Math.abs(d - cur) / cur > .25) { cur = d; el.style.animationDuration = d.toFixed(1) + 's'; }
+      };
+      new MutationObserver(pace).observe(el, { childList: true, subtree: true, characterData: true });
+      addEventListener('resize', pace);
+      pace();
+    })();
     // The live race while the votes come in: per improvement its share of all picks with a "+n" for every new
     // pick, and on each card the award it leads right now (see paintHolds).
     let liveSeen = {};
