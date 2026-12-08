@@ -56,7 +56,7 @@ svg { display: block; }
 body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
 .deck {
   width: calc(var(--u) * 100); height: calc(var(--u) * 56.25);
-  margin: auto; position: absolute; inset: 0; overflow: hidden;
+  margin: auto; position: absolute; inset: 0; overflow: hidden; overflow: clip;   /* clip: a focused button can never scroll the slide sideways */
   display: grid; grid-template-rows: auto auto 1fr auto;
   padding: calc(var(--u) * 3.4) calc(var(--u) * 3) calc(var(--u) * 1.4);
   background:
@@ -817,7 +817,7 @@ body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
 /* ---------- Improvement Award: nominee cards, secret vote, drumroll reveal ---------- */
 .aw { flex: 1; display: flex; flex-direction: column; gap: calc(var(--u) * 1.4); min-height: 0; }
 .aw-cards { flex: 1; display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: calc(var(--u) * 1.6); align-items: stretch; min-height: 0; }
-.aw-card { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: calc(var(--u) * 1); padding: calc(var(--u) * 1.6); border-top: 3px solid var(--c); transition: transform .35s var(--spring), opacity .5s, box-shadow .3s, border-color .3s, filter .5s; }
+.aw-card { position: relative; overflow: hidden; overflow: clip; display: flex; flex-direction: column; gap: calc(var(--u) * 1); padding: calc(var(--u) * 1.6); border-top: 3px solid var(--c); transition: transform .35s var(--spring), opacity .5s, box-shadow .3s, border-color .3s, filter .5s; }
 .entering .aw-card { animation: rise .7s var(--ease) both; animation-delay: calc(var(--k) * 140ms + .2s); }
 .aw-top { display: flex; align-items: center; gap: calc(var(--u) * 1); }
 .aw-top .orb { width: calc(var(--u) * 4.4); height: calc(var(--u) * 4.4); flex: none; }
@@ -885,6 +885,25 @@ body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
   border: 1px solid color-mix(in srgb, var(--c) 60%, transparent);
   box-shadow: 0 0 calc(var(--u) * 2.4) color-mix(in srgb, var(--c) 38%, transparent), inset 0 1px 0 rgba(255, 255, 255, .28); }
 .aw-art { position: relative; }
+/* the presenters' photos, top right of the "Meet them" cards; two or more overlap a little */
+.aw-head { display: flex; align-items: flex-start; justify-content: space-between; gap: calc(var(--u) * 1); }
+.aw-faces { display: flex; flex: none; padding-right: calc(var(--u) * .2); }
+.aw-face { position: relative; flex: none; width: calc(var(--u) * 7.2); height: calc(var(--u) * 7.2); z-index: calc(5 - var(--j)); }
+.aw-face + .aw-face { margin-left: calc(var(--u) * -1.9); }
+.aw-face .orb { width: 100%; height: 100%; transition: opacity .4s; }
+.aw-face.has .orb { opacity: 0; }
+.aw-face.has .s-photo { opacity: 1; transform: none; }
+.aw-face .s-photo { border-color: var(--c); }
+.entering .aw-face { animation: chipin .6s var(--spring) both; animation-delay: calc(var(--k) * 140ms + .6s + var(--j) * 120ms); }
+.aw-pic-add { position: absolute; right: 0; bottom: 0; z-index: 4; width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); padding: 0; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--sky); background: var(--blue); color: #fff; cursor: pointer; opacity: 0; transform: scale(.8); transition: opacity .2s, transform .2s; }
+.aw-pic-add .ico { width: 58%; height: auto; }
+.aw-card:hover .aw-pic-add, .aw-pic-add:focus-visible, .aw-face.drop .aw-pic-add { opacity: 1; transform: none; }
+.aw-face.has .aw-pic-add { display: none; }
+.aw-pic-tools { position: absolute; right: 0; bottom: calc(var(--u) * -1.1); z-index: 6; display: none; gap: calc(var(--u) * .3); padding: calc(var(--u) * .25); border-radius: 999px; background: rgba(10, 8, 60, .92); white-space: nowrap; }
+.aw-pic-tools button { border: 1px solid var(--line); background: rgba(255, 255, 255, .08); color: #fff; border-radius: 999px; padding: .3em .85em; font: 600 calc(var(--u) * .85) var(--body); cursor: pointer; }
+.aw-face.has:hover .aw-pic-tools, .aw-pic-tools:focus-within { display: flex; }
+.aw-face:hover { z-index: 8; }
+.aw-face.drop { outline: calc(var(--u) * .25) dashed var(--sky); outline-offset: calc(var(--u) * .2); border-radius: 50%; }
 .aw-art .ico { width: 80%; height: 80%; overflow: visible; }
 .aw-art-n { position: absolute; top: calc(var(--u) * -.7); right: calc(var(--u) * -.7); display: grid; place-items: center; width: calc(var(--u) * 2.5); height: calc(var(--u) * 2.5); border-radius: 50%;
   background: var(--c); border: 2px solid rgba(255, 255, 255, .7); box-shadow: 0 0 calc(var(--u) * 1.2) color-mix(in srgb, var(--c) 70%, transparent);

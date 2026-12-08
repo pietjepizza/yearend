@@ -131,6 +131,14 @@
   // go to different improvements, in the way that matches the most votes in total.
   const isCatAward = q => !!(q && q.type === 'award' && Array.isArray(q.categories) && q.categories.length);
   // a ballot counts when it picks a known improvement for every category
+  // The people behind an improvement, from its "team" text: "Ann & Bo" gives two, "[Presenter] · [Team]"
+  // gives the presenter part only. Used for the presenters' photo circles (kept on the presenter's laptop).
+  function presentersOf(o) {
+    const who = String((o && o.team) || '').split(/\s+·\s+/)[0];
+    return who.split(/\s*(?:&|\+|,|\/|\band\b)\s*/i).map(x => x.replace(/[\[\]]/g, '').trim()).filter(Boolean).slice(0, 4);
+  }
+  // where a presenter's photo is kept on the presenter's laptop (PulseLocal)
+  const faceKey = (o, name) => `aw-photo:${o.id}:${String(name).toLowerCase()}`;
   function cleanPicks(q, p) {
     if (!isCatAward(q) || !p || typeof p !== 'object') return null;
     const out = {};
@@ -381,5 +389,5 @@
     };
   }
 
-  return { norm, clean, analyse, analyseRate, cleanRatings, criteriaOf, isPick, isCatAward, cleanPicks, analyseCats, AWARD_STEP_MS, rateList, rateAwards, DEFAULT_CRITERIA, publicState, enter, steps, lastIndex, nextIndex, prevIndex, firstExtra, qiAt, navLabel, numbering, qaList, summary, teamOf, tugState, kudosList, makePlayer, cleanPlayer, playerName, ADJ, NOUN };
+  return { norm, clean, analyse, analyseRate, cleanRatings, criteriaOf, isPick, isCatAward, cleanPicks, presentersOf, faceKey, analyseCats, AWARD_STEP_MS, rateList, rateAwards, DEFAULT_CRITERIA, publicState, enter, steps, lastIndex, nextIndex, prevIndex, firstExtra, qiAt, navLabel, numbering, qaList, summary, teamOf, tugState, kudosList, makePlayer, cleanPlayer, playerName, ADJ, NOUN };
 });

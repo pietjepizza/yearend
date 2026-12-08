@@ -99,7 +99,21 @@ if (fs.existsSync(privateFile)) {
       for (const t of marks) if (html.includes(t)) leaks.push(`${doc}: media/${f} (${t.slice(0, 40)})`);
     }
   }
+  // People's names (the improvements' presenters, the new joiners) are short, so the check above skips them, and
+  // they must never count as "app defaults": look for each as a whole word in docs/ and in every public source file.
+  const Core = require(path.join(root, 'public', 'core.js'));
+  const names = new Set();
+  const people = [...(cfg.questions || []), ...(cfg.spareQuestions || [])].flatMap(q => (q.options || []).flatMap(o => Core.presentersOf(o)))
+    .concat([...(cfg.show || []), ...(cfg.backup || [])].flatMap(st => ((st.slide || st).people || []).map(p => p && p.name)));
+  for (const n of people) if (n && !/^\[.*\]$/.test(n)) String(n).split(/\s+/).filter(w => w.length >= 3).forEach(w => names.add(w));
+  const publicFiles = ['index.html', 'presenter.html', 'phone.html', 'simulator.html'].map(f => path.join(out, f))
+    .concat(['public', 'artifact', 'scripts', 'simulator'].flatMap(d => fs.existsSync(path.join(root, d)) ? fs.readdirSync(path.join(root, d)).filter(f => /\.(js|css|html)$/.test(f)).map(f => path.join(root, d, f)) : []))
+    .concat(['README.md', 'questions.example.json'].map(f => path.join(root, f)).filter(f => fs.existsSync(f)));
+  for (const f of publicFiles) {
+    const txt = fs.readFileSync(f, 'utf8');
+    for (const n of names) if (new RegExp(`(^|[^\\p{L}])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, 'iu').test(txt)) leaks.push(`${path.relative(root, f)}: a name from the private content`);
+  }
   if (leaks.length) { console.error('Private content found in the public pages:\n  ' + leaks.slice(0, 20).join('\n  ')); process.exit(1); }
-  console.log(`checked: none of ${texts.size} private texts appear in docs/`);
+  console.log(`checked: none of ${texts.size} private texts and ${names.size} names appear in docs/ or the public code`);
 }
 console.log(`docs/ written for ${pagesUrl}`);

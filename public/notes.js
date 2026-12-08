@@ -133,6 +133,15 @@
           el.innerHTML = `On this device: <b>${names} of ${people.length}</b> names, <b>${photos} of ${people.length}</b> photos` + (names < people.length || photos < people.length ? '. On the presenter screen: click a name, title or team to type it; hover a card for a photo or drag photos onto the cards. It all stays on this laptop.' : '');
         });
       }
+      else if (s.slide && s.slide.type === 'nominees' && (s.nominees || []).some(o => PulseCore.presentersOf(o).length)) {
+        const keys = s.nominees.flatMap(o => PulseCore.presentersOf(o).map(p => PulseCore.faceKey(o, p)));
+        parts.push('<span id="nvFaces">Checking this device…</span>');
+        if (root.PulseLocal) Promise.all(keys.map(k => PulseLocal.get(k))).then(vals => {
+          const el = $('nvFaces'); if (!el) return;
+          const n = vals.filter(Boolean).length;
+          el.innerHTML = `Presenters' photos on this device: <b>${n} of ${keys.length}</b>` + (n < keys.length ? '. On the presenter screen: hover a card and click the camera on a circle, or drag a photo onto it. It stays on this laptop.' : '');
+        });
+      }
       else if (s.slide && s.slide.type === 'film') parts.push('<span>Plays with sound as soon as this screen opens</span>', '<span>Skip or replay: <b>H</b> or the button above</span>');
       else if (s.awards) s.awards.list.forEach(x => parts.push(`<span><b>${esc(plain(x.title))}</b>: ${x.awards.map(w => esc(w.award)).join(', ') || 'no ratings yet'}</span>`));
       else if (s.participants != null) parts.push(`<span><b>${s.participants}</b> people have voted so far</span>`);

@@ -1176,6 +1176,7 @@
       show();
     }
     if (root.PulseLocal) PulseLocal.onChange(() => {
+      if (latest && latest.slide && latest.slide.type === 'nominees' && faceRefresh) return faceRefresh();
       if (!latest || !latest.slide || latest.slide.type !== 'shoutouts') return;
       if (photoRefresh) photoRefresh();
       if (textRefresh) textRefresh();
@@ -1318,15 +1319,80 @@
 
     // ---------- AWARD: three nominees, a secret vote, a drumroll reveal ----------
     const TROPHY = icon('help:trophy');
-    // art: the topic picture (option "icon", e.g. "topic:dashboard"), shown on the "Meet them" slide
-    const nomineeCard = (o, k, extra = '', art = false) => `
+    // art: the topic picture (option "icon", e.g. "topic:dashboard"); people: the presenters' photo circles ("Meet them" only)
+    const nomineeCard = (o, k, extra = '', art = false, people = false) => `
       <div class="card aw-card${art && o.icon ? ' aw-pic' : ''}" data-id="${esc(o.id)}" style="--k:${k};--c:${LANES[k % LANES.length]}">
         <span class="aw-num" aria-hidden="true">${k + 1}</span>
-        ${art && o.icon ? `<div class="aw-art">${icon(o.icon)}<span class="aw-art-n">${k + 1}</span></div>` : ''}
+        ${art && o.icon ? `<div class="aw-head"><div class="aw-art">${icon(o.icon)}<span class="aw-art-n">${k + 1}</span></div>${people ? faces(o, k) : ''}</div>` : ''}
         <div class="aw-top">${art && o.icon ? '' : orbText(LANES[k % LANES.length], String(k + 1))}<div class="aw-name"><b>${ph(o.label || '')}</b>${o.team ? `<span>${ph(o.team)}</span>` : ''}</div></div>
         ${o.idea ? `<p class="aw-idea">${ph(o.idea)}</p>` : ''}
         ${extra}
       </div>`;
+    // The presenters' photos on the "Meet them" cards: a circle per presenter (initials until a photo is added),
+    // filled from the presenter's laptop like the new joiners. Kept on this laptop only (PulseLocal), never uploaded.
+    const faceKey = PulseCore.faceKey;
+    const faces = (o, k) => {
+      const ps = PulseCore.presentersOf(o);
+      return ps.length ? `<div class="aw-faces">${ps.map((p, j) => `
+        <div class="aw-face" data-key="${esc(faceKey(o, p))}" style="--j:${j}" title="${esc(p)}">${orbText(LANES[k % LANES.length], initials(p))}<img class="s-photo" alt="">${T.canControl
+          ? `<button type="button" class="aw-pic-add" data-a="add" title="Add a photo of ${esc(p)} from this laptop">${CAMERA_ICO}</button>
+             <div class="aw-pic-tools"><button type="button" data-a="add">Replace</button><button type="button" data-a="rm">Remove</button></div>` : ''}</div>`).join('')}</div>` : '';
+    };
+    let faceUrls = [], faceRefresh = null, faceArmed = { key: '', at: 0 };
+    function nomineeFaces(s) {
+      const idx = s.index, box = document.querySelector('.aw.nominees');
+      if (!box) return;
+      const slots = [...box.querySelectorAll('.aw-face')];
+      let target = 0;
+      const show = () => Promise.all(slots.map(el => root.PulseLocal ? PulseLocal.get(el.dataset.key) : null)).then(vals => {
+        if (!latest || latest.index !== idx || !box.isConnected) return;
+        faceUrls.forEach(u => URL.revokeObjectURL(u)); faceUrls = [];
+        vals.forEach((v, i) => {
+          const el = slots[i], img = el.querySelector('.s-photo');
+          if (v && v.blob) { const u = URL.createObjectURL(v.blob); faceUrls.push(u); img.src = u; } else img.removeAttribute('src');
+          el.classList.toggle('has', !!(v && v.blob));
+        });
+      });
+      faceRefresh = show;
+      if (T.canControl && slots.length && root.PulseLocal) {
+        box.insertAdjacentHTML('beforeend', '<input type="file" id="awFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>');
+        const input = $('awFile');
+        // fill this circle and the next ones; dropped elsewhere on the slide, fill the empty circles first
+        const load = async (files, from) => {
+          const list = [...(files || [])].filter(f => PHOTO_TYPES.test(f.type));
+          if (!list.length) { if (files && files.length) FX.toast($('toast'), 'Use a JPG or PNG photo'); return; }
+          let order = slots.map((el, i) => i).filter(i => i >= from);
+          if (from < 0) {
+            const have = await Promise.all(slots.map(el => PulseLocal.get(el.dataset.key)));
+            order = slots.map((el, i) => i).filter(i => !have[i]).concat(slots.map((el, i) => i).filter(i => have[i]));
+          }
+          for (let i = 0; i < list.length && i < order.length; i++) await PulseLocal.put(slots[order[i]].dataset.key, await shrinkPhoto(list[i]));
+          if (list.length > order.length) FX.toast($('toast'), `${order.length} photo${order.length === 1 ? '' : 's'} added: there ${order.length === 1 ? 'is' : 'are'} no more circles`);
+          show();
+        };
+        input.onchange = e => { load(e.target.files, target); e.target.value = ''; };
+        box.addEventListener('click', e => {
+          const b = e.target.closest('button[data-a]'), el = e.target.closest('.aw-face'); if (!b || !el) return;
+          const i = slots.indexOf(el), key = el.dataset.key;
+          if (b.dataset.a === 'add') { target = i; input.click(); return; }
+          if (faceArmed.key !== key || Date.now() - faceArmed.at > 3000) {
+            faceArmed = { key, at: Date.now() }; b.textContent = 'Click again to remove';
+            setTimeout(() => { if (b.isConnected) b.textContent = 'Remove'; }, 3000); return;
+          }
+          faceArmed = { key: '', at: 0 }; PulseLocal.remove(key).then(show);
+        });
+        const clearDrop = () => box.querySelectorAll('.aw-face.drop').forEach(el => el.classList.remove('drop'));
+        box.addEventListener('dragover', e => { e.preventDefault(); clearDrop(); const el = e.target.closest('.aw-face') || (e.target.closest('.aw-card') || box).querySelector('.aw-face'); if (el) el.classList.add('drop'); });
+        box.addEventListener('dragleave', e => { if (!box.contains(e.relatedTarget)) clearDrop(); });
+        box.addEventListener('drop', e => {
+          e.preventDefault(); clearDrop();
+          const el = e.target.closest('.aw-face'), card = e.target.closest('.aw-card');
+          const at = el ? slots.indexOf(el) : card ? slots.indexOf(card.querySelector('.aw-face')) : -1;
+          load(e.dataTransfer && e.dataTransfer.files, at);
+        });
+      }
+      show();
+    }
     let rolling = false;
     const GIFT = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7.5M12 8.5V21"/><path d="M12 8.5C10.5 5 7 4.5 7 6.5S10 8.5 12 8.5zM12 8.5C13.5 5 17 4.5 17 6.5S14 8.5 12 8.5z"/></svg>';
     function buildAward(s) {
@@ -1818,10 +1884,11 @@
         T2.innerHTML = head();
         const list = s.nominees || [];
         const cats = s.awardCats || [];
-        C.innerHTML = `<div class="aw nominees"><div class="aw-cards" style="--n:${list.length}">${list.map((o, k) => nomineeCard(o, k, '', true)).join('')}</div>
+        C.innerHTML = `<div class="aw nominees"><div class="aw-cards" style="--n:${list.length}">${list.map((o, k) => nomineeCard(o, k, '', true, true)).join('')}</div>
           ${cats.length ? `<div class="aw-catline st" style="--i:4"><span>After the stories you vote for ${cats.length} awards</span>${cats.map(c => `<div class="aw-cat">${icon(c.icon || 'help:trophy')}<b>${esc(c.award || c.label + ' Award')}</b></div>`).join('')}<span>Every presenter wins one</span></div>` : ''}</div>`;
         $('source').textContent = cats.length || (s.nominees && s.question === undefined && !s.slide.question) ? 'Improvement Awards' : 'Improvement Award';
         alignNames();
+        nomineeFaces(s);
       } else if (sl.type === 'quote') {
         T2.innerHTML = '';
         C.innerHTML = `<div class="s-quote"><div class="s-qmark">“</div><blockquote>${ph(sl.quote || '')}</blockquote>${sl.by ? `<div class="s-by">${ph(sl.by)}</div>` : ''}</div>`;
