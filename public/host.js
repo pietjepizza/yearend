@@ -1037,6 +1037,10 @@
     let photoUrls = [], photoRefresh = null, photoArmed = { k: -1, at: 0 };
     const joinerKey = (s, k, kind) => `${(s.slide && s.slide.local) || 'welcome-' + s.index}:${kind}:${((s.slide.people || [])[k] || {}).photo || k}`;
     const photoId = (s, k) => joinerKey(s, k, 'photo');
+    // a new colleague's colour: "ring" in the content (a team colour such as "orange", or a #hex), else the lane colour
+    const RINGS = { orange: '#ff8a3d', green: '#3fd08a', yellow: '#ffd23f', purple: '#b18cff', blue: '#5fb8ff', teal: '#2fc6e0', pink: '#ff7eb6', red: '#ff5f6d' };
+    const ringOf = p => { const r = String((p && p.ring) || '').trim().toLowerCase(); return RINGS[r] || (/^#[0-9a-f]{3}([0-9a-f]{3})?$/.test(r) ? r : ''); };
+    const joinerColor = (p, k) => ringOf(p) || LANES[k % LANES.length];
     const initials = name => String(name || '?').replace(/[\[\]]/g, '').split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || '★';
     // phone photos are often 5 to 10 MB: keep a copy of at most 1000 px, which is plenty for a circle on screen
     async function shrinkPhoto(f) {
@@ -1130,7 +1134,7 @@
             el.classList.toggle('typed', !!t);
           });
           const orbEl = card.querySelector('.s-avatar .orb');
-          if (orbEl) orbEl.outerHTML = orbText(LANES[k % LANES.length], initials(typed.name || people[k].name));
+          if (orbEl) orbEl.outerHTML = orbText(joinerColor(people[k], k), initials(typed.name || people[k].name));
         });
         // a hint for the presenter while a name is still a placeholder; then the footer shows the team name again
         $('source').textContent = T.canControl && $('shouts').querySelector('.s-name .ph') ? 'All information is stored on this laptop only' : s.team;
@@ -1841,8 +1845,8 @@
         T2.innerHTML = head();
         const people = sl.people || [], n = people.length, cols = n <= 4 ? n : n <= 6 ? 3 : n <= 8 ? 4 : 5;
         C.innerHTML = `<div class="s-shouts ${n > 4 ? 'many' : ''} ${T.canControl ? 'editable' : ''}" id="shouts" style="--n:${n};--cols:${Math.max(1, cols)}">${people.map((p, k) => `
-          <div class="card s-shout" style="--k:${k};--c:${LANES[k % LANES.length]}" data-k="${k}">
-            <div class="s-avatar">${CROWN}${orbText(LANES[k % LANES.length], initials(p.name))}<img class="s-photo" alt="">${T.canControl
+          <div class="card s-shout" style="--k:${k};--c:${joinerColor(p, k)}${ringOf(p) ? `;--ring:${ringOf(p)}` : ''}" data-k="${k}">
+            <div class="s-avatar">${CROWN}${orbText(joinerColor(p, k), initials(p.name))}<img class="s-photo" alt="">${T.canControl
               ? `<button type="button" class="s-pic-add" data-a="add" title="Add a photo from this laptop">${CAMERA_ICO}</button>
                  <div class="s-pic-tools"><button type="button" data-a="add">Replace</button><button type="button" data-a="rm">Remove</button></div>` : ''}</div>
             <b class="s-name" data-f="name">${ph(p.name || '[Name]')}</b>

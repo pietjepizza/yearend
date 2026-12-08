@@ -458,7 +458,10 @@ body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
 .entering .s-shout { animation: flipin .8s var(--ease) both; animation-delay: calc(var(--k) * 220ms + .5s); }
 @keyframes flipin { from { opacity: 0; transform: perspective(800px) rotateY(70deg) translateY(calc(var(--u) * 2)); } }
 .s-avatar { position: relative; width: calc(var(--u) * 7); margin-bottom: calc(var(--u) * .6); }
-.s-avatar .crown { opacity: 0; }
+.s-avatar .crown { opacity: 0; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--ring, #ffc400) 75%, transparent)); }
+/* the ring takes the team colour ("ring" in the content); without one it stays gold */
+.s-avatar .crown circle:first-child { stroke: var(--ring, #ffc400); }
+.s-avatar .crown .ring-dash { stroke: color-mix(in srgb, var(--ring, #ffc400) 28%, #fff); }
 .entering .s-avatar .crown { animation: ringin .7s var(--ease) forwards; animation-delay: calc(var(--k) * 220ms + 1.2s); }
 .s-shout b { font-family: var(--display); font-weight: 600; font-size: calc(var(--u) * 1.8); }
 .s-team { font-size: calc(var(--u) * 1); font-weight: 600; color: var(--sky); text-transform: uppercase; letter-spacing: .08em; }
