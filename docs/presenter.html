@@ -1077,29 +1077,46 @@ body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
 .nominees .aw-cards:has(.aw-pic) { align-items: stretch; align-content: center; }
 .nominees .aw-card.aw-pic { justify-content: flex-start; min-height: 0; }
 /* the vote screen: smaller pictures, then the live race at the bottom of each card */
-.aw.cats .aw-art { width: calc(var(--u) * 5.6); height: calc(var(--u) * 5.6); border-radius: calc(var(--u) * 1.3); }
+.aw.cats .aw-art { width: calc(var(--u) * 4.5); height: calc(var(--u) * 4.5); border-radius: calc(var(--u) * 1.2); }
 .aw.cats .aw-art-n { width: calc(var(--u) * 2.1); height: calc(var(--u) * 2.1); font-size: calc(var(--u) * 1.05); }
 .aw.cats .aw-won:empty { display: none; }
+.aw.cats .aw-card { gap: calc(var(--u) * .8); }
+.aw.cats .aw-lpct { line-height: 1; }
 .aw-live { position: relative; margin-top: auto; display: flex; align-items: center; gap: calc(var(--u) * .9); max-height: calc(var(--u) * 4); transition: opacity .5s, max-height .6s var(--ease); }
 .aw-lbar { flex: 1; height: calc(var(--u) * 1.3); border-radius: 999px; background: rgba(255, 255, 255, .1); overflow: hidden; }
 .aw-lbar i { position: relative; display: block; height: 100%; width: 0; border-radius: inherit; overflow: hidden; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 55%, transparent), var(--c)); box-shadow: 0 0 calc(var(--u) * 1) color-mix(in srgb, var(--c) 60%, transparent); transition: width 1.2s var(--ease); }
 .aw-lbar i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent); transform: translateX(-100%); animation: lshine 2.8s ease-in-out infinite; }
 @keyframes lshine { 60%, 100% { transform: translateX(100%); } }
 .aw-lpct { font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 1.7); min-width: 3.4ch; text-align: right; color: var(--fg-2); transition: color .3s; }
-.aw-card.aw-leading .aw-lpct { color: var(--gold); }
-.aw-card.aw-leading .aw-lbar i { background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 55%, transparent), var(--gold)); box-shadow: 0 0 calc(var(--u) * 1.2) rgba(255, 196, 0, .55); }
-.aw .aw-card .aw-lead { position: absolute; top: calc(var(--u) * 1.3); right: calc(var(--u) * 1.3); display: none; align-items: center; padding: .25em .85em; border-radius: 999px; background: var(--gold); color: #1d1300; font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 1.05); box-shadow: 0 0 calc(var(--u) * 1.4) rgba(255, 196, 0, .45); transition: opacity .4s; }
-.aw .aw-card.aw-leading .aw-lead:not(:empty) { display: inline-flex; }
-.aw-lead.in { animation: chipin .5s var(--spring) both; }
-.aw-card.aw-leading { box-shadow: 0 0 calc(var(--u) * 1.8) rgba(255, 196, 0, .16); }
+.aw-lof { flex: none; font-size: calc(var(--u) * .9); color: var(--fg-3); margin-left: calc(var(--u) * -.4); }
+/* live: on each card the award it leads right now, in the award's own colour (gold stays for the real awards) */
+.aw.cats .aw-hold { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * .6); max-height: calc(var(--u) * 14); transition: opacity .5s, max-height .6s var(--ease); }
+.aw.cats .aw-hold:empty::before { content: 'Waiting for the first votes'; display: inline-flex; align-items: center; height: calc(var(--u) * 3.9); padding: 0 calc(var(--u) * 1.4); border-radius: calc(var(--u) * 1.2); border: 2px dashed var(--line); color: var(--fg-3); font-weight: 600; font-size: calc(var(--u) * 1.1); }
+.aw-hb { box-sizing: border-box; display: flex; align-items: center; gap: calc(var(--u) * .9); padding: calc(var(--u) * .45) calc(var(--u) * 1.5) calc(var(--u) * .45) calc(var(--u) * .45); border-radius: calc(var(--u) * 1.2);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--ac) 28%, #1a138a), color-mix(in srgb, var(--ac) 8%, #1a138a)); border: 1.5px solid color-mix(in srgb, var(--ac) 70%, transparent);
+  box-shadow: 0 0 calc(var(--u) * 1.6) color-mix(in srgb, var(--ac) 35%, transparent); white-space: nowrap; }
+.aw-hb-i { flex: none; display: grid; place-items: center; width: calc(var(--u) * 3.2); height: calc(var(--u) * 3.2); border-radius: 50%; background: var(--ac); color: #160f3a; box-shadow: 0 0 calc(var(--u) * 1.2) color-mix(in srgb, var(--ac) 70%, transparent); }
+.aw-hb-i .ico { width: 62%; height: auto; }
+.aw-hb small { display: block; font-weight: 700; font-size: calc(var(--u) * .85); letter-spacing: .08em; text-transform: uppercase; color: var(--ac); }
+.aw-hb b { display: block; font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 1.75); line-height: 1.1; color: #fff; }
+.aw-hb.tie { border-style: dashed; }
+.aw-hb.in { animation: chipin .6s var(--spring) both; }
+.aw-hb.wait { visibility: hidden; }
+.aw-hb.land { animation: hbland .8s var(--spring); }
+@keyframes hbland { 0% { transform: scale(1.18); box-shadow: 0 0 calc(var(--u) * 3.5) var(--ac); } }
+.aw-hb-fly { position: fixed; z-index: 60; margin: 0; pointer-events: none; transition: left .85s cubic-bezier(.5, 0, .2, 1), top .85s cubic-bezier(.5, 0, .2, 1), width .85s, height .85s; animation: hbfly .85s ease-in-out; }
+@keyframes hbfly { 50% { transform: translateY(var(--lift, 0)) scale(1.12) rotate(-2deg); box-shadow: 0 calc(var(--u) * 1.4) calc(var(--u) * 3) rgba(0, 0, 30, .5), 0 0 calc(var(--u) * 3) var(--ac); } }
+.aw-card.aw-gain { animation: awgain 1s ease-out; }
+@keyframes awgain { 25% { box-shadow: 0 0 calc(var(--u) * 3) rgba(255, 255, 255, .35); } }
+.aw-cat[style*="--ac"] .ico { color: var(--ac); }
+.aw-cat.done .ico { color: var(--gold); }
 .aw-plus { position: absolute; right: 0; bottom: 100%; font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 1.5); color: #fff; text-shadow: 0 0 calc(var(--u) * .8) var(--c); pointer-events: none; animation: plusup 1.4s var(--ease) forwards; }
 @keyframes plusup { 0% { opacity: 0; transform: translateY(calc(var(--u) * .6)) scale(.7); } 20% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(calc(var(--u) * -2.4)); } }
 .aw-card.aw-tick { animation: awtick .9s ease-out; }
 @keyframes awtick { 25% { box-shadow: 0 0 calc(var(--u) * 2.6) color-mix(in srgb, var(--c) 55%, transparent); } }
 /* at the reveal the race steps aside for the awards */
 .aw.aw-out .aw-live { opacity: 0; max-height: 0; margin-top: 0; }
-.aw.aw-out .aw-card .aw-lead { opacity: 0; }
-.aw.aw-out .aw-card.aw-leading { box-shadow: none; }
+.aw.aw-out .aw-hold { opacity: 0; max-height: 0; margin-top: 0; overflow: hidden; }
 .aw-art .acc { color: var(--gold); }
 .aw-art .bar, .aw-art .needle, .aw-art .badge { transform-box: fill-box; }
 .aw-art .bar { transform-origin: 50% 100%; }
@@ -1855,8 +1872,8 @@ body.notes-mode { background: #07062f; overflow: auto; }
   }
 
   // The Improvement Award vote with categories: one ballot, and per category every phone picks an improvement.
-  // responses[qi][token] = { picks: { [category]: optionId }, ts }. Every presenter wins one category: the categories
-  // go to different improvements, in the way that matches the most votes in total.
+  // responses[qi][token] = { picks: { [category]: optionId }, ts }. The categories go to different improvements
+  // (each improvement gets at least one), in the way that matches the most votes in total.
   const isCatAward = q => !!(q && q.type === 'award' && Array.isArray(q.categories) && q.categories.length);
   // a ballot counts when it picks a known improvement for every category
   // The people behind an improvement, from its "team" text: "Ann & Bo" gives two, "[Presenter] · [Team]"
@@ -1886,13 +1903,19 @@ body.notes-mode { background: #07062f; overflow: auto; }
       for (const c of C) counts[c.id][p[c.id]]++;
     }
     // With at least as many categories as improvements, every improvement wins at least one; with fewer, no
-    // improvement wins twice. Of those, the assignment with the most votes in total wins (ties: the first found).
+    // improvement wins twice. Of those, the assignment with the most votes in total wins. When several are equal,
+    // chance decides: a pick seeded by the votes themselves, so the big screen, the phones and the presenter view
+    // all land on the same one, and it only changes when the votes change.
     const everyone = C.length >= O.length;
-    let best = null, bestScore = -1;
+    let bests = [], bestScore = -1;
     const pick = [], used = new Map();
     (function walk(i, score) {
       if (C.length - i < (everyone ? O.filter(o => !used.get(o.id)).length : 0)) return;
-      if (i === C.length) { if (score > bestScore) { bestScore = score; best = pick.slice(); } return; }
+      if (i === C.length) {
+        if (score > bestScore) { bestScore = score; bests = []; }
+        if (score === bestScore) bests.push(pick.slice());
+        return;
+      }
       for (const o of O) {
         if (!everyone && used.get(o.id)) continue;
         pick.push(o.id); used.set(o.id, (used.get(o.id) || 0) + 1);
@@ -1900,7 +1923,12 @@ body.notes-mode { background: #07062f; overflow: auto; }
         pick.pop(); used.set(o.id, used.get(o.id) - 1);
       }
     })(0, 0);
-    const winners = C.map((c, i) => ({ category: c.id, label: c.label, award: c.award || `${c.label} Award`, icon: c.icon, prize: c.prize || q.prize || '', option: best[i], votes: counts[c.id][best[i]] }));
+    let h = 2166136261;
+    for (const ch of (q.id || '') + JSON.stringify(counts)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13;
+    const best = bests[(h >>> 0) % bests.length];
+    // tie: this award could have gone another way with the same votes, so chance decided it
+    const winners = C.map((c, i) => ({ category: c.id, label: c.label, award: c.award || `${c.label} Award`, icon: c.icon, prize: c.prize || q.prize || '', option: best[i], votes: counts[c.id][best[i]], tie: bests.some(b => b[i] !== best[i]) }));
     return { n, counts, winners };
   }
 
@@ -1941,7 +1969,7 @@ body.notes-mode { background: #07062f; overflow: auto; }
 
   // Improvement Awards: after each improvement presentation, phones rate it 1-5 on a few criteria.
   // responses[qi][token] = { ratings: { [criterion]: 1-5 }, ts }. There is no total and no ranking: the results
-  // show each improvement's strengths side by side, and every presenter gets two category awards.
+  // show each improvement's strengths side by side, and each improvement gets two category awards.
   const DEFAULT_CRITERIA = [
     { id: 'impact', label: 'Business Impact', icon: 'help:target', award: 'Business Impact Award' },
     { id: 'efficiency', label: 'Efficiency', icon: 'help:boost', award: 'Efficiency Award' },
@@ -3002,8 +3030,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
           const made = (q.options || []).find(o => o.correct);
           if (s.revealed && s.stats.n && made) parts.push(`<span>Spotted it: <b>${Math.round(100 * (s.counts[made.id] || 0) / s.stats.n)}%</b></span>`);
         } else if (s.cats) {
-          // the category awards: the presenter sees who wins what once it is revealed
-          if (s.revealed && s.stats.n) s.cats.winners.forEach(w => parts.push(`<span>${esc(w.award)}: <b>${esc(plain((q.options.find(o => o.id === w.option) || {}).label || ''))}</b></span>`));
+          // the category awards: who leads which award (as on the big screen), and who won it once revealed
+          if (s.stats.n) s.cats.winners.forEach(w => parts.push(`<span>${esc(w.award)}${s.revealed ? '' : ' (leading)'}: <b>${esc(plain((q.options.find(o => o.id === w.option) || {}).label || ''))}</b>${w.tie ? ' · tie, chance decided' : ''}</span>`));
         } else if (s.revealed && s.stats.n) parts.push(`<span>Top: <b>${esc(plain(s.stats.top))}</b> (${s.stats.topPct}%)</span>`);
       } else if (s.stage === 'lobby') parts.push(`<span><b>${s.connected || 0}</b> phones connected</span>`);
       else if (s.tug) parts.push(`<span>Phase: <b>${esc(s.tug.phase || 'ready')}</b></span>`, `<span>Players <b>${s.tug.players[0]}</b> vs <b>${s.tug.players[1]}</b></span>`, `<span>Pulls <b>${s.tug.taps[0]}</b> vs <b>${s.tug.taps[1]}</b></span>`);
@@ -4376,7 +4404,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     let awardsKey = '';
     function buildAwardsSlide(s) {
       const sl = s.slide || {};
-      $('titleblock').innerHTML = `${bouncy(sl.title || 'And the awards go to…', 'mid')}<p class="sub">${ph(sl.subtitle || (s.awards && s.awards.pick ? 'Everyone wins: one award each, for what stood out most' : 'Two category awards each, for the strongest scores compared with their own average'))}</p>`;
+      $('titleblock').innerHTML = `${bouncy(sl.title || 'And the awards go to…', 'mid')}<p class="sub">${ph(sl.subtitle || (s.awards && s.awards.pick ? 'One award each, for what stood out most' : 'Two category awards each, for the strongest scores compared with their own average'))}</p>`;
       $('content').innerHTML = `<div class="awd" id="awd"></div>`;
       $('source').textContent = 'Improvement Awards';
       $('ticker').innerHTML = '';
@@ -4500,27 +4528,28 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
           </div>
         </div>
         <div class="banner" id="banner"></div>`;
-      // With categories every presenter wins one award: the cards collect their award during the reveal, the
-      // footer lists the awards, and no shares or ranking are shown. Without: one winner, with the vote shares.
+      // With categories each story wins at least one award: while the votes come in, every card shows the award it
+      // leads right now, and at the reveal it collects its award with the prize. Without: one winner, with the shares.
       const cat = PulseCore.isCatAward(q);
       $('content').innerHTML = `
         <div class="aw ${cat ? 'cats' : ''}" id="aw">
           <div class="aw-cards" style="--n:${q.options.length}">
-            ${q.options.map((o, k) => nomineeCard(o, k, cat ? '<span class="aw-lead"></span><div class="aw-won"></div><div class="aw-live"><div class="aw-lbar"><i></i></div><b class="aw-lpct" data-v="0">0%</b></div>' : `
+            ${q.options.map((o, k) => nomineeCard(o, k, cat ? '<div class="aw-hold"></div><div class="aw-won"></div><div class="aw-live"><div class="aw-lbar"><i></i></div><b class="aw-lpct" data-v="0">0%</b><small class="aw-lof">of all votes</small></div>' : `
               <div class="aw-res"><div class="aw-bar"><i></i></div><span class="aw-pct">?</span></div>
               <div class="aw-ribbon">${TROPHY}<span>Winner${q.prize ? ` · ${ph(q.prize)}` : ''}</span></div>`, cat)).join('')}
           </div>
           <div class="card aw-foot st" style="--i:4">
             <div class="qr" id="awQr">${T.qrHtml()}</div>
             <div class="aw-count"><b id="k-n" data-v="0">0</b><span>votes in</span></div>
-            ${cat ? `<div class="aw-catlist">${q.categories.map(c => `<div class="aw-cat" data-c="${esc(c.id)}">${icon(c.icon || 'help:trophy')}<b>${esc(c.award || c.label + ' Award')}</b></div>`).join('')}</div>
-            <div class="aw-prize">${GIFT}<div><small>Every presenter wins</small><b>${ph(q.prize || '[Prize]')}</b></div></div>`
+            ${cat ? `<div class="aw-catlist">${q.categories.map((c, i) => `<div class="aw-cat" data-c="${esc(c.id)}" style="--ac:${tintOf(c, i)}">${icon(c.icon || 'help:trophy')}<b>${esc(c.award || c.label + ' Award')}</b></div>`).join('')}</div>
+            <div class="aw-prize">${GIFT}<div><small>Each award comes with</small><b>${ph(q.prize || '[Prize]')}</b></div></div>`
             : `<div class="aw-prize">${TROPHY}<div><small>The winner takes home</small><b>${ph(q.prize || '[Prize]')}</b></div></div>`}
           </div>
         </div>`;
       $('source').textContent = cat ? 'Improvement Awards' : 'Improvement Award';
       $('ticker').innerHTML = (s.ticker || []).map(j => `<span class="joke">${esc(j)}</span>`).join('');
       rolling = false;
+      holdShown = 0; clearTimeout(holdTimer);
       alignNames();
     }
     // Titles of different length: pad the shorter ones on top, so the presenters' names line up across the cards.
@@ -4533,28 +4562,24 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     }
     addEventListener('resize', () => alignNames());
     if (document.fonts) document.fonts.ready.then(() => alignNames());
-    // The live race while the votes come in: per improvement its share of all picks, who leads, and a "+n" for
-    // every new pick. The awards themselves stay secret until the reveal (every presenter wins one).
+    // The live race while the votes come in: per improvement its share of all picks with a "+n" for every new
+    // pick, and on each card the award it leads right now (see paintHolds).
     let liveSeen = {};
     function paintLive(s) {
       const C = s.cats && s.cats.counts, q = s.question;
       if (!C || !$('aw')) return;
       const tot = Object.fromEntries(q.options.map(o => [o.id, 0]));
       for (const per of Object.values(C)) for (const [id, v] of Object.entries(per || {})) if (id in tot) tot[id] += v;
-      const all = Object.values(tot).reduce((a, b) => a + b, 0), best = Math.max(0, ...Object.values(tot));
-      const top = best ? Object.keys(tot).filter(id => tot[id] === best) : [];
+      const all = Object.values(tot).reduce((a, b) => a + b, 0);
       const key = 'aw' + s.index;
       if (!liveSeen[key]) liveSeen = { [key]: {} };
       const seen = liveSeen[key];
       document.querySelectorAll('#aw .aw-card').forEach(card => {
         const id = card.dataset.id, v = tot[id] || 0, share = all ? 100 * v / all : 0;
-        const bar = card.querySelector('.aw-lbar i'), pct = card.querySelector('.aw-lpct'), lead = card.querySelector('.aw-lead');
+        const bar = card.querySelector('.aw-lbar i'), pct = card.querySelector('.aw-lpct');
         if (!bar) return;
         bar.style.width = share.toFixed(1) + '%';
         FX.tween(pct, Math.round(share), x => Math.round(x) + '%');
-        const on = top.includes(id), txt = on ? (top.length > 1 ? 'Neck and neck' : 'In the lead') : '';
-        card.classList.toggle('aw-leading', on);
-        if (lead.textContent !== txt) { lead.textContent = txt; lead.classList.remove('in'); void lead.offsetWidth; lead.classList.add('in'); }
         const d = seen[id] == null ? 0 : v - seen[id];
         seen[id] = v;
         if (d > 0) {
@@ -4565,6 +4590,68 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
           card.classList.remove('aw-tick'); void card.offsetWidth; card.classList.add('aw-tick');
         }
       });
+      paintHolds(s);
+    }
+    // Who leads which award right now: the same sum as the reveal (each story at least one award, the most votes in
+    // total, chance on a tie), so the badges show where the awards would go if the vote closed now. A badge flies to
+    // its new card when the lead changes. At most one move a second, so a flood of votes stays readable.
+    const TINTS = ['#ff9f43', '#3fd8c4', '#ff6fb5', '#b18cff', '#5fb8ff'];
+    const tintOf = (c, i) => (c && /^#[0-9a-f]{3,8}$/i.test(c.color || '') ? c.color : TINTS[i % TINTS.length]);
+    let holdShown = 0, holdTimer = 0;
+    const flying = {};
+    function paintHolds(s) {
+      const aw = $('aw');
+      if (!aw || !aw.classList.contains('cats')) return;
+      const wait = holdShown + 1000 - Date.now();
+      clearTimeout(holdTimer);
+      if (wait > 0) { holdTimer = setTimeout(() => latest && latest.question && latest.question.id === s.question.id && paintHolds(latest), wait); return; }
+      holdShown = Date.now();
+      const q = s.question, W = catWinners(s), order = q.categories.map(c => c.id);
+      const from = {};
+      aw.querySelectorAll('.aw-hb').forEach(b => {
+        const f = flying[b.dataset.c];
+        from[b.dataset.c] = (f ? f.ghost : b).getBoundingClientRect();
+      });
+      const moved = [];
+      for (const w of W) {
+        const i = order.indexOf(w.category), c = q.categories[i];
+        const card = aw.querySelector(`.aw-card[data-id="${CSS.escape(w.option)}"]`), box = card && card.querySelector('.aw-hold');
+        if (!box || !c) continue;
+        let b = aw.querySelector(`.aw-hb[data-c="${CSS.escape(w.category)}"]`);
+        if (!b) {
+          box.insertAdjacentHTML('beforeend', `<div class="aw-hb in" data-c="${esc(c.id)}" style="--ac:${tintOf(c, i)}"><span class="aw-hb-i">${icon(c.icon || 'help:trophy')}</span><div><small></small><b>${esc(c.award || c.label + ' Award')}</b></div></div>`);
+          b = box.lastElementChild;
+          b.addEventListener('animationend', () => b.classList.remove('in', 'land'));
+          card.classList.remove('aw-gain'); void card.offsetWidth; card.classList.add('aw-gain');
+        } else if (b.parentNode !== box) { b.classList.remove('in', 'land'); box.appendChild(b); moved.push([b, card]); }
+        b.classList.toggle('tie', !!w.tie);
+        b.querySelector('small').textContent = w.tie ? 'Tied · chance decides' : 'In the lead for';
+      }
+      aw.querySelectorAll('.aw-hb').forEach(b => { if (!W.some(w => w.category === b.dataset.c)) b.remove(); });
+      // keep the award order within a card; only touch the DOM when needed (moving an element restarts its animations)
+      aw.querySelectorAll('.aw-hold').forEach(box => {
+        const kids = [...box.children], sorted = kids.slice().sort((a, b) => order.indexOf(a.dataset.c) - order.indexOf(b.dataset.c));
+        if (sorted.some((x, i) => x !== kids[i])) sorted.forEach(x => { x.classList.remove('in', 'land'); box.appendChild(x); });
+      });
+      for (const [b, card] of moved) {
+        const c = b.dataset.c, a = from[c], z = b.getBoundingClientRect();
+        if (flying[c]) { clearTimeout(flying[c].t); flying[c].ghost.remove(); }
+        if (!a) continue;
+        const ghost = b.cloneNode(true);
+        ghost.classList.remove('in', 'land'); ghost.classList.add('aw-hb-fly');
+        ghost.style.setProperty('--lift', `calc(var(--u) * ${[-3.5, 3.5, -7, 7][moved.findIndex(m => m[0] === b) % 4]})`);   // crossing badges pass above and below each other
+        Object.assign(ghost.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' });
+        document.body.appendChild(ghost);
+        b.classList.add('wait'); b.classList.remove('land');
+        void ghost.offsetWidth;
+        Object.assign(ghost.style, { left: z.left + 'px', top: z.top + 'px', width: z.width + 'px', height: z.height + 'px' });
+        flying[c] = { ghost, t: setTimeout(() => {
+          ghost.remove(); delete flying[c];
+          b.classList.remove('wait'); void b.offsetWidth; b.classList.add('land');
+          card.classList.remove('aw-gain'); void card.offsetWidth; card.classList.add('aw-gain');
+          pulse.spike(.5);
+        }, 900) };
+      }
     }
     const winnersOf = s => {
       const best = Math.max(0, ...Object.values(s.counts));
@@ -4634,7 +4721,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       };
       later(step, 600);
     }
-    // ---------- the category awards: one drumroll per award, and every presenter wins one ----------
+    // ---------- the category awards: one drumroll per award, each story wins at least one ----------
     const catWinners = s => (s.cats && s.stats.n ? s.cats.winners : []);
     const optName = (q, id) => String((q.options.find(o => o.id === id) || {}).label || '').replace(/[\[\]]/g, '');
     const medal = (w, late) => `<div class="aw-medal ${late ? '' : 'in'}">${icon(w.icon || 'help:trophy')}<div><b>${esc(w.award)}</b>${w.prize ? `<small>${ph(w.prize)}</small>` : ''}</div></div>`;
@@ -4661,7 +4748,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         if (card) { card.classList.add('aw-got'); card.querySelector('.aw-won').insertAdjacentHTML('beforeend', medal(w, true)); }
         const chip = document.querySelector(`.aw-cat[data-c="${CSS.escape(w.category)}"]`); if (chip) chip.classList.add('done');
       }
-      setBanner('result', emphasise(q.winnerText || 'Congratulations! Every presenter wins an award'));
+      setBanner('result', emphasise(q.winnerText || 'Congratulations to our award winners!'));
     }
     // The reveal: per award a spotlight jumps between the improvements, slows down and lands on the winner, who gets
     // the award on the card. Each award takes AWARD_STEP_MS (the phones wait that long), then the finale.
@@ -4680,7 +4767,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         document.querySelectorAll('.aw-cat.now').forEach(c => c.classList.remove('now'));
         if (chip) chip.classList.add('now');
         cards.forEach(c => c.classList.remove('aw-win'));
-        setBanner('hint', `${j === W.length - 1 && W.length > 1 ? 'And the last one… ' : ''}The ${esc(w.award)} goes to…`);
+        setBanner('hint', w.tie ? `A tie for the ${esc(w.award)}! Chance decides…` : `${j === W.length - 1 && W.length > 1 ? 'And the last one… ' : ''}The ${esc(w.award)} goes to…`);
         const hops = cards.length * 2 + target;
         let i = 0, k = 0;
         const hop = () => {
@@ -4702,8 +4789,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
                 rolling = false;
                 cardsKey = JSON.stringify(catWinners(latest).map(x => x.option));
                 cards.forEach(c => c.classList.remove('aw-win'));
-                setBanner('result', emphasise(q.winnerText || 'Congratulations! Every presenter wins an award'));
-                slam('EVERYONE WINS!'); flashLights();
+                setBanner('result', emphasise(q.winnerText || 'Congratulations to our award winners!'));
+                slam('CONGRATULATIONS!'); flashLights();
                 $('deck').classList.remove('shake'); void $('deck').offsetWidth; $('deck').classList.add('shake');
                 later(() => { confetti.burst('cannons'); flashLights(); fireworks.start(); }, 500);
                 later(() => fireworks.stop(), 7000);
@@ -4725,7 +4812,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       $('awQr').parentElement.classList.toggle('call', n < 3);
       const cat = PulseCore.isCatAward(s.question);
       if (cat) paintLive(s);
-      const coming = cat ? 'Votes are coming in… who takes the lead? The awards stay secret until the reveal!' : 'Votes are coming in… the result stays secret until the reveal!';
+      const coming = cat ? 'Votes are coming in… who leads which award right now?' : 'Votes are coming in… the result stays secret until the reveal!';
       if (!s.revealed) {
         if (rolling) rolling = false;
         cardsKey = '';
@@ -4733,7 +4820,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
           cat ? clearCatResult() : clearAwardResult();
           const b = $('banner');
           b.className = 'banner hint'; b.dataset.k = '';
-          b.textContent = n ? coming : cat ? `Scan the code and pick a story for each award. Every presenter wins one!` : 'Scan the code and vote for the improvement that impressed you most';
+          b.textContent = n ? coming : cat ? 'Scan the code and pick a story for each award' : 'Scan the code and vote for the improvement that impressed you most';
           b.classList.remove('in'); void b.offsetWidth; b.classList.add('in');
         } else if (n && $('banner').textContent.startsWith('Scan')) $('banner').textContent = coming;
       } else if (revealedPrev === false) cat ? catRoll() : drumroll();
@@ -4978,7 +5065,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         const list = s.nominees || [];
         const cats = s.awardCats || [];
         C.innerHTML = `<div class="aw nominees"><div class="aw-cards" style="--n:${list.length}">${list.map((o, k) => nomineeCard(o, k, '', true, true)).join('')}</div>
-          ${cats.length ? `<div class="aw-catline st" style="--i:4"><span>After the stories you vote for ${cats.length} awards</span>${cats.map(c => `<div class="aw-cat">${icon(c.icon || 'help:trophy')}<b>${esc(c.award || c.label + ' Award')}</b></div>`).join('')}<span>Every presenter wins one</span></div>` : ''}</div>`;
+          ${cats.length ? `<div class="aw-catline st" style="--i:4"><span>After the stories you vote for ${cats.length} awards</span>${cats.map((c, i) => `<div class="aw-cat" style="--ac:${tintOf(c, i)}">${icon(c.icon || 'help:trophy')}<b>${esc(c.award || c.label + ' Award')}</b></div>`).join('')}</div>` : ''}</div>`;
         $('source').textContent = cats.length || (s.nominees && s.question === undefined && !s.slide.question) ? 'Improvement Awards' : 'Improvement Award';
         alignNames();
         nomineeFaces(s);
@@ -6171,7 +6258,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         });
       }
       paintCats(q);
-      $('doneText').textContent = 'Thanks for voting! The awards are revealed on the big screen, and every presenter wins one.';
+      $('doneText').textContent = 'Thanks for voting! Watch the big screen to see who leads which award.';
       if (s.mine && s.mine.picks && !editing) {
         $('chosen').innerHTML = `<div class="ct-mine">${q.categories.map(() => '<span><small></small><b></b></span>').join('')}</div>`;
         $('chosen').querySelectorAll('.ct-mine span').forEach((el, i) => {
@@ -6237,7 +6324,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         catTimer = setTimeout(() => render(), wait);
       } else if (W.length) {
         k = 'awc' + s.index;
-        $('wrapTitle').textContent = 'Every presenter wins!';
+        $('wrapTitle').textContent = 'The awards are in!';
         $('wrapText').innerHTML = '';
         W.forEach(w => {
           const line = document.createElement('span'); line.className = 'ct-won';

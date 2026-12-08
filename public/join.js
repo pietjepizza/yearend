@@ -375,7 +375,7 @@
         });
       }
       paintCats(q);
-      $('doneText').textContent = 'Thanks for voting! The awards are revealed on the big screen, and every presenter wins one.';
+      $('doneText').textContent = 'Thanks for voting! Watch the big screen to see who leads which award.';
       if (s.mine && s.mine.picks && !editing) {
         $('chosen').innerHTML = `<div class="ct-mine">${q.categories.map(() => '<span><small></small><b></b></span>').join('')}</div>`;
         $('chosen').querySelectorAll('.ct-mine span').forEach((el, i) => {
@@ -441,7 +441,7 @@
         catTimer = setTimeout(() => render(), wait);
       } else if (W.length) {
         k = 'awc' + s.index;
-        $('wrapTitle').textContent = 'Every presenter wins!';
+        $('wrapTitle').textContent = 'The awards are in!';
         $('wrapText').innerHTML = '';
         W.forEach(w => {
           const line = document.createElement('span'); line.className = 'ct-won';

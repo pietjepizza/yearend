@@ -181,8 +181,8 @@
       "nav": "03 Improvements",
       "number": "03",
       "title": "Improvement Awards",
-      "subtitle": "Three stories, one vote, an award for every presenter",
-      "notes": "Three colleagues share their improvement story, each with their own slide. Then one vote on the phones: for each award everyone picks the story that fits it best. Every presenter wins one of the awards."
+      "subtitle": "Three bright ideas. Your vote.",
+      "notes": "Three colleagues share their improvement story, each with their own slide. Then one vote on the phones: for each award everyone picks the story that fits it best."
     },
     {
       "type": "nominees",
@@ -217,7 +217,7 @@
       "type": "question",
       "question": "imp-vote",
       "nav": "Vote",
-      "notes": "The phones pick a story per award. Press Reveal (H): a drumroll per award, and every presenter wins one."
+      "notes": "The phones pick a story per award. While the votes come in, each card shows the award it leads right now. Press Reveal (H): a drumroll per award, and each card gets its award."
     },
     {
       "type": "section",
@@ -1169,7 +1169,7 @@
       "type": "award",
       "title": "Vote for the Improvement Awards",
       "context": "For each award, tap the story that fits it best. Anonymous.",
-      "prize": "[A prize for every presenter]",
+      "prize": "[Prize]",
       "timer": 0,
       "noWord": true,
       "categories": [

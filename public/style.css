@@ -915,29 +915,46 @@ body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
 .nominees .aw-cards:has(.aw-pic) { align-items: stretch; align-content: center; }
 .nominees .aw-card.aw-pic { justify-content: flex-start; min-height: 0; }
 /* the vote screen: smaller pictures, then the live race at the bottom of each card */
-.aw.cats .aw-art { width: calc(var(--u) * 5.6); height: calc(var(--u) * 5.6); border-radius: calc(var(--u) * 1.3); }
+.aw.cats .aw-art { width: calc(var(--u) * 4.5); height: calc(var(--u) * 4.5); border-radius: calc(var(--u) * 1.2); }
 .aw.cats .aw-art-n { width: calc(var(--u) * 2.1); height: calc(var(--u) * 2.1); font-size: calc(var(--u) * 1.05); }
 .aw.cats .aw-won:empty { display: none; }
+.aw.cats .aw-card { gap: calc(var(--u) * .8); }
+.aw.cats .aw-lpct { line-height: 1; }
 .aw-live { position: relative; margin-top: auto; display: flex; align-items: center; gap: calc(var(--u) * .9); max-height: calc(var(--u) * 4); transition: opacity .5s, max-height .6s var(--ease); }
 .aw-lbar { flex: 1; height: calc(var(--u) * 1.3); border-radius: 999px; background: rgba(255, 255, 255, .1); overflow: hidden; }
 .aw-lbar i { position: relative; display: block; height: 100%; width: 0; border-radius: inherit; overflow: hidden; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 55%, transparent), var(--c)); box-shadow: 0 0 calc(var(--u) * 1) color-mix(in srgb, var(--c) 60%, transparent); transition: width 1.2s var(--ease); }
 .aw-lbar i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent); transform: translateX(-100%); animation: lshine 2.8s ease-in-out infinite; }
 @keyframes lshine { 60%, 100% { transform: translateX(100%); } }
 .aw-lpct { font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 1.7); min-width: 3.4ch; text-align: right; color: var(--fg-2); transition: color .3s; }
-.aw-card.aw-leading .aw-lpct { color: var(--gold); }
-.aw-card.aw-leading .aw-lbar i { background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 55%, transparent), var(--gold)); box-shadow: 0 0 calc(var(--u) * 1.2) rgba(255, 196, 0, .55); }
-.aw .aw-card .aw-lead { position: absolute; top: calc(var(--u) * 1.3); right: calc(var(--u) * 1.3); display: none; align-items: center; padding: .25em .85em; border-radius: 999px; background: var(--gold); color: #1d1300; font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 1.05); box-shadow: 0 0 calc(var(--u) * 1.4) rgba(255, 196, 0, .45); transition: opacity .4s; }
-.aw .aw-card.aw-leading .aw-lead:not(:empty) { display: inline-flex; }
-.aw-lead.in { animation: chipin .5s var(--spring) both; }
-.aw-card.aw-leading { box-shadow: 0 0 calc(var(--u) * 1.8) rgba(255, 196, 0, .16); }
+.aw-lof { flex: none; font-size: calc(var(--u) * .9); color: var(--fg-3); margin-left: calc(var(--u) * -.4); }
+/* live: on each card the award it leads right now, in the award's own colour (gold stays for the real awards) */
+.aw.cats .aw-hold { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * .6); max-height: calc(var(--u) * 14); transition: opacity .5s, max-height .6s var(--ease); }
+.aw.cats .aw-hold:empty::before { content: 'Waiting for the first votes'; display: inline-flex; align-items: center; height: calc(var(--u) * 3.9); padding: 0 calc(var(--u) * 1.4); border-radius: calc(var(--u) * 1.2); border: 2px dashed var(--line); color: var(--fg-3); font-weight: 600; font-size: calc(var(--u) * 1.1); }
+.aw-hb { box-sizing: border-box; display: flex; align-items: center; gap: calc(var(--u) * .9); padding: calc(var(--u) * .45) calc(var(--u) * 1.5) calc(var(--u) * .45) calc(var(--u) * .45); border-radius: calc(var(--u) * 1.2);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--ac) 28%, #1a138a), color-mix(in srgb, var(--ac) 8%, #1a138a)); border: 1.5px solid color-mix(in srgb, var(--ac) 70%, transparent);
+  box-shadow: 0 0 calc(var(--u) * 1.6) color-mix(in srgb, var(--ac) 35%, transparent); white-space: nowrap; }
+.aw-hb-i { flex: none; display: grid; place-items: center; width: calc(var(--u) * 3.2); height: calc(var(--u) * 3.2); border-radius: 50%; background: var(--ac); color: #160f3a; box-shadow: 0 0 calc(var(--u) * 1.2) color-mix(in srgb, var(--ac) 70%, transparent); }
+.aw-hb-i .ico { width: 62%; height: auto; }
+.aw-hb small { display: block; font-weight: 700; font-size: calc(var(--u) * .85); letter-spacing: .08em; text-transform: uppercase; color: var(--ac); }
+.aw-hb b { display: block; font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 1.75); line-height: 1.1; color: #fff; }
+.aw-hb.tie { border-style: dashed; }
+.aw-hb.in { animation: chipin .6s var(--spring) both; }
+.aw-hb.wait { visibility: hidden; }
+.aw-hb.land { animation: hbland .8s var(--spring); }
+@keyframes hbland { 0% { transform: scale(1.18); box-shadow: 0 0 calc(var(--u) * 3.5) var(--ac); } }
+.aw-hb-fly { position: fixed; z-index: 60; margin: 0; pointer-events: none; transition: left .85s cubic-bezier(.5, 0, .2, 1), top .85s cubic-bezier(.5, 0, .2, 1), width .85s, height .85s; animation: hbfly .85s ease-in-out; }
+@keyframes hbfly { 50% { transform: translateY(var(--lift, 0)) scale(1.12) rotate(-2deg); box-shadow: 0 calc(var(--u) * 1.4) calc(var(--u) * 3) rgba(0, 0, 30, .5), 0 0 calc(var(--u) * 3) var(--ac); } }
+.aw-card.aw-gain { animation: awgain 1s ease-out; }
+@keyframes awgain { 25% { box-shadow: 0 0 calc(var(--u) * 3) rgba(255, 255, 255, .35); } }
+.aw-cat[style*="--ac"] .ico { color: var(--ac); }
+.aw-cat.done .ico { color: var(--gold); }
 .aw-plus { position: absolute; right: 0; bottom: 100%; font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 1.5); color: #fff; text-shadow: 0 0 calc(var(--u) * .8) var(--c); pointer-events: none; animation: plusup 1.4s var(--ease) forwards; }
 @keyframes plusup { 0% { opacity: 0; transform: translateY(calc(var(--u) * .6)) scale(.7); } 20% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(calc(var(--u) * -2.4)); } }
 .aw-card.aw-tick { animation: awtick .9s ease-out; }
 @keyframes awtick { 25% { box-shadow: 0 0 calc(var(--u) * 2.6) color-mix(in srgb, var(--c) 55%, transparent); } }
 /* at the reveal the race steps aside for the awards */
 .aw.aw-out .aw-live { opacity: 0; max-height: 0; margin-top: 0; }
-.aw.aw-out .aw-card .aw-lead { opacity: 0; }
-.aw.aw-out .aw-card.aw-leading { box-shadow: none; }
+.aw.aw-out .aw-hold { opacity: 0; max-height: 0; margin-top: 0; overflow: hidden; }
 .aw-art .acc { color: var(--gold); }
 .aw-art .bar, .aw-art .needle, .aw-art .badge { transform-box: fill-box; }
 .aw-art .bar { transform-origin: 50% 100%; }

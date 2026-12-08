@@ -111,8 +111,8 @@
           const made = (q.options || []).find(o => o.correct);
           if (s.revealed && s.stats.n && made) parts.push(`<span>Spotted it: <b>${Math.round(100 * (s.counts[made.id] || 0) / s.stats.n)}%</b></span>`);
         } else if (s.cats) {
-          // the category awards: the presenter sees who wins what once it is revealed
-          if (s.revealed && s.stats.n) s.cats.winners.forEach(w => parts.push(`<span>${esc(w.award)}: <b>${esc(plain((q.options.find(o => o.id === w.option) || {}).label || ''))}</b></span>`));
+          // the category awards: who leads which award (as on the big screen), and who won it once revealed
+          if (s.stats.n) s.cats.winners.forEach(w => parts.push(`<span>${esc(w.award)}${s.revealed ? '' : ' (leading)'}: <b>${esc(plain((q.options.find(o => o.id === w.option) || {}).label || ''))}</b>${w.tie ? ' · tie, chance decided' : ''}</span>`));
         } else if (s.revealed && s.stats.n) parts.push(`<span>Top: <b>${esc(plain(s.stats.top))}</b> (${s.stats.topPct}%)</span>`);
       } else if (s.stage === 'lobby') parts.push(`<span><b>${s.connected || 0}</b> phones connected</span>`);
       else if (s.tug) parts.push(`<span>Phase: <b>${esc(s.tug.phase || 'ready')}</b></span>`, `<span>Players <b>${s.tug.players[0]}</b> vs <b>${s.tug.players[1]}</b></span>`, `<span>Pulls <b>${s.tug.taps[0]}</b> vs <b>${s.tug.taps[1]}</b></span>`);

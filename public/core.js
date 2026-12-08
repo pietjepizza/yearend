@@ -127,8 +127,8 @@
   }
 
   // The Improvement Award vote with categories: one ballot, and per category every phone picks an improvement.
-  // responses[qi][token] = { picks: { [category]: optionId }, ts }. Every presenter wins one category: the categories
-  // go to different improvements, in the way that matches the most votes in total.
+  // responses[qi][token] = { picks: { [category]: optionId }, ts }. The categories go to different improvements
+  // (each improvement gets at least one), in the way that matches the most votes in total.
   const isCatAward = q => !!(q && q.type === 'award' && Array.isArray(q.categories) && q.categories.length);
   // a ballot counts when it picks a known improvement for every category
   // The people behind an improvement, from its "team" text: "Ann & Bo" gives two, "[Presenter] · [Team]"
@@ -158,13 +158,19 @@
       for (const c of C) counts[c.id][p[c.id]]++;
     }
     // With at least as many categories as improvements, every improvement wins at least one; with fewer, no
-    // improvement wins twice. Of those, the assignment with the most votes in total wins (ties: the first found).
+    // improvement wins twice. Of those, the assignment with the most votes in total wins. When several are equal,
+    // chance decides: a pick seeded by the votes themselves, so the big screen, the phones and the presenter view
+    // all land on the same one, and it only changes when the votes change.
     const everyone = C.length >= O.length;
-    let best = null, bestScore = -1;
+    let bests = [], bestScore = -1;
     const pick = [], used = new Map();
     (function walk(i, score) {
       if (C.length - i < (everyone ? O.filter(o => !used.get(o.id)).length : 0)) return;
-      if (i === C.length) { if (score > bestScore) { bestScore = score; best = pick.slice(); } return; }
+      if (i === C.length) {
+        if (score > bestScore) { bestScore = score; bests = []; }
+        if (score === bestScore) bests.push(pick.slice());
+        return;
+      }
       for (const o of O) {
         if (!everyone && used.get(o.id)) continue;
         pick.push(o.id); used.set(o.id, (used.get(o.id) || 0) + 1);
@@ -172,7 +178,12 @@
         pick.pop(); used.set(o.id, used.get(o.id) - 1);
       }
     })(0, 0);
-    const winners = C.map((c, i) => ({ category: c.id, label: c.label, award: c.award || `${c.label} Award`, icon: c.icon, prize: c.prize || q.prize || '', option: best[i], votes: counts[c.id][best[i]] }));
+    let h = 2166136261;
+    for (const ch of (q.id || '') + JSON.stringify(counts)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13;
+    const best = bests[(h >>> 0) % bests.length];
+    // tie: this award could have gone another way with the same votes, so chance decided it
+    const winners = C.map((c, i) => ({ category: c.id, label: c.label, award: c.award || `${c.label} Award`, icon: c.icon, prize: c.prize || q.prize || '', option: best[i], votes: counts[c.id][best[i]], tie: bests.some(b => b[i] !== best[i]) }));
     return { n, counts, winners };
   }
 
@@ -213,7 +224,7 @@
 
   // Improvement Awards: after each improvement presentation, phones rate it 1-5 on a few criteria.
   // responses[qi][token] = { ratings: { [criterion]: 1-5 }, ts }. There is no total and no ranking: the results
-  // show each improvement's strengths side by side, and every presenter gets two category awards.
+  // show each improvement's strengths side by side, and each improvement gets two category awards.
   const DEFAULT_CRITERIA = [
     { id: 'impact', label: 'Business Impact', icon: 'help:target', award: 'Business Impact Award' },
     { id: 'efficiency', label: 'Efficiency', icon: 'help:boost', award: 'Efficiency Award' },
