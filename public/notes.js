@@ -22,7 +22,7 @@
     if (s.stage === 'slide' && s.slide && s.slide.type === 'film') return 'Film';
     if (s.stage === 'slide' && s.slide && s.slide.type === 'local') return 'Slide from this laptop';
     if (s.stage === 'slide' && s.slide && s.slide.type === 'presenting') return 'Improvement Awards · presentation';
-    if (s.stage === 'question') return s.question.type === 'award' ? 'Award vote' : s.group === 'checkin' ? `Check-in poll ${s.qn} of ${s.qtotal}` : s.group === 'ai' ? `AI warm-up ${s.qn} of ${s.qtotal}` : `Poll ${s.qn} of ${s.qtotal}`;
+    if (s.stage === 'question') return s.question.type === 'award' ? 'Award vote' : (s.group === 'checkin' ? 'Check-in poll' : s.group === 'ai' ? 'AI warm-up' : 'Poll') + (s.qtotal > 1 ? ` ${s.qn} of ${s.qtotal}` : '');
     if (s.stage === 'slide') return s.slide && s.slide.type === 'qa' ? 'Live Q&A' : s.slide && s.slide.type === 'tug' ? 'Tug of war' : s.slide && s.slide.type === 'kudos' ? 'Kudos wall' : 'Slide';
     return KIND[s.stage] || s.stage;
   }

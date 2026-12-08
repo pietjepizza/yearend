@@ -233,8 +233,9 @@
       }
       const checkin = s.group === 'checkin';
       const ai = s.group === 'ai', imp = q.type === 'rate';
-      $('step').textContent = award ? 'Award' : imp ? `Vote ${s.qn} of ${s.qtotal}` : checkin ? `Check-in ${s.qn} of ${s.qtotal}` : ai ? `AI ${s.qn} of ${s.qtotal}` : `Q${s.qn} of ${s.qtotal}`;
-      $('qk').textContent = cat ? 'Improvement Awards' : award ? 'Improvement Award' : imp ? `Improvement ${s.qn} of ${s.qtotal}` : checkin ? 'February check-in' : ai ? `AI warm-up ${s.qn} of ${s.qtotal}` : `Question ${s.qn}`;
+      const one = s.qtotal < 2;   // a group with a single question: no "1 of 1"
+      $('step').textContent = award ? 'Award' : imp ? `Vote ${s.qn} of ${s.qtotal}` : checkin ? (one ? 'Check-in' : `Check-in ${s.qn} of ${s.qtotal}`) : ai ? (one ? 'AI warm-up' : `AI ${s.qn} of ${s.qtotal}`) : one ? 'Poll' : `Q${s.qn} of ${s.qtotal}`;
+      $('qk').textContent = cat ? 'Improvement Awards' : award ? 'Improvement Award' : imp ? `Improvement ${s.qn} of ${s.qtotal}` : checkin ? 'February check-in' : ai ? (one ? 'AI warm-up' : `AI warm-up ${s.qn} of ${s.qtotal}`) : one ? 'Question' : `Question ${s.qn}`;
       // Improvement Awards: rate the improvement 1-5 on every criterion
       if (q.type === 'rate' && !PulseCore.isPick(q)) return renderRate(q);   // one-tap mode uses the normal poll screen
       if (cat) return renderCats(q);

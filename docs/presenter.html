@@ -2762,7 +2762,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     if (s.stage === 'slide' && s.slide && s.slide.type === 'film') return 'Film';
     if (s.stage === 'slide' && s.slide && s.slide.type === 'local') return 'Slide from this laptop';
     if (s.stage === 'slide' && s.slide && s.slide.type === 'presenting') return 'Improvement Awards · presentation';
-    if (s.stage === 'question') return s.question.type === 'award' ? 'Award vote' : s.group === 'checkin' ? `Check-in poll ${s.qn} of ${s.qtotal}` : s.group === 'ai' ? `AI warm-up ${s.qn} of ${s.qtotal}` : `Poll ${s.qn} of ${s.qtotal}`;
+    if (s.stage === 'question') return s.question.type === 'award' ? 'Award vote' : (s.group === 'checkin' ? 'Check-in poll' : s.group === 'ai' ? 'AI warm-up' : 'Poll') + (s.qtotal > 1 ? ` ${s.qn} of ${s.qtotal}` : '');
     if (s.stage === 'slide') return s.slide && s.slide.type === 'qa' ? 'Live Q&A' : s.slide && s.slide.type === 'tug' ? 'Tug of war' : s.slide && s.slide.type === 'kudos' ? 'Kudos wall' : 'Slide';
     return KIND[s.stage] || s.stage;
   }
@@ -3002,6 +3002,9 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     let lastTicker = '', lastN = null, revealedPrev = null, cardsKey = '', titleKey = '';
     let timers = [];
     const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+    // the round badge next to a question: "Q2 of 3", "AI1 of 4"; a group with one question shows just its kind
+    const qbadge = s => s.qtotal < 2 ? `<b>${s.group === 'ai' ? 'AI' : 'Poll'}</b>`
+      : `<b>${s.group === 'checkin' ? s.qn : s.group === 'ai' ? 'AI' + s.qn : 'Q' + s.qn}</b><span>of ${s.qtotal}</span>`;
     const cloudEls = new Map();
 
     // ---------- string lights (flash on every vote) ----------
@@ -3044,7 +3047,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       $('event').textContent = s.event;
       $('holiday').innerHTML = countdownChip(s);
       renderChapters(s);
-      const label = s.stage === 'question' ? (s.question.type === 'award' ? 'Award vote' : s.group === 'checkin' ? `Check-in ${s.qn} of ${s.qtotal}` : s.group === 'ai' ? `AI ${s.qn} of ${s.qtotal}` : `Q${s.qn} of ${s.qtotal}`) : s.nav || LABELS[s.stage] || '';
+      const label = s.stage === 'question' ? (s.question.type === 'award' ? 'Award vote' : s.qtotal < 2 ? (s.group === 'checkin' ? 'Check-in' : s.group === 'ai' ? 'AI warm-up' : 'Poll') : s.group === 'checkin' ? `Check-in ${s.qn} of ${s.qtotal}` : s.group === 'ai' ? `AI ${s.qn} of ${s.qtotal}` : `Q${s.qn} of ${s.qtotal}`) : s.nav || LABELS[s.stage] || '';
       $('pager').textContent = `${s.index + 1} / ${s.stepCount}`;
       $('ctlLabel').textContent = label;
       $('ctlReveal').hidden = s.stage !== 'question' && !s.tug;
@@ -3538,7 +3541,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       const q = s.question, scored = q.options.some(o => typeof o.score === 'number');
       $('titleblock').innerHTML = `
         <div class="qrow">
-          <div class="qbadge"><b>${s.group === 'checkin' ? s.qn : s.group === 'ai' ? 'AI' + s.qn : 'Q' + s.qn}</b><span>of ${s.qtotal}</span></div>
+          <div class="qbadge">${qbadge(s)}</div>
           <div class="qtext"><h1 id="qtitle">${esc(q.title)}</h1>${q.context ? `<div class="ctx">${esc(q.context)}</div>` : ''}</div>
           <div class="timer" id="timer" hidden>
             <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="t-bg" cx="50" cy="50" r="42"/><circle class="t-fg" id="tfg" cx="50" cy="50" r="42" pathLength="100"/></svg>
@@ -3671,7 +3674,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     // The question header shared by the AI warm-up screens: badge, title, context, timer and banner.
     const qHead = (s, q) => `
         <div class="qrow">
-          <div class="qbadge"><b>${s.group === 'checkin' ? s.qn : s.group === 'ai' ? 'AI' + s.qn : 'Q' + s.qn}</b><span>of ${s.qtotal}</span></div>
+          <div class="qbadge">${qbadge(s)}</div>
           <div class="qtext"><h1 id="qtitle">${esc(q.title)}</h1>${q.context ? `<div class="ctx">${esc(q.context)}</div>` : ''}</div>
           <div class="timer" id="timer" hidden>
             <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="t-bg" cx="50" cy="50" r="42"/><circle class="t-fg" id="tfg" cx="50" cy="50" r="42" pathLength="100"/></svg>
@@ -5747,8 +5750,9 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       }
       const checkin = s.group === 'checkin';
       const ai = s.group === 'ai', imp = q.type === 'rate';
-      $('step').textContent = award ? 'Award' : imp ? `Vote ${s.qn} of ${s.qtotal}` : checkin ? `Check-in ${s.qn} of ${s.qtotal}` : ai ? `AI ${s.qn} of ${s.qtotal}` : `Q${s.qn} of ${s.qtotal}`;
-      $('qk').textContent = cat ? 'Improvement Awards' : award ? 'Improvement Award' : imp ? `Improvement ${s.qn} of ${s.qtotal}` : checkin ? 'February check-in' : ai ? `AI warm-up ${s.qn} of ${s.qtotal}` : `Question ${s.qn}`;
+      const one = s.qtotal < 2;   // a group with a single question: no "1 of 1"
+      $('step').textContent = award ? 'Award' : imp ? `Vote ${s.qn} of ${s.qtotal}` : checkin ? (one ? 'Check-in' : `Check-in ${s.qn} of ${s.qtotal}`) : ai ? (one ? 'AI warm-up' : `AI ${s.qn} of ${s.qtotal}`) : one ? 'Poll' : `Q${s.qn} of ${s.qtotal}`;
+      $('qk').textContent = cat ? 'Improvement Awards' : award ? 'Improvement Award' : imp ? `Improvement ${s.qn} of ${s.qtotal}` : checkin ? 'February check-in' : ai ? (one ? 'AI warm-up' : `AI warm-up ${s.qn} of ${s.qtotal}`) : one ? 'Question' : `Question ${s.qn}`;
       // Improvement Awards: rate the improvement 1-5 on every criterion
       if (q.type === 'rate' && !PulseCore.isPick(q)) return renderRate(q);   // one-tap mode uses the normal poll screen
       if (cat) return renderCats(q);

@@ -73,6 +73,9 @@
     let lastTicker = '', lastN = null, revealedPrev = null, cardsKey = '', titleKey = '';
     let timers = [];
     const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+    // the round badge next to a question: "Q2 of 3", "AI1 of 4"; a group with one question shows just its kind
+    const qbadge = s => s.qtotal < 2 ? `<b>${s.group === 'ai' ? 'AI' : 'Poll'}</b>`
+      : `<b>${s.group === 'checkin' ? s.qn : s.group === 'ai' ? 'AI' + s.qn : 'Q' + s.qn}</b><span>of ${s.qtotal}</span>`;
     const cloudEls = new Map();
 
     // ---------- string lights (flash on every vote) ----------
@@ -115,7 +118,7 @@
       $('event').textContent = s.event;
       $('holiday').innerHTML = countdownChip(s);
       renderChapters(s);
-      const label = s.stage === 'question' ? (s.question.type === 'award' ? 'Award vote' : s.group === 'checkin' ? `Check-in ${s.qn} of ${s.qtotal}` : s.group === 'ai' ? `AI ${s.qn} of ${s.qtotal}` : `Q${s.qn} of ${s.qtotal}`) : s.nav || LABELS[s.stage] || '';
+      const label = s.stage === 'question' ? (s.question.type === 'award' ? 'Award vote' : s.qtotal < 2 ? (s.group === 'checkin' ? 'Check-in' : s.group === 'ai' ? 'AI warm-up' : 'Poll') : s.group === 'checkin' ? `Check-in ${s.qn} of ${s.qtotal}` : s.group === 'ai' ? `AI ${s.qn} of ${s.qtotal}` : `Q${s.qn} of ${s.qtotal}`) : s.nav || LABELS[s.stage] || '';
       $('pager').textContent = `${s.index + 1} / ${s.stepCount}`;
       $('ctlLabel').textContent = label;
       $('ctlReveal').hidden = s.stage !== 'question' && !s.tug;
@@ -609,7 +612,7 @@
       const q = s.question, scored = q.options.some(o => typeof o.score === 'number');
       $('titleblock').innerHTML = `
         <div class="qrow">
-          <div class="qbadge"><b>${s.group === 'checkin' ? s.qn : s.group === 'ai' ? 'AI' + s.qn : 'Q' + s.qn}</b><span>of ${s.qtotal}</span></div>
+          <div class="qbadge">${qbadge(s)}</div>
           <div class="qtext"><h1 id="qtitle">${esc(q.title)}</h1>${q.context ? `<div class="ctx">${esc(q.context)}</div>` : ''}</div>
           <div class="timer" id="timer" hidden>
             <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="t-bg" cx="50" cy="50" r="42"/><circle class="t-fg" id="tfg" cx="50" cy="50" r="42" pathLength="100"/></svg>
@@ -742,7 +745,7 @@
     // The question header shared by the AI warm-up screens: badge, title, context, timer and banner.
     const qHead = (s, q) => `
         <div class="qrow">
-          <div class="qbadge"><b>${s.group === 'checkin' ? s.qn : s.group === 'ai' ? 'AI' + s.qn : 'Q' + s.qn}</b><span>of ${s.qtotal}</span></div>
+          <div class="qbadge">${qbadge(s)}</div>
           <div class="qtext"><h1 id="qtitle">${esc(q.title)}</h1>${q.context ? `<div class="ctx">${esc(q.context)}</div>` : ''}</div>
           <div class="timer" id="timer" hidden>
             <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="t-bg" cx="50" cy="50" r="42"/><circle class="t-fg" id="tfg" cx="50" cy="50" r="42" pathLength="100"/></svg>
