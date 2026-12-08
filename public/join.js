@@ -270,6 +270,7 @@
             choice = o.id; markChoice();
             $('send').disabled = false; $('err').hidden = true;
             if (navigator.vibrate) navigator.vibrate(10);
+            showSend();
           };
           $('opts').appendChild(b);
         });
@@ -332,10 +333,13 @@
       $('send').textContent = left ? `Rate all ${crit.length} (${left} to go)` : 'Lock in my ratings';
     }
 
-    // ---------- Improvement Awards with categories: one ballot, an improvement per category ----------
-    let picks = {}, catKey = '', catTimer = 0;
+    // ---------- Improvement Awards with categories: one award at a time, an improvement per award ----------
+    // Tabs on top show the awards and what was picked; the panel below shows one award with a big button per
+    // improvement. A tap picks it and moves on to the next open award, so the whole ballot fits on one screen.
+    let picks = {}, catKey = '', catTimer = 0, catStep = 0, catNext = 0;
     const revealAt = {}, sawOpen = {};
     const plainLabel = o => String((o && o.label) || '').replace(/[\[\]]/g, '');
+    const shortAward = c => String(c.award || c.label || '').replace(/[\[\]]/g, '').replace(/\s*award$/i, '');
     function renderCats(q) {
       $('step').textContent = 'Award';
       $('qt').textContent = q.title;
@@ -345,24 +349,29 @@
       const key = 'aw' + s.index;
       sawOpen[key] = true; delete revealAt[key];   // seen open: at the reveal this phone waits for the drumroll
       if (catKey !== String(s.index)) {
-        catKey = String(s.index); rateKey = '';
+        catKey = String(s.index); rateKey = ''; clearTimeout(catNext);
         picks = s.mine && s.mine.picks ? { ...s.mine.picks } : {};
-        $('rateBox').innerHTML = q.categories.map((c, i) => `
-          <div class="ct-row st" style="--i:${i + 2}">
-            <div class="ct-l">${icon(c.icon || 'help:trophy')}<div><b></b><small></small></div></div>
-            <div class="ct-btns" role="radiogroup" style="--n:${q.options.length}">${q.options.map((o, k) => `
-              <button type="button" role="radio" style="--c:${LANES[k % LANES.length]}">${orbText(LANES[k % LANES.length], String(k + 1))}<span></span></button>`).join('')}</div>
-          </div>`).join('');
-        $('rateBox').querySelectorAll('.ct-row').forEach((row, i) => {
+        catStep = Math.max(0, q.categories.findIndex(c => !picks[c.id]));
+        $('rateBox').innerHTML = `
+          <div class="ct-steps st" style="--i:2;--n:${q.categories.length}" role="tablist">${q.categories.map(() => `
+            <button type="button" class="ct-step" role="tab"><span class="ct-si"></span><span class="ct-sl"></span><b class="ct-got"></b></button>`).join('')}</div>
+          <div class="ct-panel st" style="--i:3">
+            <div class="ct-l"><span class="ct-ico"></span><div><b></b><small></small></div></div>
+            <div class="ct-opts" role="radiogroup">${q.options.map((o, k) => `
+              <button type="button" role="radio" style="--c:${LANES[k % LANES.length]}">${orbText(LANES[k % LANES.length], String(k + 1))}<span><b></b><small></small></span></button>`).join('')}</div>
+          </div>`;
+        $('rateBox').querySelectorAll('.ct-step').forEach((b, i) => {
           const c = q.categories[i];
-          row.dataset.c = c.id;
-          row.querySelector('.ct-l b').textContent = c.label;
-          row.querySelector('.ct-l small').textContent = c.hint || c.award || '';
-          row.querySelectorAll('button').forEach((b, k) => {
-            b.dataset.o = q.options[k].id;
-            b.querySelector('span').textContent = plainLabel(q.options[k]);
-            b.onclick = () => { picks[c.id] = b.dataset.o; paintCats(q); $('err').hidden = true; if (navigator.vibrate) navigator.vibrate(8); };
-          });
+          b.querySelector('.ct-si').innerHTML = icon(c.icon || 'help:trophy');
+          b.querySelector('.ct-sl').textContent = shortAward(c);
+          b.onclick = () => { clearTimeout(catNext); if (catStep !== i) { catStep = i; paintCats(q, true); } };
+        });
+        $('rateBox').querySelectorAll('.ct-opts button').forEach((b, k) => {
+          const o = q.options[k];
+          b.dataset.o = o.id;
+          b.querySelector('b').textContent = plainLabel(o);
+          b.querySelector('small').textContent = String(o.team || '').replace(/[\[\]]/g, '');
+          b.onclick = () => chooseCat(q, o.id);
         });
       }
       paintCats(q);
@@ -377,15 +386,43 @@
         show('done');
       } else show('pick');
     }
-    function paintCats(q) {
-      $('rateBox').querySelectorAll('.ct-row').forEach(row => {
-        const v = picks[row.dataset.c];
-        row.classList.toggle('set', !!v);
-        row.querySelectorAll('button').forEach(b => { b.classList.toggle('pick', b.dataset.o === v); b.setAttribute('aria-checked', b.dataset.o === v); });
+    // the button sits below the answers: once there is something to send, make sure it is in view
+    const showSend = () => { const r = $('send').getBoundingClientRect(); if (r.bottom > innerHeight - 8) $('send').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+    function chooseCat(q, id) {
+      picks[q.categories[catStep].id] = id;
+      $('err').hidden = true;
+      if (navigator.vibrate) navigator.vibrate(8);
+      paintCats(q);
+      clearTimeout(catNext);
+      // on to the next award that still needs a pick; when all are done, bring the button into view
+      const n = q.categories.length;
+      for (let d = 1; d < n; d++) {
+        const j = (catStep + d) % n;
+        if (!picks[q.categories[j].id]) { catNext = setTimeout(() => { catStep = j; paintCats(q, true); }, 380); return; }
+      }
+      catNext = setTimeout(showSend, 250);
+    }
+    function paintCats(q, moved) {
+      const box = $('rateBox'), c = q.categories[catStep] || q.categories[0];
+      box.querySelectorAll('.ct-step').forEach((b, i) => {
+        const v = picks[q.categories[i].id], k = q.options.findIndex(o => o.id === v);
+        b.classList.toggle('on', i === catStep);
+        b.classList.toggle('set', k >= 0);
+        b.setAttribute('aria-selected', i === catStep);
+        b.querySelector('.ct-got').textContent = k < 0 ? '' : String(k + 1);
       });
-      const left = q.categories.filter(c => !picks[c.id]).length;
+      const panel = box.querySelector('.ct-panel');
+      if (panel.dataset.c !== c.id) {
+        panel.dataset.c = c.id;
+        panel.querySelector('.ct-ico').innerHTML = icon(c.icon || 'help:trophy');
+        panel.querySelector('.ct-l b').textContent = c.label;
+        panel.querySelector('.ct-l small').textContent = c.hint || c.award || '';
+        if (moved) { panel.classList.remove('swap'); void panel.offsetWidth; panel.classList.add('swap'); }
+      }
+      box.querySelectorAll('.ct-opts button').forEach(b => { const on = b.dataset.o === picks[c.id]; b.classList.toggle('pick', on); b.setAttribute('aria-checked', on); });
+      const left = q.categories.filter(x => !picks[x.id]).length;
       $('send').disabled = left > 0;
-      $('send').textContent = left ? `Pick one for every award (${left} to go)` : 'Lock in my votes';
+      $('send').textContent = left ? `${left} award${left > 1 ? 's' : ''} to go` : 'Lock in my votes';
     }
     // The reveal: a phone that had the vote open waits while the big screen rolls the drums for each award, so it
     // does not spoil the surprise; a phone that joins later sees the winners at once.

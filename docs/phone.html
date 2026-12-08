@@ -798,7 +798,7 @@ body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
 .field input::placeholder { color: var(--fg-3); font-weight: 500; }
 .err { color: #ff9aa9; font-size: 14px; font-weight: 600; margin: 14px 0 0; }
 
-.cta-wrap { position: sticky; bottom: 0; z-index: 5; margin: 6px -16px 0; padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(180deg, rgba(5, 4, 42, 0), rgba(5, 4, 42, .97) 30%, #05042a 62%); }
+.cta-wrap { position: relative; z-index: 5; margin: 6px -16px 0; padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(180deg, rgba(5, 4, 42, 0), rgba(5, 4, 42, .97) 30%, #05042a 62%); }
 .cta { display: block; width: 100%; max-width: 480px; margin: 0 auto; padding: 15px; font-family: var(--display); font-size: 19px; font-weight: 700; border: 0; border-radius: 14px; background: linear-gradient(90deg, var(--sky), var(--blue)); color: #fff; box-shadow: 0 0 22px rgba(95, 184, 255, .5); transition: transform .1s, opacity .2s; }
 .cta:not(:disabled):active { transform: scale(.98); }
 .cta:disabled { background: #2a3a8c; color: rgba(255, 255, 255, .5); box-shadow: none; }   /* solid, so nothing shows through when it sticks over the page */
@@ -1054,6 +1054,30 @@ body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
 /* cards with a picture: same height, content from the top so pictures and titles line up */
 .nominees .aw-cards:has(.aw-pic) { align-items: stretch; align-content: center; }
 .nominees .aw-card.aw-pic { justify-content: flex-start; min-height: 0; }
+/* the vote screen: smaller pictures, then the live race at the bottom of each card */
+.aw.cats .aw-art { width: calc(var(--u) * 5.6); height: calc(var(--u) * 5.6); border-radius: calc(var(--u) * 1.3); }
+.aw.cats .aw-art-n { width: calc(var(--u) * 2.1); height: calc(var(--u) * 2.1); font-size: calc(var(--u) * 1.05); }
+.aw.cats .aw-won:empty { display: none; }
+.aw-live { position: relative; margin-top: auto; display: flex; align-items: center; gap: calc(var(--u) * .9); max-height: calc(var(--u) * 4); transition: opacity .5s, max-height .6s var(--ease); }
+.aw-lbar { flex: 1; height: calc(var(--u) * 1.3); border-radius: 999px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.aw-lbar i { position: relative; display: block; height: 100%; width: 0; border-radius: inherit; overflow: hidden; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 55%, transparent), var(--c)); box-shadow: 0 0 calc(var(--u) * 1) color-mix(in srgb, var(--c) 60%, transparent); transition: width 1.2s var(--ease); }
+.aw-lbar i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent); transform: translateX(-100%); animation: lshine 2.8s ease-in-out infinite; }
+@keyframes lshine { 60%, 100% { transform: translateX(100%); } }
+.aw-lpct { font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 1.7); min-width: 3.4ch; text-align: right; color: var(--fg-2); transition: color .3s; }
+.aw-card.aw-leading .aw-lpct { color: var(--gold); }
+.aw-card.aw-leading .aw-lbar i { background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 55%, transparent), var(--gold)); box-shadow: 0 0 calc(var(--u) * 1.2) rgba(255, 196, 0, .55); }
+.aw .aw-card .aw-lead { position: absolute; top: calc(var(--u) * 1.3); right: calc(var(--u) * 1.3); display: none; align-items: center; padding: .25em .85em; border-radius: 999px; background: var(--gold); color: #1d1300; font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 1.05); box-shadow: 0 0 calc(var(--u) * 1.4) rgba(255, 196, 0, .45); transition: opacity .4s; }
+.aw .aw-card.aw-leading .aw-lead:not(:empty) { display: inline-flex; }
+.aw-lead.in { animation: chipin .5s var(--spring) both; }
+.aw-card.aw-leading { box-shadow: 0 0 calc(var(--u) * 1.8) rgba(255, 196, 0, .16); }
+.aw-plus { position: absolute; right: 0; bottom: 100%; font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 1.5); color: #fff; text-shadow: 0 0 calc(var(--u) * .8) var(--c); pointer-events: none; animation: plusup 1.4s var(--ease) forwards; }
+@keyframes plusup { 0% { opacity: 0; transform: translateY(calc(var(--u) * .6)) scale(.7); } 20% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(calc(var(--u) * -2.4)); } }
+.aw-card.aw-tick { animation: awtick .9s ease-out; }
+@keyframes awtick { 25% { box-shadow: 0 0 calc(var(--u) * 2.6) color-mix(in srgb, var(--c) 55%, transparent); } }
+/* at the reveal the race steps aside for the awards */
+.aw.aw-out .aw-live { opacity: 0; max-height: 0; margin-top: 0; }
+.aw.aw-out .aw-card .aw-lead { opacity: 0; }
+.aw.aw-out .aw-card.aw-leading { box-shadow: none; }
 .aw-art .acc { color: var(--gold); }
 .aw-art .bar, .aw-art .needle, .aw-art .badge { transform-box: fill-box; }
 .aw-art .bar { transform-origin: 50% 100%; }
@@ -1501,18 +1525,56 @@ body.notes-mode { background: #07062f; overflow: auto; }
 /* the award vote with categories: per award, tap one of the improvements */
 #pick.cats .q-t { margin-bottom: 4px; }
 #pick.cats .q-ctx { margin: 0 0 12px; }
-.ct-row { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .04); transition: border-color .2s, background .2s; }
-.ct-row.set { border-color: rgba(255, 196, 0, .5); background: rgba(255, 196, 0, .06); }
-.ct-l { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.ct-l .ico { flex: none; width: 24px; height: auto; color: var(--gold); }
-.ct-l b { display: block; font-family: var(--display); font-weight: 700; font-size: 16px; line-height: 1.15; }
-.ct-l small { display: block; font-size: 12.5px; line-height: 1.25; color: var(--fg-3); margin-top: 1px; }
-.ct-btns { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 6px; }
-.ct-btns button { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 76px; padding: 6px 4px 8px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .06); color: var(--fg-2); font: 600 12.5px/1.2 var(--body); text-align: center; cursor: pointer; transition: transform .15s var(--spring), background .2s, border-color .2s, box-shadow .2s; -webkit-tap-highlight-color: transparent; }
-.ct-btns button .orb { width: 34px; height: auto; flex: none; filter: none; }
-.ct-btns button span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.ct-btns button:active { transform: scale(.95); }
-.ct-btns button.pick { background: color-mix(in srgb, var(--c) 28%, transparent); border-color: var(--c); color: #fff; box-shadow: 0 0 14px color-mix(in srgb, var(--c) 50%, transparent); }
+.ct-steps { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+.ct-step { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; min-height: 40px; padding: 6px 7px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .05); color: var(--fg-2); font: 600 12.5px/1.1 var(--body); cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
+.ct-si { flex: none; display: grid; }
+.ct-si .ico { width: 19px; height: auto; color: var(--gold); }
+.ct-sl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-got { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--gold); color: #1d1300; font: 700 11px/1 var(--display); }
+.ct-got:empty { display: none; }
+.ct-step.set { border-color: rgba(255, 196, 0, .5); }
+.ct-step.on { border-color: rgba(255, 255, 255, .75); background: rgba(255, 255, 255, .15); color: #fff; }
+.ct-panel { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .05); }
+.ct-panel.swap { animation: ctswap .35s var(--ease) both; }
+@keyframes ctswap { from { opacity: 0; transform: translateX(22px); } }
+.ct-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ct-ico { flex: none; display: grid; }
+.ct-ico .ico { width: 30px; height: auto; color: var(--gold); }
+.ct-l b { display: block; font-family: var(--display); font-weight: 700; font-size: 18px; line-height: 1.15; }
+.ct-l small { display: block; font-size: 13px; line-height: 1.25; color: var(--fg-3); margin-top: 1px; }
+.ct-opts { display: flex; flex-direction: column; gap: 8px; }
+.ct-opts button { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 12px 8px 8px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .06); color: var(--fg); text-align: left; font: inherit; cursor: pointer; transition: transform .15s var(--spring), background .2s, border-color .2s, box-shadow .2s; }
+.ct-opts button .orb { width: 38px; height: auto; flex: none; filter: none; }
+.ct-opts button > span { display: flex; flex-direction: column; min-width: 0; }
+.ct-opts button b { font-family: var(--display); font-weight: 700; font-size: 16px; line-height: 1.2; overflow-wrap: anywhere; }
+.ct-opts button small { font-size: 12.5px; font-weight: 600; line-height: 1.2; color: var(--sky); margin-top: 2px; }
+.ct-opts button small:empty { display: none; }
+.ct-opts button:active { transform: scale(.97); }
+.ct-opts button.pick { background: color-mix(in srgb, var(--c) 28%, transparent); border-color: var(--c); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 50%, transparent); }
+/* short phones (e.g. iPhone SE): tighter, so the whole ballot still fits above the button */
+@media (max-height: 640px) {
+  #pick.cats .q-t { font-size: 21px; margin: 4px 0 8px; }
+  #pick.cats .q-ctx { font-size: 13px; margin: -2px 0 10px; }
+  #pick.cats .ct-steps { margin-bottom: 8px; }
+  #pick.cats .ct-step { min-height: 34px; }
+  #pick.cats .ct-panel { padding: 10px; gap: 8px; }
+  #pick.cats .ct-l small { display: none; }
+  #pick.cats .ct-ico .ico { width: 24px; }
+  #pick.cats .ct-l b { font-size: 16px; }
+  #pick.cats .ct-opts { gap: 6px; }
+  #pick.cats .ct-opts button { min-height: 50px; padding: 6px 10px 6px 6px; }
+  #pick.cats .ct-opts button .orb { width: 32px; }
+  #pick.cats .ct-opts button b { font-size: 15px; }
+}
+@media (max-width: 360px) { #pick.cats .ct-si { display: none; } #pick.cats .ct-step { font-size: 12px; padding: 6px 5px; } }
+/* short phones: tighter polls, tap and cheer buttons, so each screen fits without scrolling */
+@media (max-height: 640px) {
+  .opts { gap: 6px; }
+  .opt { padding-top: 5px; padding-bottom: 5px; }
+  .opt .orb { width: 32px; }
+  .tg-btn { width: min(60vw, 240px); margin: 16px auto 10px; }
+  .cheer-btn { width: 150px; height: 150px; margin: 14px auto 8px; }
+}
 .ct-mine { display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; }
 .ct-mine span { display: flex; flex-direction: column; gap: 1px; font-size: 12px; color: var(--fg-3); }
 .ct-mine b { font-family: var(--display); font-size: 16px; color: var(--fg); }
@@ -4334,9 +4396,9 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       $('content').innerHTML = `
         <div class="aw ${cat ? 'cats' : ''}" id="aw">
           <div class="aw-cards" style="--n:${q.options.length}">
-            ${q.options.map((o, k) => nomineeCard(o, k, cat ? '<div class="aw-won"></div>' : `
+            ${q.options.map((o, k) => nomineeCard(o, k, cat ? '<span class="aw-lead"></span><div class="aw-won"></div><div class="aw-live"><div class="aw-lbar"><i></i></div><b class="aw-lpct" data-v="0">0%</b></div>' : `
               <div class="aw-res"><div class="aw-bar"><i></i></div><span class="aw-pct">?</span></div>
-              <div class="aw-ribbon">${TROPHY}<span>Winner${q.prize ? ` · ${ph(q.prize)}` : ''}</span></div>`)).join('')}
+              <div class="aw-ribbon">${TROPHY}<span>Winner${q.prize ? ` · ${ph(q.prize)}` : ''}</span></div>`, cat)).join('')}
           </div>
           <div class="card aw-foot st" style="--i:4">
             <div class="qr" id="awQr">${T.qrHtml()}</div>
@@ -4349,6 +4411,50 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       $('source').textContent = cat ? 'Improvement Awards' : 'Improvement Award';
       $('ticker').innerHTML = (s.ticker || []).map(j => `<span class="joke">${esc(j)}</span>`).join('');
       rolling = false;
+      alignNames();
+    }
+    // Titles of different length: pad the shorter ones on top, so the presenters' names line up across the cards.
+    function alignNames() {
+      const els = [...document.querySelectorAll('.aw-cards .aw-name b')];
+      els.forEach(e => { e.style.paddingTop = ''; });
+      if (els.length < 2) return;
+      const hs = els.map(e => e.offsetHeight), max = Math.max(...hs);
+      els.forEach((e, i) => { if (max > hs[i]) e.style.paddingTop = (max - hs[i]) + 'px'; });
+    }
+    addEventListener('resize', () => alignNames());
+    if (document.fonts) document.fonts.ready.then(() => alignNames());
+    // The live race while the votes come in: per improvement its share of all picks, who leads, and a "+n" for
+    // every new pick. The awards themselves stay secret until the reveal (every presenter wins one).
+    let liveSeen = {};
+    function paintLive(s) {
+      const C = s.cats && s.cats.counts, q = s.question;
+      if (!C || !$('aw')) return;
+      const tot = Object.fromEntries(q.options.map(o => [o.id, 0]));
+      for (const per of Object.values(C)) for (const [id, v] of Object.entries(per || {})) if (id in tot) tot[id] += v;
+      const all = Object.values(tot).reduce((a, b) => a + b, 0), best = Math.max(0, ...Object.values(tot));
+      const top = best ? Object.keys(tot).filter(id => tot[id] === best) : [];
+      const key = 'aw' + s.index;
+      if (!liveSeen[key]) liveSeen = { [key]: {} };
+      const seen = liveSeen[key];
+      document.querySelectorAll('#aw .aw-card').forEach(card => {
+        const id = card.dataset.id, v = tot[id] || 0, share = all ? 100 * v / all : 0;
+        const bar = card.querySelector('.aw-lbar i'), pct = card.querySelector('.aw-lpct'), lead = card.querySelector('.aw-lead');
+        if (!bar) return;
+        bar.style.width = share.toFixed(1) + '%';
+        FX.tween(pct, Math.round(share), x => Math.round(x) + '%');
+        const on = top.includes(id), txt = on ? (top.length > 1 ? 'Neck and neck' : 'In the lead') : '';
+        card.classList.toggle('aw-leading', on);
+        if (lead.textContent !== txt) { lead.textContent = txt; lead.classList.remove('in'); void lead.offsetWidth; lead.classList.add('in'); }
+        const d = seen[id] == null ? 0 : v - seen[id];
+        seen[id] = v;
+        if (d > 0) {
+          const plus = document.createElement('span');
+          plus.className = 'aw-plus'; plus.textContent = '+' + d;
+          card.querySelector('.aw-live').appendChild(plus);
+          setTimeout(() => plus.remove(), 1500);
+          card.classList.remove('aw-tick'); void card.offsetWidth; card.classList.add('aw-tick');
+        }
+      });
     }
     const winnersOf = s => {
       const best = Math.max(0, ...Object.values(s.counts));
@@ -4508,7 +4614,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       if (meta.pop) { const c = $('k-n').parentElement; c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
       $('awQr').parentElement.classList.toggle('call', n < 3);
       const cat = PulseCore.isCatAward(s.question);
-      const coming = cat ? 'Votes are coming in… the results stay secret until the reveal!' : 'Votes are coming in… the result stays secret until the reveal!';
+      if (cat) paintLive(s);
+      const coming = cat ? 'Votes are coming in… who takes the lead? The awards stay secret until the reveal!' : 'Votes are coming in… the result stays secret until the reveal!';
       if (!s.revealed) {
         if (rolling) rolling = false;
         cardsKey = '';
@@ -4763,6 +4870,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         C.innerHTML = `<div class="aw nominees"><div class="aw-cards" style="--n:${list.length}">${list.map((o, k) => nomineeCard(o, k, '', true)).join('')}</div>
           ${cats.length ? `<div class="aw-catline st" style="--i:4"><span>After the stories you vote for ${cats.length} awards</span>${cats.map(c => `<div class="aw-cat">${icon(c.icon || 'help:trophy')}<b>${esc(c.award || c.label + ' Award')}</b></div>`).join('')}<span>Every presenter wins one</span></div>` : ''}</div>`;
         $('source').textContent = cats.length || (s.nominees && s.question === undefined && !s.slide.question) ? 'Improvement Awards' : 'Improvement Award';
+        alignNames();
       } else if (sl.type === 'quote') {
         T2.innerHTML = '';
         C.innerHTML = `<div class="s-quote"><div class="s-qmark">“</div><blockquote>${ph(sl.quote || '')}</blockquote>${sl.by ? `<div class="s-by">${ph(sl.by)}</div>` : ''}</div>`;
@@ -5847,6 +5955,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
             choice = o.id; markChoice();
             $('send').disabled = false; $('err').hidden = true;
             if (navigator.vibrate) navigator.vibrate(10);
+            showSend();
           };
           $('opts').appendChild(b);
         });
@@ -5909,10 +6018,13 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       $('send').textContent = left ? `Rate all ${crit.length} (${left} to go)` : 'Lock in my ratings';
     }
 
-    // ---------- Improvement Awards with categories: one ballot, an improvement per category ----------
-    let picks = {}, catKey = '', catTimer = 0;
+    // ---------- Improvement Awards with categories: one award at a time, an improvement per award ----------
+    // Tabs on top show the awards and what was picked; the panel below shows one award with a big button per
+    // improvement. A tap picks it and moves on to the next open award, so the whole ballot fits on one screen.
+    let picks = {}, catKey = '', catTimer = 0, catStep = 0, catNext = 0;
     const revealAt = {}, sawOpen = {};
     const plainLabel = o => String((o && o.label) || '').replace(/[\[\]]/g, '');
+    const shortAward = c => String(c.award || c.label || '').replace(/[\[\]]/g, '').replace(/\s*award$/i, '');
     function renderCats(q) {
       $('step').textContent = 'Award';
       $('qt').textContent = q.title;
@@ -5922,24 +6034,29 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       const key = 'aw' + s.index;
       sawOpen[key] = true; delete revealAt[key];   // seen open: at the reveal this phone waits for the drumroll
       if (catKey !== String(s.index)) {
-        catKey = String(s.index); rateKey = '';
+        catKey = String(s.index); rateKey = ''; clearTimeout(catNext);
         picks = s.mine && s.mine.picks ? { ...s.mine.picks } : {};
-        $('rateBox').innerHTML = q.categories.map((c, i) => `
-          <div class="ct-row st" style="--i:${i + 2}">
-            <div class="ct-l">${icon(c.icon || 'help:trophy')}<div><b></b><small></small></div></div>
-            <div class="ct-btns" role="radiogroup" style="--n:${q.options.length}">${q.options.map((o, k) => `
-              <button type="button" role="radio" style="--c:${LANES[k % LANES.length]}">${orbText(LANES[k % LANES.length], String(k + 1))}<span></span></button>`).join('')}</div>
-          </div>`).join('');
-        $('rateBox').querySelectorAll('.ct-row').forEach((row, i) => {
+        catStep = Math.max(0, q.categories.findIndex(c => !picks[c.id]));
+        $('rateBox').innerHTML = `
+          <div class="ct-steps st" style="--i:2;--n:${q.categories.length}" role="tablist">${q.categories.map(() => `
+            <button type="button" class="ct-step" role="tab"><span class="ct-si"></span><span class="ct-sl"></span><b class="ct-got"></b></button>`).join('')}</div>
+          <div class="ct-panel st" style="--i:3">
+            <div class="ct-l"><span class="ct-ico"></span><div><b></b><small></small></div></div>
+            <div class="ct-opts" role="radiogroup">${q.options.map((o, k) => `
+              <button type="button" role="radio" style="--c:${LANES[k % LANES.length]}">${orbText(LANES[k % LANES.length], String(k + 1))}<span><b></b><small></small></span></button>`).join('')}</div>
+          </div>`;
+        $('rateBox').querySelectorAll('.ct-step').forEach((b, i) => {
           const c = q.categories[i];
-          row.dataset.c = c.id;
-          row.querySelector('.ct-l b').textContent = c.label;
-          row.querySelector('.ct-l small').textContent = c.hint || c.award || '';
-          row.querySelectorAll('button').forEach((b, k) => {
-            b.dataset.o = q.options[k].id;
-            b.querySelector('span').textContent = plainLabel(q.options[k]);
-            b.onclick = () => { picks[c.id] = b.dataset.o; paintCats(q); $('err').hidden = true; if (navigator.vibrate) navigator.vibrate(8); };
-          });
+          b.querySelector('.ct-si').innerHTML = icon(c.icon || 'help:trophy');
+          b.querySelector('.ct-sl').textContent = shortAward(c);
+          b.onclick = () => { clearTimeout(catNext); if (catStep !== i) { catStep = i; paintCats(q, true); } };
+        });
+        $('rateBox').querySelectorAll('.ct-opts button').forEach((b, k) => {
+          const o = q.options[k];
+          b.dataset.o = o.id;
+          b.querySelector('b').textContent = plainLabel(o);
+          b.querySelector('small').textContent = String(o.team || '').replace(/[\[\]]/g, '');
+          b.onclick = () => chooseCat(q, o.id);
         });
       }
       paintCats(q);
@@ -5954,15 +6071,43 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         show('done');
       } else show('pick');
     }
-    function paintCats(q) {
-      $('rateBox').querySelectorAll('.ct-row').forEach(row => {
-        const v = picks[row.dataset.c];
-        row.classList.toggle('set', !!v);
-        row.querySelectorAll('button').forEach(b => { b.classList.toggle('pick', b.dataset.o === v); b.setAttribute('aria-checked', b.dataset.o === v); });
+    // the button sits below the answers: once there is something to send, make sure it is in view
+    const showSend = () => { const r = $('send').getBoundingClientRect(); if (r.bottom > innerHeight - 8) $('send').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+    function chooseCat(q, id) {
+      picks[q.categories[catStep].id] = id;
+      $('err').hidden = true;
+      if (navigator.vibrate) navigator.vibrate(8);
+      paintCats(q);
+      clearTimeout(catNext);
+      // on to the next award that still needs a pick; when all are done, bring the button into view
+      const n = q.categories.length;
+      for (let d = 1; d < n; d++) {
+        const j = (catStep + d) % n;
+        if (!picks[q.categories[j].id]) { catNext = setTimeout(() => { catStep = j; paintCats(q, true); }, 380); return; }
+      }
+      catNext = setTimeout(showSend, 250);
+    }
+    function paintCats(q, moved) {
+      const box = $('rateBox'), c = q.categories[catStep] || q.categories[0];
+      box.querySelectorAll('.ct-step').forEach((b, i) => {
+        const v = picks[q.categories[i].id], k = q.options.findIndex(o => o.id === v);
+        b.classList.toggle('on', i === catStep);
+        b.classList.toggle('set', k >= 0);
+        b.setAttribute('aria-selected', i === catStep);
+        b.querySelector('.ct-got').textContent = k < 0 ? '' : String(k + 1);
       });
-      const left = q.categories.filter(c => !picks[c.id]).length;
+      const panel = box.querySelector('.ct-panel');
+      if (panel.dataset.c !== c.id) {
+        panel.dataset.c = c.id;
+        panel.querySelector('.ct-ico').innerHTML = icon(c.icon || 'help:trophy');
+        panel.querySelector('.ct-l b').textContent = c.label;
+        panel.querySelector('.ct-l small').textContent = c.hint || c.award || '';
+        if (moved) { panel.classList.remove('swap'); void panel.offsetWidth; panel.classList.add('swap'); }
+      }
+      box.querySelectorAll('.ct-opts button').forEach(b => { const on = b.dataset.o === picks[c.id]; b.classList.toggle('pick', on); b.setAttribute('aria-checked', on); });
+      const left = q.categories.filter(x => !picks[x.id]).length;
       $('send').disabled = left > 0;
-      $('send').textContent = left ? `Pick one for every award (${left} to go)` : 'Lock in my votes';
+      $('send').textContent = left ? `${left} award${left > 1 ? 's' : ''} to go` : 'Lock in my votes';
     }
     // The reveal: a phone that had the vote open waits while the big screen rolls the drums for each award, so it
     // does not spoil the surprise; a phone that joins later sees the winners at once.

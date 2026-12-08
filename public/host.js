@@ -1347,9 +1347,9 @@
       $('content').innerHTML = `
         <div class="aw ${cat ? 'cats' : ''}" id="aw">
           <div class="aw-cards" style="--n:${q.options.length}">
-            ${q.options.map((o, k) => nomineeCard(o, k, cat ? '<div class="aw-won"></div>' : `
+            ${q.options.map((o, k) => nomineeCard(o, k, cat ? '<span class="aw-lead"></span><div class="aw-won"></div><div class="aw-live"><div class="aw-lbar"><i></i></div><b class="aw-lpct" data-v="0">0%</b></div>' : `
               <div class="aw-res"><div class="aw-bar"><i></i></div><span class="aw-pct">?</span></div>
-              <div class="aw-ribbon">${TROPHY}<span>Winner${q.prize ? ` · ${ph(q.prize)}` : ''}</span></div>`)).join('')}
+              <div class="aw-ribbon">${TROPHY}<span>Winner${q.prize ? ` · ${ph(q.prize)}` : ''}</span></div>`, cat)).join('')}
           </div>
           <div class="card aw-foot st" style="--i:4">
             <div class="qr" id="awQr">${T.qrHtml()}</div>
@@ -1362,6 +1362,50 @@
       $('source').textContent = cat ? 'Improvement Awards' : 'Improvement Award';
       $('ticker').innerHTML = (s.ticker || []).map(j => `<span class="joke">${esc(j)}</span>`).join('');
       rolling = false;
+      alignNames();
+    }
+    // Titles of different length: pad the shorter ones on top, so the presenters' names line up across the cards.
+    function alignNames() {
+      const els = [...document.querySelectorAll('.aw-cards .aw-name b')];
+      els.forEach(e => { e.style.paddingTop = ''; });
+      if (els.length < 2) return;
+      const hs = els.map(e => e.offsetHeight), max = Math.max(...hs);
+      els.forEach((e, i) => { if (max > hs[i]) e.style.paddingTop = (max - hs[i]) + 'px'; });
+    }
+    addEventListener('resize', () => alignNames());
+    if (document.fonts) document.fonts.ready.then(() => alignNames());
+    // The live race while the votes come in: per improvement its share of all picks, who leads, and a "+n" for
+    // every new pick. The awards themselves stay secret until the reveal (every presenter wins one).
+    let liveSeen = {};
+    function paintLive(s) {
+      const C = s.cats && s.cats.counts, q = s.question;
+      if (!C || !$('aw')) return;
+      const tot = Object.fromEntries(q.options.map(o => [o.id, 0]));
+      for (const per of Object.values(C)) for (const [id, v] of Object.entries(per || {})) if (id in tot) tot[id] += v;
+      const all = Object.values(tot).reduce((a, b) => a + b, 0), best = Math.max(0, ...Object.values(tot));
+      const top = best ? Object.keys(tot).filter(id => tot[id] === best) : [];
+      const key = 'aw' + s.index;
+      if (!liveSeen[key]) liveSeen = { [key]: {} };
+      const seen = liveSeen[key];
+      document.querySelectorAll('#aw .aw-card').forEach(card => {
+        const id = card.dataset.id, v = tot[id] || 0, share = all ? 100 * v / all : 0;
+        const bar = card.querySelector('.aw-lbar i'), pct = card.querySelector('.aw-lpct'), lead = card.querySelector('.aw-lead');
+        if (!bar) return;
+        bar.style.width = share.toFixed(1) + '%';
+        FX.tween(pct, Math.round(share), x => Math.round(x) + '%');
+        const on = top.includes(id), txt = on ? (top.length > 1 ? 'Neck and neck' : 'In the lead') : '';
+        card.classList.toggle('aw-leading', on);
+        if (lead.textContent !== txt) { lead.textContent = txt; lead.classList.remove('in'); void lead.offsetWidth; lead.classList.add('in'); }
+        const d = seen[id] == null ? 0 : v - seen[id];
+        seen[id] = v;
+        if (d > 0) {
+          const plus = document.createElement('span');
+          plus.className = 'aw-plus'; plus.textContent = '+' + d;
+          card.querySelector('.aw-live').appendChild(plus);
+          setTimeout(() => plus.remove(), 1500);
+          card.classList.remove('aw-tick'); void card.offsetWidth; card.classList.add('aw-tick');
+        }
+      });
     }
     const winnersOf = s => {
       const best = Math.max(0, ...Object.values(s.counts));
@@ -1521,7 +1565,8 @@
       if (meta.pop) { const c = $('k-n').parentElement; c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
       $('awQr').parentElement.classList.toggle('call', n < 3);
       const cat = PulseCore.isCatAward(s.question);
-      const coming = cat ? 'Votes are coming in… the results stay secret until the reveal!' : 'Votes are coming in… the result stays secret until the reveal!';
+      if (cat) paintLive(s);
+      const coming = cat ? 'Votes are coming in… who takes the lead? The awards stay secret until the reveal!' : 'Votes are coming in… the result stays secret until the reveal!';
       if (!s.revealed) {
         if (rolling) rolling = false;
         cardsKey = '';
@@ -1776,6 +1821,7 @@
         C.innerHTML = `<div class="aw nominees"><div class="aw-cards" style="--n:${list.length}">${list.map((o, k) => nomineeCard(o, k, '', true)).join('')}</div>
           ${cats.length ? `<div class="aw-catline st" style="--i:4"><span>After the stories you vote for ${cats.length} awards</span>${cats.map(c => `<div class="aw-cat">${icon(c.icon || 'help:trophy')}<b>${esc(c.award || c.label + ' Award')}</b></div>`).join('')}<span>Every presenter wins one</span></div>` : ''}</div>`;
         $('source').textContent = cats.length || (s.nominees && s.question === undefined && !s.slide.question) ? 'Improvement Awards' : 'Improvement Award';
+        alignNames();
       } else if (sl.type === 'quote') {
         T2.innerHTML = '';
         C.innerHTML = `<div class="s-quote"><div class="s-qmark">“</div><blockquote>${ph(sl.quote || '')}</blockquote>${sl.by ? `<div class="s-by">${ph(sl.by)}</div>` : ''}</div>`;
