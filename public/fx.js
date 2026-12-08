@@ -48,14 +48,15 @@
   const COLORS = ['#5fb8ff', '#ffffff', '#3b6fff', '#8fd3ff', '#ffc400', '#10069f', '#a9b8ff'];
   function Confetti(canvas) {
     let parts = [], running = false, ctx, W, H;
-    this.burst = (kind = 'top', origin) => {
+    this.burst = (kind = 'top', origin, colors) => {
       if (reduce) return;
+      const pal = colors && colors.length ? colors : COLORS;
       ({ ctx, w: W, h: H } = fitCanvas(canvas));
       const spawn = (x, y, angle, spread, speed, count) => {
         for (let i = 0; i < count; i++) {
           const a = angle + (Math.random() - .5) * spread, v = speed * (.55 + Math.random() * .6);
           parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6, vr: (Math.random() - .5) * .3,
-            w: 6 + Math.random() * 8, h: 4 + Math.random() * 6, c: COLORS[(Math.random() * COLORS.length) | 0], life: 0 });
+            w: 6 + Math.random() * 8, h: 4 + Math.random() * 6, c: pal[(Math.random() * pal.length) | 0], life: 0 });
         }
       };
       if (kind === 'cannons') { spawn(0, H, -Math.PI / 3, .7, H * .032, 150); spawn(W, H, -Math.PI * 2 / 3, .7, H * .032, 150); }

@@ -146,7 +146,7 @@
     return Object.keys(out).length === q.categories.length ? out : null;
   }
   // How long the big screen takes per category in the reveal; the phones wait for it before they show the winners.
-  const AWARD_STEP_MS = 5200;
+  const AWARD_STEP_MS = 2000;
   function analyseCats(q, byToken) {
     const C = q.categories, O = q.options;
     const counts = Object.fromEntries(C.map(c => [c.id, Object.fromEntries(O.map(o => [o.id, 0]))]));

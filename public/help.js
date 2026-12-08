@@ -155,7 +155,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
               <table class="help-keys">
                 <tr><td><kbd>→</kbd> <kbd>Space</kbd> <kbd>PgDn</kbd></td><td>Next screen (phones follow)</td></tr>
                 <tr><td><kbd>←</kbd> <kbd>PgUp</kbd></td><td>Previous screen</td></tr>
-                <tr><td><kbd>H</kbd></td><td>Reveal the results, or hide them again. Award: the drumroll. Timeline: skip the animation. Tug of war: start, and again for a rematch.</td></tr>
+                <tr><td><kbd>H</kbd></td><td>Reveal the results, or hide them again. Award: the reveal. Timeline: skip the animation. Tug of war: start, and again for a rematch.</td></tr>
                 <tr><td><kbd>F</kbd></td><td>Full screen on or off</td></tr>
                 <tr><td><kbd>S</kbd></td><td>Snow on or off</td></tr>
                 <tr><td><kbd>U</kbd></td><td>Bring back removed words, Q&amp;A questions and kudos</td></tr>
