@@ -1,6 +1,7 @@
 // Minimal line icons, drawn in currentColor, with class hooks for CSS animation.
 // Names: "signal:1-5", "chart:<rocket|bull|volatile|recovery|sideways>", "battery:<0-100>",
-//        "help:<target|focus|team|trophy|snow|heart|boost|bulb|spark|mail|notes|fx|search|pen>".
+//        "help:<target|focus|team|trophy|snow|heart|boost|bulb|spark|mail|notes|fx|search|pen>",
+//        "topic:<report|dashboard|flow>" (larger pictures for the improvement cards).
 (function (root) {
   const svg = (cls, body) =>
     `<svg class="ico ${cls}" viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
@@ -101,6 +102,36 @@
         pen: '<path d="M30 5 l7 7 l-17 17 h-7 v-7 z"/><path class="h" d="M26 9 l7 7"/>',
       };
       return svg('i-help help-' + arg, bodies[arg] || bodies.target);
+    }
+
+    // Larger topic pictures for the improvement cards; parts with class "acc" take the accent colour.
+    if (kind === 'topic') {
+      const bodies = {
+        // a report sheet with a small bar chart and a lifecycle badge (assets in, assets out)
+        report: '<path d="M13 5 h23 l11 11 v36 a3 3 0 0 1 -3 3 h-31 a3 3 0 0 1 -3 -3 v-44 a3 3 0 0 1 3 -3 z"/><path d="M36 5 v11 h11"/>' +
+          '<path d="M17 18 h12 M17 24 h18" stroke-width="2"/>' +
+          '<rect class="bar" style="--b:0" x="17" y="38" width="5" height="10" rx="1.2" fill="currentColor" stroke="none"/>' +
+          '<rect class="bar" style="--b:1" x="25" y="32" width="5" height="16" rx="1.2" fill="currentColor" stroke="none"/>' +
+          '<rect class="bar" style="--b:2" x="33" y="35" width="5" height="13" rx="1.2" fill="currentColor" stroke="none" opacity=".55"/>' +
+          '<g class="badge"><circle class="acc" cx="48" cy="48" r="11" fill="currentColor" stroke="none"/>' +
+          '<path d="M42.5 46.5 a6 6 0 0 1 10.6 -2.6 M53.5 49.5 a6 6 0 0 1 -10.6 2.6 M53.6 40 v4.2 h-4.2 M42.4 56 v-4.2 h4.2" stroke="#1d1300" stroke-width="2.2"/></g>',
+        // a screen with a gauge and KPI bars
+        dashboard: '<rect x="5" y="8" width="54" height="38" rx="4"/><path d="M25 56 h14 M32 46 v10"/>' +
+          '<path d="M11 15 h10" stroke-width="2"/><circle cx="52" cy="15" r="1.6" fill="currentColor" stroke="none"/>' +
+          '<path d="M11 38 a11 11 0 0 1 22 0" stroke-width="2.2"/><path d="M14 31.5 l1.8 1.4 M22 27 v2.2 M30 31.5 l-1.8 1.4" stroke-width="1.8" opacity=".6"/>' +
+          '<path class="acc needle" d="M22 38 L22 29.5" stroke="currentColor" stroke-width="2.8"/><circle class="acc" cx="22" cy="38" r="2.6" fill="currentColor" stroke="none"/>' +
+          '<rect class="bar" style="--b:0" x="39" y="31" width="4.5" height="9" rx="1.2" fill="currentColor" stroke="none"/>' +
+          '<rect class="bar" style="--b:1" x="46" y="25" width="4.5" height="15" rx="1.2" fill="currentColor" stroke="none"/>' +
+          '<rect class="bar" style="--b:2" x="53" y="28" width="4.5" height="12" rx="1.2" fill="currentColor" stroke="none" opacity=".55"/>',
+        // an automated flow: trigger, action, done
+        flow: '<rect x="12" y="3" width="40" height="13" rx="4"/><rect x="12" y="25.5" width="40" height="13" rx="4"/><rect x="12" y="48" width="40" height="13" rx="4"/>' +
+          '<path d="M32 16 v8.5 M29 21.5 l3 3 l3 -3 M32 38.5 v8.5 M29 44 l3 3 l3 -3" stroke-width="2"/>' +
+          '<path class="acc" d="M21 5.5 L16.5 10.5 h3.5 l-1.2 4 l4.7 -5.4 h-3.5 z" fill="currentColor" stroke="none"/>' +
+          '<circle cx="19.5" cy="32" r="3" stroke-width="2"/><path class="acc" d="M16 54.6 l2.6 2.6 l4.8 -5.2" stroke="currentColor"/>' +
+          '<path d="M28 9.5 h17 M28 32 h17 M28 54.5 h12" stroke-width="2" opacity=".7"/>' +
+          '<circle class="acc run" cx="32" cy="16" r="2.4" fill="currentColor" stroke="none"/>',
+      };
+      return `<svg class="ico i-topic topic-${bodies[arg] ? arg : 'report'}" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${bodies[arg] || bodies.report}</svg>`;
     }
     return '';
   }

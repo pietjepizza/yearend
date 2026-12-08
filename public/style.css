@@ -879,6 +879,33 @@ body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
 .nominees .aw-name span { font-size: calc(var(--u) * 1.2); }
 .nominees .aw-idea { font-size: calc(var(--u) * 1.5); }
 .nominees .aw-num { font-size: calc(var(--u) * 20); bottom: calc(var(--u) * -4); }
+/* the topic picture on top of each card */
+.aw-art { flex: none; align-self: flex-start; display: grid; place-items: center; width: calc(var(--u) * 7.2); height: calc(var(--u) * 7.2); border-radius: calc(var(--u) * 1.6); color: #fff;
+  background: radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--c) 62%, transparent), color-mix(in srgb, var(--c) 16%, transparent) 72%);
+  border: 1px solid color-mix(in srgb, var(--c) 60%, transparent);
+  box-shadow: 0 0 calc(var(--u) * 2.4) color-mix(in srgb, var(--c) 38%, transparent), inset 0 1px 0 rgba(255, 255, 255, .28); }
+.aw-art { position: relative; }
+.aw-art .ico { width: 80%; height: 80%; overflow: visible; }
+.aw-art-n { position: absolute; top: calc(var(--u) * -.7); right: calc(var(--u) * -.7); display: grid; place-items: center; width: calc(var(--u) * 2.5); height: calc(var(--u) * 2.5); border-radius: 50%;
+  background: var(--c); border: 2px solid rgba(255, 255, 255, .7); box-shadow: 0 0 calc(var(--u) * 1.2) color-mix(in srgb, var(--c) 70%, transparent);
+  font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 1.2); line-height: 1; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 40, .45); }
+/* cards with a picture: same height, content from the top so pictures and titles line up */
+.nominees .aw-cards:has(.aw-pic) { align-items: stretch; align-content: center; }
+.nominees .aw-card.aw-pic { justify-content: flex-start; min-height: 0; }
+.aw-art .acc { color: var(--gold); }
+.aw-art .bar, .aw-art .needle, .aw-art .badge { transform-box: fill-box; }
+.aw-art .bar { transform-origin: 50% 100%; }
+.aw-art .needle { transform-origin: 50% 100%; transform: rotate(32deg); }
+.aw-art .badge { transform-origin: center; }
+.aw-art .run { animation: tprun 3.2s ease-in-out infinite; animation-delay: calc(var(--k) * 140ms + 1.4s); opacity: 0; }
+.entering .aw-art { animation: chipin .6s var(--spring) both; animation-delay: calc(var(--k) * 140ms + .45s); }
+.entering .aw-art .bar { animation: tpgrow .8s var(--ease) both; animation-delay: calc(var(--k) * 140ms + .8s + var(--b) * 110ms); }
+.entering .aw-art .needle { animation: tpneedle 1.6s var(--spring) both; animation-delay: calc(var(--k) * 140ms + .9s); }
+.entering .aw-art .badge { animation: chipin .6s var(--spring) both; animation-delay: calc(var(--k) * 140ms + 1.1s); }
+@keyframes tpgrow { from { transform: scaleY(0); } }
+@keyframes tpneedle { from { transform: rotate(-70deg); } to { transform: rotate(32deg); } }
+@keyframes tprun { 0% { opacity: 0; transform: translateY(0); } 8% { opacity: 1; } 30% { opacity: 1; transform: translateY(8.5px); } 34% { opacity: 0; transform: translateY(8.5px); }
+  40% { opacity: 0; transform: translateY(22.5px); } 46% { opacity: 1; } 68% { opacity: 1; transform: translateY(31px); } 74%, 100% { opacity: 0; transform: translateY(31px); } }
 .qbadge.award span { color: #1d1300; }
 .qbadge.award .aw-ico { display: grid; place-items: center; }
 .opt .l small { display: block; font-family: var(--body); font-weight: 500; font-size: 13px; color: var(--fg-2); margin-top: 2px; }

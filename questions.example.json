@@ -188,7 +188,7 @@
       "type": "nominees",
       "nav": "Meet them",
       "title": "Meet the improvements",
-      "subtitle": "Three colleagues share their story. Then you vote, and every presenter wins an award.",
+      "subtitle": "Three colleagues share their story, then you vote.",
       "question": "imp-vote",
       "notes": "Introduce the presenters and how the vote works."
     },
@@ -1200,18 +1200,21 @@
           "id": "imp-1",
           "label": "[Improvement 1]",
           "team": "[Presenter] · [Team]",
+          "icon": "topic:report",
           "idea": "[What changed, in one line]"
         },
         {
           "id": "imp-2",
           "label": "[Improvement 2]",
           "team": "[Presenter] · [Team]",
+          "icon": "topic:dashboard",
           "idea": "[What changed, in one line]"
         },
         {
           "id": "imp-3",
           "label": "[Improvement 3]",
           "team": "[Presenter] · [Team]",
+          "icon": "topic:flow",
           "idea": "[What changed, in one line]"
         }
       ],

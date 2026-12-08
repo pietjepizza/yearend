@@ -1318,10 +1318,12 @@
 
     // ---------- AWARD: three nominees, a secret vote, a drumroll reveal ----------
     const TROPHY = icon('help:trophy');
-    const nomineeCard = (o, k, extra = '') => `
-      <div class="card aw-card" data-id="${esc(o.id)}" style="--k:${k};--c:${LANES[k % LANES.length]}">
+    // art: the topic picture (option "icon", e.g. "topic:dashboard"), shown on the "Meet them" slide
+    const nomineeCard = (o, k, extra = '', art = false) => `
+      <div class="card aw-card${art && o.icon ? ' aw-pic' : ''}" data-id="${esc(o.id)}" style="--k:${k};--c:${LANES[k % LANES.length]}">
         <span class="aw-num" aria-hidden="true">${k + 1}</span>
-        <div class="aw-top">${orbText(LANES[k % LANES.length], String(k + 1))}<div class="aw-name"><b>${ph(o.label || '')}</b>${o.team ? `<span>${ph(o.team)}</span>` : ''}</div></div>
+        ${art && o.icon ? `<div class="aw-art">${icon(o.icon)}<span class="aw-art-n">${k + 1}</span></div>` : ''}
+        <div class="aw-top">${art && o.icon ? '' : orbText(LANES[k % LANES.length], String(k + 1))}<div class="aw-name"><b>${ph(o.label || '')}</b>${o.team ? `<span>${ph(o.team)}</span>` : ''}</div></div>
         ${o.idea ? `<p class="aw-idea">${ph(o.idea)}</p>` : ''}
         ${extra}
       </div>`;
@@ -1771,7 +1773,7 @@
         T2.innerHTML = head();
         const list = s.nominees || [];
         const cats = s.awardCats || [];
-        C.innerHTML = `<div class="aw nominees"><div class="aw-cards" style="--n:${list.length}">${list.map((o, k) => nomineeCard(o, k)).join('')}</div>
+        C.innerHTML = `<div class="aw nominees"><div class="aw-cards" style="--n:${list.length}">${list.map((o, k) => nomineeCard(o, k, '', true)).join('')}</div>
           ${cats.length ? `<div class="aw-catline st" style="--i:4"><span>After the stories you vote for ${cats.length} awards</span>${cats.map(c => `<div class="aw-cat">${icon(c.icon || 'help:trophy')}<b>${esc(c.award || c.label + ' Award')}</b></div>`).join('')}<span>Every presenter wins one</span></div>` : ''}</div>`;
         $('source').textContent = cats.length || (s.nominees && s.question === undefined && !s.slide.question) ? 'Improvement Awards' : 'Improvement Award';
       } else if (sl.type === 'quote') {
