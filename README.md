@@ -74,6 +74,7 @@ The main parts of `questions.json`:
 - **`finale`**: `lines` (the rally lines), `title` ("YES WE CAN!"), `holidays` (the holiday greeting; `""` leaves out the holiday moment) and `thanks` (the line beneath it).
 - **`local`** steps: `local` names the slot (for example `"strategy"`), with an optional `title`, `subtitle` and `label` (footer). The file itself is never in the content.
 - **`film`** steps: `title` and `subtitle` above the frame, `label` in the footer, and `media` names the film, `media/<media>.html` on your computer (the `media/` folder is not in git). `npm run content:push` uploads it to Supabase next to the content, only when it changed, and the presenter screens fetch it with the presenter key, so it never appears on the public website. It plays in a sandboxed frame. Test it in the simulator, or locally with `npm start`.
+- **`backup`** and **`spareQuestions`**: screens and questions that are not in the running order but are kept for later. A step in `backup` keeps everything it had (text, notes); to use it again, move it back into `show` (and its question from `spareQuestions` back into `questions`). Nothing in them is shown, sent to the phones or checked by the presenter guide.
 - `timer` (seconds per poll), `lobby`, `recap`, `ticker` (the light-hearted lines in the bottom ticker) and `reactions`.
 
 ## Testing

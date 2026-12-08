@@ -80,7 +80,7 @@ if (fs.existsSync(privateFile)) {
     else if (Array.isArray(v)) v.forEach(collect);
     else if (v && typeof v === 'object') Object.values(v).forEach(collect);
   };
-  collect({ show: cfg.show, roadmap: cfg.roadmap, questions: cfg.questions, recap: cfg.recap, finale: cfg.finale, countdown: cfg.countdown });
+  collect({ show: cfg.show, backup: cfg.backup, roadmap: cfg.roadmap, questions: cfg.questions, spareQuestions: cfg.spareQuestions, recap: cfg.recap, finale: cfg.finale, countdown: cfg.countdown });
   // texts that are also defaults in the app code itself (such as "The road ahead") are not content leaks
   const code = ['public', 'artifact'].flatMap(d => fs.readdirSync(path.join(root, d)).filter(f => /\.(js|css)$/.test(f)).map(f => fs.readFileSync(path.join(root, d, f), 'utf8'))).join('\n');
   for (const t of [...texts]) if (code.includes(t)) texts.delete(t);
