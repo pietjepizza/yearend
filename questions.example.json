@@ -1169,7 +1169,6 @@
       "type": "award",
       "title": "Vote for the Improvement Awards",
       "context": "For each award, tap the story that fits it best. Anonymous.",
-      "prize": "[Prize]",
       "timer": 0,
       "noWord": true,
       "categories": [
