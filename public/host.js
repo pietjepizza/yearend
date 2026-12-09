@@ -2660,8 +2660,9 @@
 
     // ---------- FINALE: yes we can! Then happy holidays ----------
     // Act 1: the rally lines one by one, then YES WE CAN! with fireworks and confetti.
-    // Act 2 (a few seconds later): the lines make way, baubles drop from the string lights, the snow thickens and a
-    // golden "Happy holidays" lands letter by letter, with the thank-you line beneath. finale.holidays: '' skips act 2.
+    // Act 2 (a few seconds later): the lines make way, baubles drop from the string lights, a Christmas tree grows up,
+    // the snow thickens and a golden "Happy holidays" lands letter by letter, with the thank-you line beneath.
+    // finale.holidays: '' skips act 2.
     const BAUBLES = [   // x (% of the screen), string length and size (in u), colours, sway time
       { x: 4, len: 8, size: 4.2, c: ['#ffe58a', '#c98f00'], sw: 3.1 },
       { x: 10.5, len: 16, size: 5.6, c: ['#9fdcff', '#2c6fe0'], sw: 3.8, band: 1 },
@@ -2684,6 +2685,37 @@
             <ellipse cx="33" cy="52" rx="10" ry="17" transform="rotate(28 33 52)" fill="#fff" opacity=".5"/>
           </svg></div></div>`;
     }
+    // A Christmas tree for act 2: it grows up from the snow, its lights switch on one by one and twinkle, and the
+    // star lands on top. Drawn here (no image files); finale.tree: false leaves it out.
+    const TREE_LIGHTS = ['#ffd34d', '#ffffff', '#8fd3ff', '#c9a8ff'];
+    const qpt = (p, t) => [(1 - t) ** 2 * p[0] + 2 * (1 - t) * t * p[2] + t * t * p[4], (1 - t) ** 2 * p[1] + 2 * (1 - t) * t * p[3] + t * t * p[5]];
+    function xmasTree(t, k) {
+      const g = 'xtg' + k, sg = 'xts' + k, hg = 'xth' + k;
+      const tiers = ['M100 92 L178 214 Q100 234 22 214 Z', 'M100 56 L152 146 Q100 162 48 146 Z', 'M100 26 L130 92 Q100 103 70 92 Z'];
+      const snow = ['M28 216 Q100 236 172 216', 'M53 148 Q100 164 147 148', 'M74 94 Q100 104 126 94'];
+      const garlands = [[46, 184, 100, 206, 156, 172, 7], [64, 126, 102, 142, 138, 114, 5], [80, 72, 102, 82, 120, 62, 3]];
+      let n = 0;
+      const lights = garlands.map(([x0, y0, x1, y1, x2, y2, m]) => Array.from({ length: m }, (_, i) => {
+        const [x, y] = qpt([x0, y0, x1, y1, x2, y2], (i + .5) / m), c = TREE_LIGHTS[n % TREE_LIGHTS.length];
+        return `<g class="xt-l" style="--k:${n++}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="${c}" opacity=".3"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2" fill="${c}"/></g>`;
+      }).join('')).join('');
+      const balls = [[58, 198, '#4f9dff'], [143, 199, '#a58bff'], [80, 132, '#ffc400'], [121, 104, '#5fb8ff'], [96, 60, '#ffffff'], [118, 176, '#ffc400']]
+        .map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="5.6" fill="${c}"/><circle cx="${x - 1.8}" cy="${y - 2}" r="1.7" fill="#fff" opacity=".7"/>`).join('');
+      return `<div class="xtree" style="left:${t.x}%;--w:${t.w};--d:${t.d}ms"><svg viewBox="0 0 200 260" aria-hidden="true">
+        <defs><linearGradient id="${g}" x1="0" x2="1"><stop offset="0" stop-color="#2fbf7f"/><stop offset=".55" stop-color="#16884f"/><stop offset="1" stop-color="#0b5a3a"/></linearGradient>
+          <linearGradient id="${sg}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2b0"/><stop offset="1" stop-color="#ffb800"/></linearGradient>
+          <radialGradient id="${hg}"><stop offset="0" stop-color="#ffd34d" stop-opacity=".9"/><stop offset="1" stop-color="#ffd34d" stop-opacity="0"/></radialGradient></defs>
+        <path d="M14 256 Q100 234 186 256 Z" fill="#eef4ff" opacity=".92"/>
+        <rect x="89" y="218" width="22" height="30" rx="3" fill="#7a5233"/><rect x="100" y="218" width="11" height="30" rx="2" fill="#5c3c24"/>
+        ${tiers.map(d => `<path d="${d}" fill="url(#${g})" stroke="url(#${g})" stroke-width="7" stroke-linejoin="round"/>`).join('')}
+        ${snow.map(d => `<path d="${d}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".9"/>`).join('')}
+        ${garlands.map(([x0, y0, x1, y1, x2, y2]) => `<path d="M${x0} ${y0} Q${x1} ${y1} ${x2} ${y2}" fill="none" stroke="#ffd34d" stroke-width="2.2" opacity=".85"/>`).join('')}
+        ${balls}${lights}
+        <circle class="xt-halo" cx="100" cy="21" r="26" fill="url(#${hg})"/>
+        <path class="xt-star" d="M100.0 5.0 L104.2 16.2 L116.2 16.7 L106.8 24.2 L110.0 35.8 L100.0 29.2 L90.0 35.8 L93.2 24.2 L83.8 16.7 L95.8 16.2 Z" fill="url(#${sg})" stroke="#fff6cc" stroke-width="1.2" stroke-linejoin="round"/>
+      </svg></div>`;
+    }
+    const TREES = [{ x: 88, w: 17, d: 350 }];
     function buildFinale(s) {
       const F = s.finale || {};
       const hol = F.holidays === undefined ? 'Happy holidays' : F.holidays;
@@ -2715,7 +2747,7 @@
       later(() => {
         fireworks.stop();
         snow.setIntensity(3.2);
-        $('baubles').innerHTML = BAUBLES.map(bauble).join('');
+        $('baubles').innerHTML = BAUBLES.map(bauble).join('') + (F.tree === false ? '' : TREES.map(xmasTree).join(''));
         $('deck').classList.add('xmas'); $('finale').classList.add('xmas');
         flashLights();
       }, holAt);
