@@ -871,6 +871,7 @@ body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
 .aw-foot { flex: none; display: flex; align-items: center; gap: calc(var(--u) * 2); padding: calc(var(--u) * .9) calc(var(--u) * 1.4); }
 .aw-foot .qr { width: calc(var(--u) * 7); flex: none; background: #fff; border-radius: calc(var(--u) * .6); padding: calc(var(--u) * .35); }
 .aw-foot .qr svg { display: block; width: 100%; height: auto; }
+.aw-foot .qr .qr-none { font-size: calc(var(--u) * .72) !important; line-height: 1.25 !important; padding: calc(var(--u) * .2) !important; }   /* the simulator's stand-in for the QR code: keep the footer low */
 .aw-count { display: flex; align-items: baseline; gap: .5em; }
 .aw-count b { font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 3); line-height: 1; }
 .aw-count span { font-size: calc(var(--u) * 1.1); color: var(--fg-2); }
@@ -961,6 +962,23 @@ body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
 @keyframes awtick { 25% { box-shadow: 0 0 calc(var(--u) * 2.6) color-mix(in srgb, var(--c) 55%, transparent); } }
 /* at the reveal the race steps aside for the awards */
 .aw.aw-out .aw-live { opacity: 0; max-height: 0; margin-top: 0; }
+/* secret mode: each card keeps a mystery slot until its award appears there at the reveal; the footer shows only
+   how many have voted */
+.aw-slot { flex: 1; min-height: calc(var(--u) * 6); display: grid; place-items: center; }
+.aw-slot > * { grid-area: 1 / 1; }
+.aw.cats.secret .aw-hold { margin: 0; align-items: center; max-height: none; }
+.aw.cats.secret .aw-hold:empty::before { content: none; }
+.aw-myst { box-sizing: border-box; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1.1); border: 2px dashed var(--line); border-radius: calc(var(--u) * 1.2); color: var(--fg-3); font-weight: 600; font-size: calc(var(--u) * 1.15); line-height: 1.25; transition: opacity .4s, transform .4s var(--ease); }
+.aw-myst .ico { width: calc(var(--u) * 2.8); height: auto; flex: none; color: var(--gold); animation: mystbob 2.6s ease-in-out infinite; }
+@keyframes mystbob { 0%, 100% { transform: none; } 50% { transform: translateY(calc(var(--u) * -.35)) rotate(-6deg); } }
+.aw-hold:not(:empty) + .aw-myst { opacity: 0; transform: scale(.85); }
+.aw.secret .aw-hb.win-in { animation: hbpop .9s var(--spring) both, hbshine 3.2s ease-in-out .8s infinite; }
+@keyframes hbpop { 0% { transform: scale(0) rotate(-8deg); opacity: 0; } 60% { transform: scale(1.18) rotate(2deg); opacity: 1; } 100% { transform: none; opacity: 1; } }
+.aw-prog { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: calc(var(--u) * .7); margin-left: calc(var(--u) * .6); }
+.aw-pbar { height: calc(var(--u) * 1.2); border-radius: 999px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.aw-pbar i { position: relative; display: block; height: 100%; width: 0; border-radius: inherit; overflow: hidden; background: linear-gradient(90deg, #5fb8ff, #8fd3ff 60%, #ffd34d); box-shadow: 0 0 calc(var(--u) * 1) rgba(143, 211, 255, .6); transition: width 1.2s var(--ease); }
+.aw-pbar i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent); transform: translateX(-100%); animation: lshine 2.8s ease-in-out infinite; }
+.aw-foot > .aw-prog + .aw-catlist:last-child { margin-left: calc(var(--u) * 1.6); }
 /* the reveal: each badge lights up as the award where it stands (anchored under the title, so it only grows
    downwards into the space of the race bars), in its own colour, with the prize */
 .aw-hb { position: relative; }

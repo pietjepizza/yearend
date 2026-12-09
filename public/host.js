@@ -1414,17 +1414,22 @@
       // With categories each story wins at least one award: while the votes come in, every card shows the award it
       // leads right now, and at the reveal that badge lights up as the award (with its prize, if one is set). Without:
       // one winner. No prize set: the footer leaves the prize out.
-      const cat = PulseCore.isCatAward(q);
+      // By default the screen keeps the votes secret until the reveal: only how many are in, not who gets them, so
+      // nobody is seen to win or lose. liveLeads: true shows the race (shares and leading badges) instead.
+      const cat = PulseCore.isCatAward(q), secret = cat && !q.liveLeads;
+      const slot = secret ? `<div class="aw-slot"><div class="aw-hold"></div><div class="aw-myst">${GIFT}<span>Award revealed<br>after the vote</span></div></div>`
+        : '<div class="aw-hold"></div><div class="aw-live"><div class="aw-lbar"><i></i></div><b class="aw-lpct" data-v="0">0%</b><small class="aw-lof">of all votes</small></div>';
       $('content').innerHTML = `
-        <div class="aw ${cat ? 'cats' : ''}" id="aw">
+        <div class="aw ${cat ? 'cats' : ''} ${secret ? 'secret' : ''}" id="aw">
           <div class="aw-cards" style="--n:${q.options.length}">
-            ${q.options.map((o, k) => nomineeCard(o, k, cat ? '<div class="aw-hold"></div><div class="aw-live"><div class="aw-lbar"><i></i></div><b class="aw-lpct" data-v="0">0%</b><small class="aw-lof">of all votes</small></div>' : `
+            ${q.options.map((o, k) => nomineeCard(o, k, cat ? slot : `
               <div class="aw-res"><div class="aw-bar"><i></i></div><span class="aw-pct">?</span></div>
               <div class="aw-ribbon">${TROPHY}<span>Winner${q.prize ? ` · ${ph(q.prize)}` : ''}</span></div>`, cat)).join('')}
           </div>
           <div class="card aw-foot st" style="--i:4">
             <div class="qr" id="awQr">${T.qrHtml()}</div>
-            <div class="aw-count"><b id="k-n" data-v="0">0</b><span>votes in</span></div>
+            ${secret ? `<div class="aw-prog"><div class="aw-count"><b id="k-n" data-v="0">0</b><span id="awOf">votes in</span></div><div class="aw-pbar"><i id="awBar"></i></div></div>`
+              : '<div class="aw-count"><b id="k-n" data-v="0">0</b><span>votes in</span></div>'}
             ${cat ? `<div class="aw-catlist">${q.categories.map((c, i) => `<div class="aw-cat" data-c="${esc(c.id)}" style="--ac:${tintOf(c, i)}">${icon(c.icon || 'help:trophy')}<b>${esc(c.award || c.label + ' Award')}</b></div>`).join('')}</div>
             ${q.prize ? `<div class="aw-prize">${GIFT}<div><small>Each award comes with</small><b>${ph(q.prize)}</b></div></div>` : ''}`
             : q.prize ? `<div class="aw-prize">${TROPHY}<div><small>The winner takes home</small><b>${ph(q.prize)}</b></div></div>` : ''}
@@ -1433,7 +1438,7 @@
       $('source').textContent = cat ? 'Improvement Awards' : 'Improvement Award';
       $('ticker').innerHTML = (s.ticker || []).map(j => `<span class="joke">${esc(j)}</span>`).join('');
       rolling = false;
-      holdShown = 0; clearTimeout(holdTimer);
+      holdShown = 0; clearTimeout(holdTimer); shownCats.clear();
       alignNames();
     }
     // Titles of different length: pad the shorter ones on top, so the presenters' names line up across the cards.
@@ -1460,8 +1465,8 @@
       addEventListener('resize', pace);
       pace();
     })();
-    // The live race while the votes come in: per improvement its share of all picks with a "+n" for every new
-    // pick, and on each card the award it leads right now (see paintHolds).
+    // The live race while the votes come in (liveLeads only): per improvement its share of all picks with a "+n"
+    // for every new pick, and on each card the award it leads right now (see paintHolds).
     let liveSeen = {};
     function paintLive(s) {
       const C = s.cats && s.cats.counts, q = s.question;
@@ -1497,6 +1502,7 @@
     const tintOf = (c, i) => (c && /^#[0-9a-f]{3,8}$/i.test(c.color || '') ? c.color : TINTS[i % TINTS.length]);
     let holdShown = 0, holdTimer = 0;
     const flying = {};
+    const shownCats = new Set();   // secret mode: the awards revealed so far (only these get a badge)
     function paintHolds(s) {
       const aw = $('aw');
       if (!aw || !aw.classList.contains('cats')) return;
@@ -1504,7 +1510,8 @@
       clearTimeout(holdTimer);
       if (wait > 0) { holdTimer = setTimeout(() => latest && latest.question && latest.question.id === s.question.id && paintHolds(latest), wait); return; }
       holdShown = Date.now();
-      const q = s.question, W = catWinners(s), order = q.categories.map(c => c.id);
+      const secret = aw.classList.contains('secret');
+      const q = s.question, W = catWinners(s).filter(w => !secret || shownCats.has(w.category)), order = q.categories.map(c => c.id);
       const from = {};
       aw.querySelectorAll('.aw-hb').forEach(b => {
         const f = flying[b.dataset.c];
@@ -1671,11 +1678,13 @@
       document.querySelectorAll('#aw .aw-hb').forEach(b => { b.classList.remove('won', 'win-in'); b.querySelectorAll('.aw-spk').forEach(x => x.remove()); });
       document.querySelectorAll('#aw .aw-card').forEach(card => card.classList.remove('aw-gotc', 'aw-cheer', 'aw-win', 'aw-spot'));
       document.querySelectorAll('.aw-cat').forEach(c => c.classList.remove('now', 'done'));
+      shownCats.clear();
       if (latest && latest.question && PulseCore.isCatAward(latest.question)) { holdShown = 0; paintHolds(latest); }
     }
     // all awards at once, without the show: after a reload, or when a late vote changes the outcome
     function showCatResult(s) {
       if (!$('aw')) return;
+      catWinners(s).forEach(w => shownCats.add(w.category));
       holdShown = 0; paintHolds(s);
       const W = catWinners(s), q = s.question;
       if (!W.length) { clearCatResult(); return setBanner('result', 'No votes yet'); }
@@ -1686,9 +1695,9 @@
       }
       setBanner('result', emphasise(q.winnerText || 'Congratulations to our award winners!'));
     }
-    // The reveal: the badges already sit on the right cards (the live lead is the result), so nothing moves. The race
-    // bars fade, then one award at a time lights up where it stands, in its own colour, with the prize; then the
-    // finale. The first award comes after AWARD_STEP_MS / 2, then one every AWARD_STEP_MS (the phones wait for it).
+    // The reveal, one award at a time, each in its own colour: by default the award appears on its story (until then
+    // the votes were secret); with liveLeads the badge already sits on the right card (the live lead is the result),
+    // so nothing moves, the race bars fade and the badge lights up where it stands. Then the finale. The first award comes after AWARD_STEP_MS / 2, then one every AWARD_STEP_MS (the phones wait for it).
     function catRoll() {
       const s0 = latest, q = s0.question;
       if (!$('aw')) return;
@@ -1702,6 +1711,7 @@
       const award = j => {
         if (!rolling || !$('aw')) return;
         const w = W[j];
+        if (!shownCats.has(w.category)) { shownCats.add(w.category); holdShown = 0; paintHolds(s0); }   // secret mode: the badge appears now
         winBadge(badgeOf(w.category), false);
         const chip = document.querySelector(`.aw-cat[data-c="${CSS.escape(w.category)}"]`); if (chip) chip.classList.add('done');
         const name = `“${optName(q, w.option)}”`;
@@ -1726,9 +1736,14 @@
       FX.tween($('k-n'), n);
       if (meta.pop) { const c = $('k-n').parentElement; c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
       $('awQr').parentElement.classList.toggle('call', n < 3);
-      const cat = PulseCore.isCatAward(s.question);
+      const cat = PulseCore.isCatAward(s.question), secret = cat && !s.question.liveLeads;
       if (cat) paintLive(s);
-      const coming = cat ? 'Votes are coming in… who leads which award right now?' : 'Votes are coming in… the result stays secret until the reveal!';
+      if ($('awBar')) {   // secret mode: how many of the connected phones have voted
+        const of = Math.max(s.connected || 0, n);
+        $('awBar').style.width = (of ? Math.min(100, 100 * n / of) : 0).toFixed(1) + '%';
+        $('awOf').textContent = of ? `of ${of} colleague${of === 1 ? '' : 's'} voted` : 'votes in';
+      }
+      const coming = cat && !secret ? 'Votes are coming in… who leads which award right now?' : cat ? 'Votes are coming in… the awards stay secret until the reveal!' : 'Votes are coming in… the result stays secret until the reveal!';
       if (!s.revealed) {
         if (rolling) rolling = false;
         cardsKey = '';

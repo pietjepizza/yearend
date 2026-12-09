@@ -43,7 +43,7 @@
         <div class="chosen" id="chosen"></div>
         <button class="link" id="change">Change my answer</button>
         <div class="react">
-          <div class="react-h">Cheer the race on</div>
+          <div class="react-h" id="cheerH">Cheer the race on</div>
           <div class="react-s">Tap as often as you like</div>
           <div class="react-row"></div>
         </div>
@@ -240,6 +240,7 @@
       if (q.type === 'rate' && !PulseCore.isPick(q)) return renderRate(q);   // one-tap mode uses the normal poll screen
       if (cat) return renderCats(q);
       $('pick').classList.remove('rating', 'cats'); $('rateBox').hidden = true; $('send').textContent = 'Lock it in!';
+      $('cheerH').textContent = 'Cheer the race on';
       $('doneText').textContent = q.type === 'rate' ? 'Thanks for voting! Watch the results build up on the big screen.' : q.type === 'nextword' ? "Watch the room's words appear on the big screen. The next question pops up here by itself." : 'Watch your answer race across the big screen. The next question pops up here by itself.';
       // "guess the next word": no options to pick, the word itself is the answer
       const nw = q.type === 'nextword';
@@ -316,6 +317,7 @@
       }
       paintRate(crit);
       $('doneText').textContent = 'Thanks for rating! Watch the results build up on the big screen.';
+      $('cheerH').textContent = 'Cheer the race on';
       if (s.mine && s.mine.ratings && !editing) {
         $('chosen').innerHTML = `<div class="rt-mine">${crit.map(c => `<span><b>${s.mine.ratings[c.id] || '–'}</b></span>`).join('')}</div>`;
         $('chosen').querySelectorAll('.rt-mine span').forEach((el, i) => el.append(crit[i].label));
@@ -375,7 +377,8 @@
         });
       }
       paintCats(q);
-      $('doneText').textContent = 'Thanks for voting! Watch the big screen to see who leads which award.';
+      $('cheerH').textContent = q.liveLeads ? 'Cheer the race on' : 'Cheer the stories on';
+      $('doneText').textContent = q.liveLeads ? 'Thanks for voting! Watch the big screen to see who leads which award.' : 'Thanks for voting! The awards are revealed on the big screen after the vote.';
       if (s.mine && s.mine.picks && !editing) {
         $('chosen').innerHTML = `<div class="ct-mine">${q.categories.map(() => '<span><small></small><b></b></span>').join('')}</div>`;
         $('chosen').querySelectorAll('.ct-mine span').forEach((el, i) => {

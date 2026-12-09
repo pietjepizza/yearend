@@ -26,7 +26,7 @@
     const T = ArtifactTransport(config, isPhone ? 'phone' : 'host', extra.joinUrl || window.PULSE_JOIN_URL || '', opts);
     const tpl = document.getElementById('qr-template');
     const qr = extra.qr || (tpl ? tpl.innerHTML : '');
-    T.qrHtml = () => qr || '<div style="color:#0b0b3b;font:600 13px/1.4 Inter,sans-serif;padding:8px">Open this page with #join on your phone</div>';
+    T.qrHtml = () => qr || '<div class="qr-none" style="color:#0b0b3b;font:600 13px/1.4 Inter,sans-serif;padding:8px">Open this page with #join on your phone</div>';
     if (extra.lock) T.lock = extra.lock;
     if (!isPhone && !SIM) T.notesUrl = () => location.pathname + location.search + '#notes';
     if (SIM && !isPhone) T.joinLabel = SIM.label || 'Simulator: vote on the phones beside this screen';

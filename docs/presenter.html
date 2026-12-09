@@ -1033,6 +1033,7 @@ body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
 .aw-foot { flex: none; display: flex; align-items: center; gap: calc(var(--u) * 2); padding: calc(var(--u) * .9) calc(var(--u) * 1.4); }
 .aw-foot .qr { width: calc(var(--u) * 7); flex: none; background: #fff; border-radius: calc(var(--u) * .6); padding: calc(var(--u) * .35); }
 .aw-foot .qr svg { display: block; width: 100%; height: auto; }
+.aw-foot .qr .qr-none { font-size: calc(var(--u) * .72) !important; line-height: 1.25 !important; padding: calc(var(--u) * .2) !important; }   /* the simulator's stand-in for the QR code: keep the footer low */
 .aw-count { display: flex; align-items: baseline; gap: .5em; }
 .aw-count b { font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 3); line-height: 1; }
 .aw-count span { font-size: calc(var(--u) * 1.1); color: var(--fg-2); }
@@ -1123,6 +1124,23 @@ body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
 @keyframes awtick { 25% { box-shadow: 0 0 calc(var(--u) * 2.6) color-mix(in srgb, var(--c) 55%, transparent); } }
 /* at the reveal the race steps aside for the awards */
 .aw.aw-out .aw-live { opacity: 0; max-height: 0; margin-top: 0; }
+/* secret mode: each card keeps a mystery slot until its award appears there at the reveal; the footer shows only
+   how many have voted */
+.aw-slot { flex: 1; min-height: calc(var(--u) * 6); display: grid; place-items: center; }
+.aw-slot > * { grid-area: 1 / 1; }
+.aw.cats.secret .aw-hold { margin: 0; align-items: center; max-height: none; }
+.aw.cats.secret .aw-hold:empty::before { content: none; }
+.aw-myst { box-sizing: border-box; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1.1); border: 2px dashed var(--line); border-radius: calc(var(--u) * 1.2); color: var(--fg-3); font-weight: 600; font-size: calc(var(--u) * 1.15); line-height: 1.25; transition: opacity .4s, transform .4s var(--ease); }
+.aw-myst .ico { width: calc(var(--u) * 2.8); height: auto; flex: none; color: var(--gold); animation: mystbob 2.6s ease-in-out infinite; }
+@keyframes mystbob { 0%, 100% { transform: none; } 50% { transform: translateY(calc(var(--u) * -.35)) rotate(-6deg); } }
+.aw-hold:not(:empty) + .aw-myst { opacity: 0; transform: scale(.85); }
+.aw.secret .aw-hb.win-in { animation: hbpop .9s var(--spring) both, hbshine 3.2s ease-in-out .8s infinite; }
+@keyframes hbpop { 0% { transform: scale(0) rotate(-8deg); opacity: 0; } 60% { transform: scale(1.18) rotate(2deg); opacity: 1; } 100% { transform: none; opacity: 1; } }
+.aw-prog { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: calc(var(--u) * .7); margin-left: calc(var(--u) * .6); }
+.aw-pbar { height: calc(var(--u) * 1.2); border-radius: 999px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.aw-pbar i { position: relative; display: block; height: 100%; width: 0; border-radius: inherit; overflow: hidden; background: linear-gradient(90deg, #5fb8ff, #8fd3ff 60%, #ffd34d); box-shadow: 0 0 calc(var(--u) * 1) rgba(143, 211, 255, .6); transition: width 1.2s var(--ease); }
+.aw-pbar i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent); transform: translateX(-100%); animation: lshine 2.8s ease-in-out infinite; }
+.aw-foot > .aw-prog + .aw-catlist:last-child { margin-left: calc(var(--u) * 1.6); }
 /* the reveal: each badge lights up as the award where it stands (anchored under the title, so it only grows
    downwards into the space of the race bars), in its own colour, with the prize */
 .aw-hb { position: relative; }
@@ -4562,17 +4580,22 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       // With categories each story wins at least one award: while the votes come in, every card shows the award it
       // leads right now, and at the reveal that badge lights up as the award (with its prize, if one is set). Without:
       // one winner. No prize set: the footer leaves the prize out.
-      const cat = PulseCore.isCatAward(q);
+      // By default the screen keeps the votes secret until the reveal: only how many are in, not who gets them, so
+      // nobody is seen to win or lose. liveLeads: true shows the race (shares and leading badges) instead.
+      const cat = PulseCore.isCatAward(q), secret = cat && !q.liveLeads;
+      const slot = secret ? `<div class="aw-slot"><div class="aw-hold"></div><div class="aw-myst">${GIFT}<span>Award revealed<br>after the vote</span></div></div>`
+        : '<div class="aw-hold"></div><div class="aw-live"><div class="aw-lbar"><i></i></div><b class="aw-lpct" data-v="0">0%</b><small class="aw-lof">of all votes</small></div>';
       $('content').innerHTML = `
-        <div class="aw ${cat ? 'cats' : ''}" id="aw">
+        <div class="aw ${cat ? 'cats' : ''} ${secret ? 'secret' : ''}" id="aw">
           <div class="aw-cards" style="--n:${q.options.length}">
-            ${q.options.map((o, k) => nomineeCard(o, k, cat ? '<div class="aw-hold"></div><div class="aw-live"><div class="aw-lbar"><i></i></div><b class="aw-lpct" data-v="0">0%</b><small class="aw-lof">of all votes</small></div>' : `
+            ${q.options.map((o, k) => nomineeCard(o, k, cat ? slot : `
               <div class="aw-res"><div class="aw-bar"><i></i></div><span class="aw-pct">?</span></div>
               <div class="aw-ribbon">${TROPHY}<span>Winner${q.prize ? ` · ${ph(q.prize)}` : ''}</span></div>`, cat)).join('')}
           </div>
           <div class="card aw-foot st" style="--i:4">
             <div class="qr" id="awQr">${T.qrHtml()}</div>
-            <div class="aw-count"><b id="k-n" data-v="0">0</b><span>votes in</span></div>
+            ${secret ? `<div class="aw-prog"><div class="aw-count"><b id="k-n" data-v="0">0</b><span id="awOf">votes in</span></div><div class="aw-pbar"><i id="awBar"></i></div></div>`
+              : '<div class="aw-count"><b id="k-n" data-v="0">0</b><span>votes in</span></div>'}
             ${cat ? `<div class="aw-catlist">${q.categories.map((c, i) => `<div class="aw-cat" data-c="${esc(c.id)}" style="--ac:${tintOf(c, i)}">${icon(c.icon || 'help:trophy')}<b>${esc(c.award || c.label + ' Award')}</b></div>`).join('')}</div>
             ${q.prize ? `<div class="aw-prize">${GIFT}<div><small>Each award comes with</small><b>${ph(q.prize)}</b></div></div>` : ''}`
             : q.prize ? `<div class="aw-prize">${TROPHY}<div><small>The winner takes home</small><b>${ph(q.prize)}</b></div></div>` : ''}
@@ -4581,7 +4604,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       $('source').textContent = cat ? 'Improvement Awards' : 'Improvement Award';
       $('ticker').innerHTML = (s.ticker || []).map(j => `<span class="joke">${esc(j)}</span>`).join('');
       rolling = false;
-      holdShown = 0; clearTimeout(holdTimer);
+      holdShown = 0; clearTimeout(holdTimer); shownCats.clear();
       alignNames();
     }
     // Titles of different length: pad the shorter ones on top, so the presenters' names line up across the cards.
@@ -4608,8 +4631,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       addEventListener('resize', pace);
       pace();
     })();
-    // The live race while the votes come in: per improvement its share of all picks with a "+n" for every new
-    // pick, and on each card the award it leads right now (see paintHolds).
+    // The live race while the votes come in (liveLeads only): per improvement its share of all picks with a "+n"
+    // for every new pick, and on each card the award it leads right now (see paintHolds).
     let liveSeen = {};
     function paintLive(s) {
       const C = s.cats && s.cats.counts, q = s.question;
@@ -4645,6 +4668,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     const tintOf = (c, i) => (c && /^#[0-9a-f]{3,8}$/i.test(c.color || '') ? c.color : TINTS[i % TINTS.length]);
     let holdShown = 0, holdTimer = 0;
     const flying = {};
+    const shownCats = new Set();   // secret mode: the awards revealed so far (only these get a badge)
     function paintHolds(s) {
       const aw = $('aw');
       if (!aw || !aw.classList.contains('cats')) return;
@@ -4652,7 +4676,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       clearTimeout(holdTimer);
       if (wait > 0) { holdTimer = setTimeout(() => latest && latest.question && latest.question.id === s.question.id && paintHolds(latest), wait); return; }
       holdShown = Date.now();
-      const q = s.question, W = catWinners(s), order = q.categories.map(c => c.id);
+      const secret = aw.classList.contains('secret');
+      const q = s.question, W = catWinners(s).filter(w => !secret || shownCats.has(w.category)), order = q.categories.map(c => c.id);
       const from = {};
       aw.querySelectorAll('.aw-hb').forEach(b => {
         const f = flying[b.dataset.c];
@@ -4819,11 +4844,13 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       document.querySelectorAll('#aw .aw-hb').forEach(b => { b.classList.remove('won', 'win-in'); b.querySelectorAll('.aw-spk').forEach(x => x.remove()); });
       document.querySelectorAll('#aw .aw-card').forEach(card => card.classList.remove('aw-gotc', 'aw-cheer', 'aw-win', 'aw-spot'));
       document.querySelectorAll('.aw-cat').forEach(c => c.classList.remove('now', 'done'));
+      shownCats.clear();
       if (latest && latest.question && PulseCore.isCatAward(latest.question)) { holdShown = 0; paintHolds(latest); }
     }
     // all awards at once, without the show: after a reload, or when a late vote changes the outcome
     function showCatResult(s) {
       if (!$('aw')) return;
+      catWinners(s).forEach(w => shownCats.add(w.category));
       holdShown = 0; paintHolds(s);
       const W = catWinners(s), q = s.question;
       if (!W.length) { clearCatResult(); return setBanner('result', 'No votes yet'); }
@@ -4834,9 +4861,9 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       }
       setBanner('result', emphasise(q.winnerText || 'Congratulations to our award winners!'));
     }
-    // The reveal: the badges already sit on the right cards (the live lead is the result), so nothing moves. The race
-    // bars fade, then one award at a time lights up where it stands, in its own colour, with the prize; then the
-    // finale. The first award comes after AWARD_STEP_MS / 2, then one every AWARD_STEP_MS (the phones wait for it).
+    // The reveal, one award at a time, each in its own colour: by default the award appears on its story (until then
+    // the votes were secret); with liveLeads the badge already sits on the right card (the live lead is the result),
+    // so nothing moves, the race bars fade and the badge lights up where it stands. Then the finale. The first award comes after AWARD_STEP_MS / 2, then one every AWARD_STEP_MS (the phones wait for it).
     function catRoll() {
       const s0 = latest, q = s0.question;
       if (!$('aw')) return;
@@ -4850,6 +4877,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       const award = j => {
         if (!rolling || !$('aw')) return;
         const w = W[j];
+        if (!shownCats.has(w.category)) { shownCats.add(w.category); holdShown = 0; paintHolds(s0); }   // secret mode: the badge appears now
         winBadge(badgeOf(w.category), false);
         const chip = document.querySelector(`.aw-cat[data-c="${CSS.escape(w.category)}"]`); if (chip) chip.classList.add('done');
         const name = `“${optName(q, w.option)}”`;
@@ -4874,9 +4902,14 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       FX.tween($('k-n'), n);
       if (meta.pop) { const c = $('k-n').parentElement; c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
       $('awQr').parentElement.classList.toggle('call', n < 3);
-      const cat = PulseCore.isCatAward(s.question);
+      const cat = PulseCore.isCatAward(s.question), secret = cat && !s.question.liveLeads;
       if (cat) paintLive(s);
-      const coming = cat ? 'Votes are coming in… who leads which award right now?' : 'Votes are coming in… the result stays secret until the reveal!';
+      if ($('awBar')) {   // secret mode: how many of the connected phones have voted
+        const of = Math.max(s.connected || 0, n);
+        $('awBar').style.width = (of ? Math.min(100, 100 * n / of) : 0).toFixed(1) + '%';
+        $('awOf').textContent = of ? `of ${of} colleague${of === 1 ? '' : 's'} voted` : 'votes in';
+      }
+      const coming = cat && !secret ? 'Votes are coming in… who leads which award right now?' : cat ? 'Votes are coming in… the awards stay secret until the reveal!' : 'Votes are coming in… the result stays secret until the reveal!';
       if (!s.revealed) {
         if (rolling) rolling = false;
         cardsKey = '';
@@ -6022,7 +6055,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         <div class="chosen" id="chosen"></div>
         <button class="link" id="change">Change my answer</button>
         <div class="react">
-          <div class="react-h">Cheer the race on</div>
+          <div class="react-h" id="cheerH">Cheer the race on</div>
           <div class="react-s">Tap as often as you like</div>
           <div class="react-row"></div>
         </div>
@@ -6219,6 +6252,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       if (q.type === 'rate' && !PulseCore.isPick(q)) return renderRate(q);   // one-tap mode uses the normal poll screen
       if (cat) return renderCats(q);
       $('pick').classList.remove('rating', 'cats'); $('rateBox').hidden = true; $('send').textContent = 'Lock it in!';
+      $('cheerH').textContent = 'Cheer the race on';
       $('doneText').textContent = q.type === 'rate' ? 'Thanks for voting! Watch the results build up on the big screen.' : q.type === 'nextword' ? "Watch the room's words appear on the big screen. The next question pops up here by itself." : 'Watch your answer race across the big screen. The next question pops up here by itself.';
       // "guess the next word": no options to pick, the word itself is the answer
       const nw = q.type === 'nextword';
@@ -6295,6 +6329,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       }
       paintRate(crit);
       $('doneText').textContent = 'Thanks for rating! Watch the results build up on the big screen.';
+      $('cheerH').textContent = 'Cheer the race on';
       if (s.mine && s.mine.ratings && !editing) {
         $('chosen').innerHTML = `<div class="rt-mine">${crit.map(c => `<span><b>${s.mine.ratings[c.id] || '–'}</b></span>`).join('')}</div>`;
         $('chosen').querySelectorAll('.rt-mine span').forEach((el, i) => el.append(crit[i].label));
@@ -6354,7 +6389,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         });
       }
       paintCats(q);
-      $('doneText').textContent = 'Thanks for voting! Watch the big screen to see who leads which award.';
+      $('cheerH').textContent = q.liveLeads ? 'Cheer the race on' : 'Cheer the stories on';
+      $('doneText').textContent = q.liveLeads ? 'Thanks for voting! Watch the big screen to see who leads which award.' : 'Thanks for voting! The awards are revealed on the big screen after the vote.';
       if (s.mine && s.mine.picks && !editing) {
         $('chosen').innerHTML = `<div class="ct-mine">${q.categories.map(() => '<span><small></small><b></b></span>').join('')}</div>`;
         $('chosen').querySelectorAll('.ct-mine span').forEach((el, i) => {
@@ -7081,7 +7117,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     const T = ArtifactTransport(config, isPhone ? 'phone' : 'host', extra.joinUrl || window.PULSE_JOIN_URL || '', opts);
     const tpl = document.getElementById('qr-template');
     const qr = extra.qr || (tpl ? tpl.innerHTML : '');
-    T.qrHtml = () => qr || '<div style="color:#0b0b3b;font:600 13px/1.4 Inter,sans-serif;padding:8px">Open this page with #join on your phone</div>';
+    T.qrHtml = () => qr || '<div class="qr-none" style="color:#0b0b3b;font:600 13px/1.4 Inter,sans-serif;padding:8px">Open this page with #join on your phone</div>';
     if (extra.lock) T.lock = extra.lock;
     if (!isPhone && !SIM) T.notesUrl = () => location.pathname + location.search + '#notes';
     if (SIM && !isPhone) T.joinLabel = SIM.label || 'Simulator: vote on the phones beside this screen';
