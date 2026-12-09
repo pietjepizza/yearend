@@ -1019,6 +1019,7 @@ body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
 @keyframes awwin { 50% { box-shadow: 0 0 calc(var(--u) * 5) rgba(255, 196, 0, .75), 0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(0, 0, 20, .35); } }
 /* the award vote with categories: each card collects its award, the footer lists the awards */
 .aw-catlist { display: flex; align-items: center; gap: calc(var(--u) * .8); min-width: 0; margin-left: calc(var(--u) * 1); }
+.aw-foot > .aw-catlist:last-child { margin-left: auto; }
 .aw-cat { display: inline-flex; align-items: center; gap: .45em; padding: .35em .8em .35em .55em; border-radius: 999px; border: 1px solid var(--line); background: var(--glass); font-size: calc(var(--u) * 1.1); white-space: nowrap; transition: background .3s, border-color .3s, color .3s, box-shadow .3s; }
 .aw-cat .ico { width: 1.5em; height: auto; color: var(--gold); }
 .aw-cat b { font-family: var(--display); font-weight: 600; }
@@ -4559,7 +4560,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         </div>
         <div class="aw-bwrap"><div class="banner" id="banner"></div></div>`;
       // With categories each story wins at least one award: while the votes come in, every card shows the award it
-      // leads right now, and at the reveal that badge lights up as the award, with the prize. Without: one winner.
+      // leads right now, and at the reveal that badge lights up as the award (with its prize, if one is set). Without:
+      // one winner. No prize set: the footer leaves the prize out.
       const cat = PulseCore.isCatAward(q);
       $('content').innerHTML = `
         <div class="aw ${cat ? 'cats' : ''}" id="aw">
@@ -4572,8 +4574,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
             <div class="qr" id="awQr">${T.qrHtml()}</div>
             <div class="aw-count"><b id="k-n" data-v="0">0</b><span>votes in</span></div>
             ${cat ? `<div class="aw-catlist">${q.categories.map((c, i) => `<div class="aw-cat" data-c="${esc(c.id)}" style="--ac:${tintOf(c, i)}">${icon(c.icon || 'help:trophy')}<b>${esc(c.award || c.label + ' Award')}</b></div>`).join('')}</div>
-            <div class="aw-prize">${GIFT}<div><small>Each award comes with</small><b>${ph(q.prize || '[Prize]')}</b></div></div>`
-            : `<div class="aw-prize">${TROPHY}<div><small>The winner takes home</small><b>${ph(q.prize || '[Prize]')}</b></div></div>`}
+            ${q.prize ? `<div class="aw-prize">${GIFT}<div><small>Each award comes with</small><b>${ph(q.prize)}</b></div></div>` : ''}`
+            : q.prize ? `<div class="aw-prize">${TROPHY}<div><small>The winner takes home</small><b>${ph(q.prize)}</b></div></div>` : ''}
           </div>
         </div>`;
       $('source').textContent = cat ? 'Improvement Awards' : 'Improvement Award';

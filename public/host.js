@@ -1412,7 +1412,8 @@
         </div>
         <div class="aw-bwrap"><div class="banner" id="banner"></div></div>`;
       // With categories each story wins at least one award: while the votes come in, every card shows the award it
-      // leads right now, and at the reveal that badge lights up as the award, with the prize. Without: one winner.
+      // leads right now, and at the reveal that badge lights up as the award (with its prize, if one is set). Without:
+      // one winner. No prize set: the footer leaves the prize out.
       const cat = PulseCore.isCatAward(q);
       $('content').innerHTML = `
         <div class="aw ${cat ? 'cats' : ''}" id="aw">
@@ -1425,8 +1426,8 @@
             <div class="qr" id="awQr">${T.qrHtml()}</div>
             <div class="aw-count"><b id="k-n" data-v="0">0</b><span>votes in</span></div>
             ${cat ? `<div class="aw-catlist">${q.categories.map((c, i) => `<div class="aw-cat" data-c="${esc(c.id)}" style="--ac:${tintOf(c, i)}">${icon(c.icon || 'help:trophy')}<b>${esc(c.award || c.label + ' Award')}</b></div>`).join('')}</div>
-            <div class="aw-prize">${GIFT}<div><small>Each award comes with</small><b>${ph(q.prize || '[Prize]')}</b></div></div>`
-            : `<div class="aw-prize">${TROPHY}<div><small>The winner takes home</small><b>${ph(q.prize || '[Prize]')}</b></div></div>`}
+            ${q.prize ? `<div class="aw-prize">${GIFT}<div><small>Each award comes with</small><b>${ph(q.prize)}</b></div></div>` : ''}`
+            : q.prize ? `<div class="aw-prize">${TROPHY}<div><small>The winner takes home</small><b>${ph(q.prize)}</b></div></div>` : ''}
           </div>
         </div>`;
       $('source').textContent = cat ? 'Improvement Awards' : 'Improvement Award';
