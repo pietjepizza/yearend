@@ -2136,10 +2136,13 @@ body.notes-mode { background: #07062f; overflow: auto; }
     const revealed = !q || !!(state.revealedQ || {})[qi];
     const nextI = nextIndex(config, index), nextStep = nextI !== index ? S[nextI] : null;
     const num = q ? numbering(config, qi) : { group: '', qn: 0, qtotal: 0 };
+    // the screen number within its part: the meeting counts to its own last screen, the February check-in from 1
+    const fe = S.findIndex(st => st.extra), split = fe < 0 ? S.length : fe;
+    const stepNo = step.extra ? index - split + 1 : index + 1, stepTotal = step.extra ? S.length - split : split;
     const base = {
       team: config.team, event: config.event, holidayDate: config.holidayDate, countdown: config.countdown,
       reactions: config.reactions, ticker: config.ticker || [],
-      index, qi, total: Q.filter(x => groupOf(x) === 'main').length, stepCount: S.length, nav: navLabel(config, step),
+      index, qi, total: Q.filter(x => groupOf(x) === 'main').length, stepCount: S.length, stepNo, stepTotal, nav: navLabel(config, step),
       qn: num.qn, qtotal: num.qtotal, group: num.group, extra: step.extra,
       notes: step.notes || '', next: nextStep ? navLabel(config, nextStep) : '',
       chapters: S.chapters || [], chapter: step.chapter ?? -1,
@@ -3119,7 +3122,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     function render(s) {
       latest = s;
       if (s.stage === 'question') { timerBase = s.timeLeft || 0; timerAt = Date.now(); }
-      $('nvPos').textContent = `Screen ${s.index + 1} of ${s.stepCount}${s.extra ? ' · February check-in' : ''}`;
+      $('nvPos').textContent = `Screen ${s.stepNo || s.index + 1} of ${s.stepTotal || s.stepCount}${s.extra ? ' · February check-in' : ''}`;
       $('nvKind').textContent = kindOf(s);
       $('nvTitle').textContent = plain(titleOf(s));
       $('nvNotes').innerHTML = s.notes ? esc(s.notes).replace(/\[([^\]]*)\]/g, '<span class="ph">[$1]</span>').replace(/\n/g, '<br>') : '<span class="nv-empty">No notes for this screen. Add them as "notes" in the running order.</span>';
@@ -3134,7 +3137,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         const key = steps.length + ':' + s.index;
         if (key !== listKey) {
           listKey = key;
-          $('nvList').innerHTML = steps.map((st, i) => `<li data-i="${i}" class="${i === s.index ? 'on' : ''} ${st.extra ? 'extra' : ''}" tabindex="0">${i + 1}. ${esc(PulseCore.navLabel(T.config, st))}</li>`).join('');
+          const fe = steps.findIndex(st => st.extra);   // the check-in steps count from 1 again, like the screen number
+          $('nvList').innerHTML = steps.map((st, i) => `<li data-i="${i}" class="${i === s.index ? 'on' : ''} ${st.extra ? 'extra' : ''}" tabindex="0">${st.extra ? i - fe + 1 : i + 1}. ${esc(PulseCore.navLabel(T.config, st))}</li>`).join('');
           // scroll only the list itself, never the page, so the controls and notes stay where they are
           const L = $('nvList'), on = L.querySelector('.on');
           if (on && L.scrollHeight > L.clientHeight + 2) L.scrollTop = Math.max(0, on.offsetTop - L.clientHeight / 2);
@@ -3285,7 +3289,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       $('holiday').innerHTML = countdownChip(s);
       renderChapters(s);
       const label = s.stage === 'question' ? (s.question.type === 'award' ? 'Award vote' : s.qtotal < 2 ? (s.group === 'checkin' ? 'Check-in' : s.group === 'ai' ? 'AI warm-up' : 'Poll') : s.group === 'checkin' ? `Check-in ${s.qn} of ${s.qtotal}` : s.group === 'ai' ? `AI ${s.qn} of ${s.qtotal}` : `Q${s.qn} of ${s.qtotal}`) : s.nav || LABELS[s.stage] || '';
-      $('pager').textContent = `${s.index + 1} / ${s.stepCount}`;
+      $('pager').textContent = `${s.stepNo || s.index + 1} / ${s.stepTotal || s.stepCount}`;
       $('ctlLabel').textContent = label;
       $('ctlReveal').hidden = s.stage !== 'question' && !s.tug;
       $('ctlReveal').textContent = s.tug ? (s.tug.phase === 'done' ? 'Rematch' : 'Start the tug of war') : s.revealed ? 'Hide results' : 'Reveal now';
@@ -6220,7 +6224,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       if (s.stage === 'slide' && s.slide && s.slide.type === 'kudos' && T.sendKudos) { $('step').textContent = 'Kudos'; renderKudos(); return show('kudos'); }
       if (s.stage !== 'question') {
         const sl = s.stage === 'slide' ? s.slide || {} : null;
-        $('step').textContent = sl ? `${s.index + 1} / ${s.stepCount}` : 'Done!';
+        $('step').textContent = sl ? `${s.stepNo || s.index + 1} / ${s.stepTotal || s.stepCount}` : 'Done!';
         $('wrapTitle').textContent = sl && sl.type === 'presenting' ? 'Listen in' : sl && sl.type === 'film' ? 'Watch the big screen' : 'Look up!';
         $('wrapText').textContent = sl && sl.type === 'presenting' ? 'After this talk you rate the improvement right here, on five criteria. Anonymous, of course.'
           : sl && sl.type === 'awards' ? 'The Improvement Awards are on the big screen. Give the presenters a big applause!'

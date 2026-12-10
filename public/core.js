@@ -347,10 +347,13 @@
     const revealed = !q || !!(state.revealedQ || {})[qi];
     const nextI = nextIndex(config, index), nextStep = nextI !== index ? S[nextI] : null;
     const num = q ? numbering(config, qi) : { group: '', qn: 0, qtotal: 0 };
+    // the screen number within its part: the meeting counts to its own last screen, the February check-in from 1
+    const fe = S.findIndex(st => st.extra), split = fe < 0 ? S.length : fe;
+    const stepNo = step.extra ? index - split + 1 : index + 1, stepTotal = step.extra ? S.length - split : split;
     const base = {
       team: config.team, event: config.event, holidayDate: config.holidayDate, countdown: config.countdown,
       reactions: config.reactions, ticker: config.ticker || [],
-      index, qi, total: Q.filter(x => groupOf(x) === 'main').length, stepCount: S.length, nav: navLabel(config, step),
+      index, qi, total: Q.filter(x => groupOf(x) === 'main').length, stepCount: S.length, stepNo, stepTotal, nav: navLabel(config, step),
       qn: num.qn, qtotal: num.qtotal, group: num.group, extra: step.extra,
       notes: step.notes || '', next: nextStep ? navLabel(config, nextStep) : '',
       chapters: S.chapters || [], chapter: step.chapter ?? -1,

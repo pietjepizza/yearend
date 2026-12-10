@@ -208,7 +208,7 @@
       if (s.stage === 'slide' && s.slide && s.slide.type === 'kudos' && T.sendKudos) { $('step').textContent = 'Kudos'; renderKudos(); return show('kudos'); }
       if (s.stage !== 'question') {
         const sl = s.stage === 'slide' ? s.slide || {} : null;
-        $('step').textContent = sl ? `${s.index + 1} / ${s.stepCount}` : 'Done!';
+        $('step').textContent = sl ? `${s.stepNo || s.index + 1} / ${s.stepTotal || s.stepCount}` : 'Done!';
         $('wrapTitle').textContent = sl && sl.type === 'presenting' ? 'Listen in' : sl && sl.type === 'film' ? 'Watch the big screen' : 'Look up!';
         $('wrapText').textContent = sl && sl.type === 'presenting' ? 'After this talk you rate the improvement right here, on five criteria. Anonymous, of course.'
           : sl && sl.type === 'awards' ? 'The Improvement Awards are on the big screen. Give the presenters a big applause!'

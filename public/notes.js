@@ -151,7 +151,7 @@
     function render(s) {
       latest = s;
       if (s.stage === 'question') { timerBase = s.timeLeft || 0; timerAt = Date.now(); }
-      $('nvPos').textContent = `Screen ${s.index + 1} of ${s.stepCount}${s.extra ? ' · February check-in' : ''}`;
+      $('nvPos').textContent = `Screen ${s.stepNo || s.index + 1} of ${s.stepTotal || s.stepCount}${s.extra ? ' · February check-in' : ''}`;
       $('nvKind').textContent = kindOf(s);
       $('nvTitle').textContent = plain(titleOf(s));
       $('nvNotes').innerHTML = s.notes ? esc(s.notes).replace(/\[([^\]]*)\]/g, '<span class="ph">[$1]</span>').replace(/\n/g, '<br>') : '<span class="nv-empty">No notes for this screen. Add them as "notes" in the running order.</span>';
@@ -166,7 +166,8 @@
         const key = steps.length + ':' + s.index;
         if (key !== listKey) {
           listKey = key;
-          $('nvList').innerHTML = steps.map((st, i) => `<li data-i="${i}" class="${i === s.index ? 'on' : ''} ${st.extra ? 'extra' : ''}" tabindex="0">${i + 1}. ${esc(PulseCore.navLabel(T.config, st))}</li>`).join('');
+          const fe = steps.findIndex(st => st.extra);   // the check-in steps count from 1 again, like the screen number
+          $('nvList').innerHTML = steps.map((st, i) => `<li data-i="${i}" class="${i === s.index ? 'on' : ''} ${st.extra ? 'extra' : ''}" tabindex="0">${st.extra ? i - fe + 1 : i + 1}. ${esc(PulseCore.navLabel(T.config, st))}</li>`).join('');
           // scroll only the list itself, never the page, so the controls and notes stay where they are
           const L = $('nvList'), on = L.querySelector('.on');
           if (on && L.scrollHeight > L.clientHeight + 2) L.scrollTop = Math.max(0, on.offsetTop - L.clientHeight / 2);
