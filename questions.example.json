@@ -340,6 +340,20 @@
       "notes": "End on a high: YES WE CAN! A few seconds later the screen turns to Happy holidays: baubles, snow and the thank-you. The phones turn into a cheer button."
     },
     {
+      "type": "elimination",
+      "part": "bonus",
+      "nav": "Bonus game",
+      "title": "Last one standing",
+      "subtitle": "One phone, one secret name, one winner.",
+      "rounds": [
+        { "kind": "quiz", "q": "Which of these is not a financial statement?", "options": ["Balance sheet", "Income statement", "Cash flow statement", "Coffee statement"], "answer": 3 },
+        { "kind": "flip" },
+        { "kind": "tap", "seconds": 5 },
+        { "kind": "clock", "target": 3 }
+      ],
+      "notes": "A spare game after the finale: Next never runs into it. Open it from the presenter view or the guide. H opens the lobby, H starts each round, L skips to the lottery. The winner shows the check code on their phone: it must match the code here."
+    },
+    {
       "type": "section",
       "extra": true,
       "nav": "Check-in",

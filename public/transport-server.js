@@ -29,7 +29,7 @@
       qrHtml: () => '<img src="/qr.svg" alt="QR code to join">',
       subscribe(onState, onReact) {
         const connect = () => {
-          const es = new EventSource(`/events?role=${role}&a=${me.a}&n=${me.n}&c=${me.c}`);
+          const es = new EventSource(`/events?role=${role}&a=${me.a}&n=${me.n}&c=${me.c}${role === 'host' && key ? '&key=' + encodeURIComponent(key) : ''}`);
           es.onopen = () => T.onStatus && T.onStatus('');
           es.onmessage = e => {
             const s = JSON.parse(e.data);
@@ -47,6 +47,14 @@
           .then(r => { if (r.status === 403 && T.onStatus) T.onStatus(T.controlHint); });
       },
       getState: () => fetch('/api/state?id=' + encodeURIComponent(id)).then(r => r.json()),
+      // the elimination game: join the lobby (r -1) or answer round r; "soon" bundles quick updates (tap counts)
+      gameAnswer(game, r, v, soon) {
+        T._game = { game, r, v: v == null ? null : v };
+        const post = () => fetch('/api/game', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, p: me, ...T._game }) }).then(x => (x.ok ? 'ok' : 'error')).catch(() => 'error');
+        if (soon) { if (!T._gameTimer) T._gameTimer = setTimeout(() => { T._gameTimer = null; post(); }, 700); return Promise.resolve('ok'); }
+        clearTimeout(T._gameTimer); T._gameTimer = null;
+        return post();
+      },
       async vote(index, option, word) {
         try {
           const r = await fetch('/api/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, index, option, word }) });

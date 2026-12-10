@@ -40,9 +40,11 @@ function phoneConfig(c) {
       ...(q.categories ? { categories: q.categories.map(c => pick(c, ['id', 'label', 'award', 'icon', 'hint'])) } : {}),
       options: (q.options || []).map(o => pick(o, ['id', 'label', 'icon', 'score', 'team', 'hint'])),
     })),
-    show: c.show.map(st => st.type === 'question' ? pick(st, ['type', 'question', 'nav', 'extra'])
-      : SPECIAL.includes(st.type) ? pick(st, ['type', 'nav', 'extra'])
-      : { ...pick(st, ['type', 'nav', 'extra', 'question']), ...(st.type === 'qa' || st.type === 'kudos' ? pick(st, ['title']) : st.type === 'tug' ? pick(st, ['title', 'teams', 'seconds']) : {}) }),
+    show: c.show.map(st => st.type === 'question' ? pick(st, ['type', 'question', 'nav', 'extra', 'part'])
+      : SPECIAL.includes(st.type) ? pick(st, ['type', 'nav', 'extra', 'part'])
+      : { ...pick(st, ['type', 'nav', 'extra', 'part', 'question']), ...(st.type === 'qa' || st.type === 'kudos' ? pick(st, ['title']) : st.type === 'tug' ? pick(st, ['title', 'teams', 'seconds'])
+        // the elimination game: the rounds without their correct answers (those reach the phones after each round)
+        : st.type === 'elimination' ? { ...pick(st, ['title', 'subtitle']), rounds: (st.rounds || []).map(r => pick(r, ['kind', 'q', 'options', 'sides', 'seconds', 'target', 'cut'])) } : {}) }),
   };
 }
 

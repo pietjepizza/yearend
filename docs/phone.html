@@ -755,6 +755,7 @@ body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
 .toast { position: fixed; top: calc(var(--u) * 7.2); left: 50%; z-index: 40; transform: translate(-50%, -260%); opacity: 0; background: linear-gradient(90deg, var(--blue), var(--brand-2)); border: 1px solid rgba(255, 255, 255, .3); box-shadow: 0 0 calc(var(--u) * 2) rgba(59, 111, 255, .5); font-family: var(--display); font-weight: 600; font-size: calc(var(--u) * 1.5); padding: calc(var(--u) * .5) calc(var(--u) * 1.6); border-radius: 999px; transition: transform .55s var(--spring), opacity .3s; white-space: nowrap; }
 .toast.show { transform: translate(-50%, 0); opacity: 1; }
 #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 60; }
+body.gm-winner #confetti { z-index: 0; } /* the winner's check code must stay readable */
 
 .controls { position: fixed; left: 50%; bottom: calc(var(--u) * 1.4); transform: translate(-50%, 160%); opacity: 0; z-index: 70; display: flex; align-items: center; gap: 6px; padding: 6px; background: rgba(10, 8, 60, .92); border: 1px solid var(--line); box-shadow: 0 8px 28px rgba(0, 0, 20, .5); border-radius: 999px; transition: transform .35s var(--spring), opacity .25s; font-size: 13px; font-weight: 600; }
 .show-controls .controls, .controls:focus-within, .controls:hover { transform: translate(-50%, 0); opacity: 1; }
@@ -1298,6 +1299,11 @@ body.notes-mode { background: #07062f; overflow: auto; }
 .nv-list li:hover { background: rgba(255, 255, 255, .06); }
 .nv-list li.on { background: rgba(95, 184, 255, .2); color: #fff; font-weight: 600; }
 .nv-list li.extra { color: rgba(255, 224, 138, .8); }
+.nv-lot { background: rgba(255, 196, 0, .16) !important; border-color: rgba(255, 196, 0, .5) !important; }
+.nv-code { color: #fff; }
+.nv-code b { color: var(--gold); font-size: 1.35em; letter-spacing: .12em; }
+.nv-list li.nv-part { cursor: default; padding: 9px 12px 5px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 224, 138, .95); background: rgba(255, 224, 138, .06); }
+.nv-list li.nv-part:hover { background: rgba(255, 224, 138, .06); }
 @media (max-width: 860px) { .nv-main { grid-template-columns: 1fr; } .nv-top { flex-wrap: wrap; } }
 /* phone: a compact header and the buttons across the full width, right at hand */
 @media (max-width: 600px) {
@@ -1783,6 +1789,180 @@ body.notes-mode { background: #07062f; overflow: auto; }
 .lc-tools button { border: 1px solid var(--line); background: rgba(255, 255, 255, .08); color: #fff; border-radius: 999px; padding: .3em .9em; font: 600 calc(var(--u) * .9) var(--body); cursor: pointer; }
 .lc-frame:hover .lc-tools, .lc-tools:focus-within { opacity: 1; }
 
+/* ---------- Last one standing: the elimination game (presenter) ---------- */
+.el { flex: 1; display: grid; grid-template-rows: 1fr auto; gap: calc(var(--u) * 1.2); min-height: 0; }
+.el-main { display: grid; grid-template-columns: minmax(0, 56fr) minmax(0, 44fr); gap: calc(var(--u) * 2.2); min-height: 0; }
+.el[data-phase="lobby"] .el-main { grid-template-columns: minmax(0, 44fr) minmax(0, 56fr); }
+.el-stage { position: relative; display: flex; flex-direction: column; justify-content: safe center; min-height: 0; padding: calc(var(--u) * 1.6) calc(var(--u) * 2); border-radius: var(--r); background: radial-gradient(80% 90% at 30% 20%, rgba(95, 184, 255, .1), transparent 70%), rgba(255, 255, 255, .03); border: 1px solid var(--line); overflow: hidden; }
+.entering .el-stage, .entering .el-side { animation: rise .7s var(--ease) both .15s; }
+.el-side { display: flex; flex-direction: column; gap: calc(var(--u) * .8); min-height: 0; }
+.el-count { display: flex; align-items: baseline; gap: calc(var(--u) * .8); }
+.el-count b { font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 4.4); line-height: 1; font-variant-numeric: tabular-nums; color: var(--gold); text-shadow: 0 0 calc(var(--u) * 1.4) rgba(255, 196, 0, .45); }
+.el-count span { font-family: var(--display); font-weight: 600; font-size: calc(var(--u) * 1.5); color: var(--fg-2); }
+.el-names { --fs: calc(var(--u) * 1.3); position: relative; flex: 1; min-height: 0; overflow: hidden; display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); align-content: start; gap: calc(var(--fs) * .35) calc(var(--fs) * .45); font-size: var(--fs); }
+.el-names.empty::after { content: attr(data-msg); position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: calc(var(--u) * 2); border: 2px dashed var(--line); border-radius: var(--r); font-family: var(--display); font-size: calc(var(--u) * 1.4); color: var(--fg-3); }
+.el-chip { display: flex; align-items: center; gap: .45em; min-width: 0; padding: .2em .7em .2em .2em; border-radius: 999px; background: color-mix(in srgb, var(--c) 16%, rgba(255, 255, 255, .04)); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); font-family: var(--display); font-weight: 600; font-size: 1em; transition: opacity .6s, filter .6s, background .5s, border-color .5s; }
+.el-chip .orb { width: 1.9em; flex: none; filter: none; }
+.el-chip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.el-chip.pop { animation: chipin .55s var(--spring) both; animation-delay: var(--d, 0s); }
+.el-chip.gone { animation: elgone 1.6s var(--ease) forwards; animation-delay: var(--d, 0s); }
+.el-chip.gone span { text-decoration: line-through; text-decoration-thickness: 2px; }
+@keyframes elgone { 0% { background: rgba(255, 90, 110, .45); border-color: #ff6b81; } 30% { transform: scale(1.06); background: rgba(255, 90, 110, .45); } 100% { opacity: .28; filter: grayscale(1); background: rgba(255, 255, 255, .02); border-color: rgba(255, 255, 255, .1); transform: scale(.96); } }
+.el-chip.win { background: rgba(255, 196, 0, .3); border-color: var(--gold); box-shadow: 0 0 calc(var(--u) * 1.5) rgba(255, 196, 0, .55); animation: elwin 1.4s var(--ease) both; }
+@keyframes elwin { 30% { transform: scale(1.12); } }
+.el-foot { display: flex; align-items: center; gap: calc(var(--u) * 1.2); font-size: calc(var(--u) * 1.15); color: var(--fg-2); }
+.el-foot .qr { width: calc(var(--u) * 6); flex: none; background: #fff; border-radius: calc(var(--u) * .5); padding: calc(var(--u) * .3); }
+.el-hint { flex: 1; min-width: 0; }
+.el-rounds { display: flex; gap: calc(var(--u) * .5); flex: none; }
+.el-rd { display: inline-flex; align-items: center; gap: .3em; padding: .3em .7em .3em .5em; border-radius: 999px; border: 1px solid var(--line); background: var(--glass); font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 1.05); color: var(--fg-3); transition: background .4s, color .4s, border-color .4s; }
+.el-rd .ico { width: 1.35em; height: 1.35em; }
+.el-rd.past { opacity: .55; }
+.el-rd.on { background: rgba(255, 196, 0, .2); border-color: var(--gold); color: #fff; box-shadow: 0 0 calc(var(--u) * 1.2) rgba(255, 196, 0, .35); }
+.el-rd.lot.on { background: rgba(255, 196, 0, .35); }
+/* the rules (before and during the lobby) */
+.el-big { font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 3.2); letter-spacing: -.01em; margin-bottom: calc(var(--u) * 1.2); }
+.el-stage.ph-lobby .el-big { color: var(--gold); animation: elbeat 1.6s ease-in-out infinite; transform-origin: left center; }
+@keyframes elbeat { 50% { transform: scale(1.04); } }
+.el-rules ol { margin: 0; padding: 0; list-style: none; display: grid; gap: calc(var(--u) * 1.1); }
+.el-rules li { display: grid; grid-template-columns: calc(var(--u) * 3.2) 1fr; gap: calc(var(--u) * 1.1); align-items: center; font-size: calc(var(--u) * 1.5); line-height: 1.3; color: var(--fg-2); }
+.el-rules li b { color: #fff; }
+.el-rules li > svg { width: calc(var(--u) * 3.2); height: calc(var(--u) * 3.2); padding: calc(var(--u) * .55); border-radius: 50%; background: rgba(95, 184, 255, .16); color: var(--ice); }
+.entering .el-rules li { animation: rise .6s var(--ease) both; }
+.entering .el-rules li:nth-child(2) { animation-delay: .1s; }
+.entering .el-rules li:nth-child(3) { animation-delay: .2s; }
+.entering .el-rules li:nth-child(4) { animation-delay: .3s; }
+/* a round */
+.el-round, .el-lot { display: flex; flex-direction: column; gap: calc(var(--u) * 1.1); min-height: 0; }
+.el-rk { display: inline-flex; align-self: flex-start; align-items: center; gap: .5em; padding: .3em .9em .3em .6em; border-radius: 999px; background: rgba(255, 196, 0, .16); border: 1px solid rgba(255, 196, 0, .6); font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 1.25); color: #fff; }
+.el-rk .ico { width: 1.4em; height: 1.4em; color: var(--gold); }
+.el-intro { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1); min-height: calc(var(--u) * 20); }
+.el-intro span { display: inline-flex; align-items: center; gap: .4em; font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 3.4); animation: chipin .6s var(--spring) both; }
+.el-intro span .ico { width: 1.2em; height: 1.2em; color: var(--gold); }
+.el-intro b { font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 9); line-height: 1; min-height: 1em; color: var(--gold); text-shadow: 0 0 calc(var(--u) * 2) rgba(255, 196, 0, .6); }
+.el-intro b.beat { animation: tugbeat .9s var(--ease); }
+.el-stage.ph-result .el-round { gap: calc(var(--u) * .7); }
+.el-stage.ph-result .el-q { font-size: calc(var(--u) * 1.6); }
+.el-stage.ph-result .el-body { gap: calc(var(--u) * .7); }
+.el-stage.ph-result .el-opt { padding: calc(var(--u) * .4) calc(var(--u) * .9); font-size: calc(var(--u) * 1.3); }
+.el-stage.ph-result .el-opt i { width: calc(var(--u) * 2.1); height: calc(var(--u) * 2.1); }
+.el-stage.ph-result .el-coin { width: calc(var(--u) * 7.5); height: calc(var(--u) * 7.5); }
+.el-stage.ph-result .el-coin i { font-size: calc(var(--u) * 3.4); }
+.el-stage.ph-result .el-fs { padding: calc(var(--u) * .9) calc(var(--u) * .8); }
+.el-stage.ph-result .el-tap b, .el-stage.ph-result .el-watch b { font-size: calc(var(--u) * 6); }
+.el-q { margin: 0; font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 2.2); line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; }
+.el-body:not([hidden]) { display: flex; flex-direction: column; gap: calc(var(--u) * 1.2); animation: rise .5s var(--ease) both; }
+.el-opts { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * .8); }
+.el-opts.n2, .el-opts.n3 { grid-template-columns: 1fr; }
+.el-opt { display: grid; grid-template-columns: calc(var(--u) * 2.6) 1fr auto; align-items: center; gap: calc(var(--u) * .9); padding: calc(var(--u) * .8) calc(var(--u) * 1); border-radius: calc(var(--u) * .9); background: var(--glass); border: 1px solid var(--line); font-size: calc(var(--u) * 1.5); font-weight: 600; transition: opacity .5s, background .5s, border-color .5s, transform .5s; }
+.el-opt i { display: grid; place-items: center; width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); border-radius: 50%; background: rgba(95, 184, 255, .22); font-family: var(--display); font-style: normal; font-weight: 700; }
+.el-opt em { font-style: normal; font-family: var(--display); font-weight: 700; color: var(--fg-2); }
+.el-opt.is-right { background: rgba(70, 220, 140, .22); border-color: #46dc8c; transform: scale(1.02); box-shadow: 0 0 calc(var(--u) * 1.6) rgba(70, 220, 140, .35); }
+.el-opt.is-right i { background: #46dc8c; color: #05221a; }
+.el-opt.is-wrong { opacity: .45; }
+.el-flip { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: calc(var(--u) * 2); }
+.el-fs { text-align: center; padding: calc(var(--u) * 1.4) calc(var(--u) * 1); border-radius: var(--r); background: var(--glass); border: 1px solid var(--line); transition: opacity .5s, background .5s, border-color .5s, transform .5s; }
+.el-fs b { display: block; font-family: var(--display); font-size: calc(var(--u) * 2.6); }
+.el-fs em { display: block; min-height: 1.2em; font-style: normal; color: var(--fg-2); font-size: calc(var(--u) * 1.2); }
+.el-fs.is-right { background: rgba(255, 196, 0, .22); border-color: var(--gold); transform: scale(1.05); box-shadow: 0 0 calc(var(--u) * 2) rgba(255, 196, 0, .4); }
+.el-fs.is-wrong { opacity: .4; }
+.el-coin { position: relative; width: calc(var(--u) * 10); height: calc(var(--u) * 10); transform-style: preserve-3d; animation: elcoinidle 3s ease-in-out infinite; }
+.el-coin i { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; backface-visibility: hidden; font-family: var(--display); font-style: normal; font-weight: 700; font-size: calc(var(--u) * 4.4); color: #3b2a00; background: radial-gradient(circle at 35% 30%, #fff3c4, var(--gold) 55%, #b88400); box-shadow: inset 0 0 0 calc(var(--u) * .5) rgba(255, 255, 255, .35), 0 0 calc(var(--u) * 2) rgba(255, 196, 0, .5); }
+.el-coin .f1 { transform: rotateY(180deg); }
+.el-coin.spin { animation: elcoinflip 2.2s cubic-bezier(.2, .6, .2, 1) forwards; }
+@keyframes elcoinidle { 50% { transform: rotateY(25deg) translateY(calc(var(--u) * -.4)); } }
+@keyframes elcoinflip { 0% { transform: rotateY(0) translateY(0); } 40% { transform: rotateY(calc(var(--to) * .55)) translateY(calc(var(--u) * -4)) scale(1.15); } 100% { transform: rotateY(var(--to)) translateY(0); } }
+.el-tap { display: flex; align-items: baseline; justify-content: center; gap: calc(var(--u) * 1); }
+.el-tap b { font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 9); line-height: 1; color: var(--gold); font-variant-numeric: tabular-nums; }
+.el-tap span { font-family: var(--display); font-size: calc(var(--u) * 2); color: var(--fg-2); }
+.el-tbar { height: calc(var(--u) * 1); border-radius: 999px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.el-tbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--sky), var(--gold)); transform-origin: left; transition: transform .1s linear; }
+.el-watch { text-align: center; }
+.el-watch b { display: block; font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 9); line-height: 1; color: var(--gold); font-variant-numeric: tabular-nums; }
+.el-watch span { color: var(--fg-2); font-size: calc(var(--u) * 1.3); }
+.el-meta:not([hidden]) { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--display); font-size: calc(var(--u) * 1.4); color: var(--fg-2); }
+.el-meta b { color: #fff; font-size: 1.5em; margin-right: .15em; font-variant-numeric: tabular-nums; }
+.el-meta.hurry .el-time b { color: var(--gold); }
+.el-res { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 2); opacity: 0; transform: translateY(calc(var(--u) * 1)); transition: opacity .5s, transform .5s var(--ease); }
+.el-res.on { opacity: 1; transform: none; }
+.el-line { margin: 0; font-size: calc(var(--u) * 1.6); line-height: 1.35; color: var(--fg-2); }
+.el-line b { color: #fff; }
+.el-res.saved .el-line { color: var(--gold); font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 1.9); }
+.el-drop { flex: none; display: flex; align-items: baseline; gap: calc(var(--u) * .6); font-family: var(--display); font-weight: 700; }
+.el-drop b { font-size: calc(var(--u) * 3.2); color: var(--fg-2); }
+.el-drop b.to { color: var(--gold); }
+.el-drop i { font-style: normal; font-size: calc(var(--u) * 2.2); color: var(--fg-3); }
+.el-drop span { margin-left: calc(var(--u) * .6); font-size: calc(var(--u) * 1.3); color: #ff9aa9; }
+.el-res.saved .el-drop span { color: #46dc8c; }
+/* the lottery reel: one name in the window, the reel slows down and stops on the winner */
+.el-reel { position: relative; height: calc(var(--u) * 15); overflow: hidden; border-radius: var(--r); background: rgba(0, 0, 30, .35); border: 1px solid var(--line); -webkit-mask-image: linear-gradient(transparent, #000 25%, #000 75%, transparent); mask-image: linear-gradient(transparent, #000 25%, #000 75%, transparent); }
+.el-reel-in { transform: translateY(0); }
+.el-reel-in.go { transform: translateY(var(--y)); transition: transform var(--dur, 6s) cubic-bezier(.12, .62, .08, 1); }
+.el-ri { height: calc(var(--u) * 5); display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1); font-family: var(--display); font-weight: 700; font-size: calc(var(--u) * 2.4); color: var(--fg-2); }
+.el-ri .orb { width: calc(var(--u) * 3.6); filter: none; }
+.el-ri.win { color: var(--gold); text-shadow: 0 0 calc(var(--u) * 1.5) rgba(255, 196, 0, .7); animation: elwin 1.2s var(--ease) both; }
+.el-reel-mark { position: absolute; left: calc(var(--u) * 1); right: calc(var(--u) * 1); top: calc(var(--u) * 5); height: calc(var(--u) * 5); border-top: 2px solid var(--gold); border-bottom: 2px solid var(--gold); border-radius: calc(var(--u) * .6); pointer-events: none; box-shadow: 0 0 calc(var(--u) * 1.4) rgba(255, 196, 0, .35), inset 0 0 calc(var(--u) * 1.4) rgba(255, 196, 0, .2); }
+/* the winner */
+.el-win { display: flex; flex-direction: column; align-items: center; text-align: center; gap: calc(var(--u) * .8); }
+.el-crown .ico { width: calc(var(--u) * 7); height: calc(var(--u) * 7); color: var(--gold); filter: drop-shadow(0 0 calc(var(--u) * 1.4) rgba(255, 196, 0, .7)); animation: chipin .8s var(--spring) both .2s; }
+.el-wk { font-family: var(--display); font-weight: 600; font-size: calc(var(--u) * 1.8); color: var(--fg-2); animation: rise .6s var(--ease) both .4s; }
+.el-wname { display: flex; align-items: center; gap: calc(var(--u) * 1.2); padding: calc(var(--u) * .6) calc(var(--u) * 2) calc(var(--u) * .6) calc(var(--u) * .6); border-radius: 999px; background: rgba(255, 196, 0, .2); border: 2px solid var(--gold); box-shadow: 0 0 calc(var(--u) * 3) rgba(255, 196, 0, .45); animation: chipin .9s var(--spring) both 1s; }
+.el-wname .orb { width: calc(var(--u) * 6); filter: none; }
+.el-wname b { font-family: var(--display); font-size: calc(var(--u) * 4); letter-spacing: -.01em; color: #fff; }
+.el-wq { margin: calc(var(--u) * .6) 0 0; font-size: calc(var(--u) * 1.7); color: var(--fg-2); animation: rise .6s var(--ease) both 1.8s; }
+.el-wq b { color: var(--gold); }
+
+/* ---------- Last one standing (phone) ---------- */
+.gm-k { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+.gm-st { color: var(--fg-3); letter-spacing: .04em; }
+.gm-v > p + p { margin-top: 10px; }
+.gm-rules { list-style: none; margin: 14px auto 0; padding: 0; max-width: 330px; display: grid; gap: 8px; text-align: left; }
+.gm-rules li { padding: 10px 12px; border-radius: 12px; background: var(--glass); border: 1px solid var(--line); font-size: 14px; line-height: 1.4; color: var(--fg-2); }
+.gm-rk { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 8px; border-radius: 999px; background: rgba(255, 196, 0, .16); border: 1px solid rgba(255, 196, 0, .6); font-family: var(--display); font-weight: 700; font-size: 14px; }
+.gm-rk .ico { width: 20px; height: 20px; color: var(--gold); }
+.gm-intro { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 40px; }
+.gm-intro b { font-family: var(--display); font-weight: 700; font-size: 96px; line-height: 1; min-height: 1em; color: var(--gold); text-shadow: 0 0 22px rgba(255, 196, 0, .6); }
+.gm-intro b.beat { animation: tugbeat .9s var(--ease); }
+.gm-intro span { color: var(--fg-2); font-weight: 600; }
+.gm-in { margin-top: 14px; }
+.gm-q { font-family: var(--display); font-size: 22px !important; font-weight: 700; line-height: 1.25; color: #fff !important; margin: 0 auto 14px !important; max-width: 400px !important; text-wrap: balance; }
+.gm-q b { color: var(--gold) !important; }
+.gm-opts { display: grid; gap: 8px; }
+.gm-opts.sides { grid-template-columns: 1fr 1fr; gap: 12px; }
+.gm-o { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .08); color: #fff; font: 600 17px/1.25 var(--body); text-align: left; -webkit-tap-highlight-color: transparent; transition: transform .12s, background .2s, border-color .2s, opacity .3s; }
+.gm-o i { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: rgba(95, 184, 255, .25); font: 700 16px var(--display); font-style: normal; }
+.gm-o:active { transform: scale(.97); }
+.gm-opts.sides .gm-o { justify-content: center; min-height: 120px; font: 700 22px var(--display); text-align: center; }
+.gm-o.sel { background: rgba(255, 196, 0, .25); border-color: var(--gold); box-shadow: 0 0 18px rgba(255, 196, 0, .4); }
+.gm-o:disabled:not(.sel) { opacity: .4; }
+.gm-hint { font-size: 13px !important; color: var(--fg-3) !important; margin-top: 12px !important; }
+.gm-wait { display: flex; gap: 8px; justify-content: center; align-items: center; margin-top: 16px !important; font-size: 14px !important; font-weight: 600; color: var(--fg-3) !important; }
+.gm-wait i { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); animation: breathe 1.2s ease-in-out infinite; }
+.gm-lock { margin-top: 26px; }
+.gm-lock > b { font-family: var(--display); font-size: 30px; color: var(--gold); }
+.gm-lock p { margin-top: 8px !important; }
+.gm-tap { --c: var(--gold); margin-top: 10px; }
+.gm-clock { font-family: var(--display); font-weight: 700; font-size: 72px; line-height: 1.1; color: #fff; font-variant-numeric: tabular-nums; margin: 6px 0 10px; }
+.gm-clock.hid { color: var(--fg-3); animation: breathe 1.2s ease-in-out infinite; }
+.gm-big { display: grid; place-items: center; margin: 4px auto 0; width: min(62vw, 230px); aspect-ratio: 1; border-radius: 50%; border: 0; font: 800 34px var(--display); color: #05221a; background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .55), transparent 42%), #46dc8c; box-shadow: 0 0 0 10px rgba(70, 220, 140, .2), 0 18px 50px rgba(70, 220, 140, .45); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.gm-big.gm-stop { color: #2a0007; background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .5), transparent 42%), #ff5a6e; box-shadow: 0 0 0 10px rgba(255, 90, 110, .2), 0 18px 50px rgba(255, 90, 110, .45); }
+.gm-big:active { transform: scale(.95); }
+.done h2.gm-good { color: #46dc8c; font-size: 38px; }
+.done h2.gm-bad { color: #ff7b8c; font-size: 38px; }
+.gm-watch-big { margin-top: 14px !important; font-family: var(--display); font-weight: 700; color: var(--gold) !important; }
+.gm-won { padding: 22px 16px 20px; border-radius: 20px; background: radial-gradient(90% 70% at 50% 0%, rgba(255, 196, 0, .35), rgba(255, 196, 0, .06) 70%); border: 2px solid var(--gold); box-shadow: 0 0 40px rgba(255, 196, 0, .35); }
+.gm-crown .ico { width: 84px; height: 84px; color: var(--gold); filter: drop-shadow(0 0 14px rgba(255, 196, 0, .7)); animation: chipin .8s var(--spring) both; }
+.gm-won h2 { font-size: 44px !important; color: var(--gold); text-shadow: 0 0 20px rgba(255, 196, 0, .6); margin: 4px 0 8px !important; }
+.gm-won p b { color: #fff !important; }
+.gm-code { display: inline-flex; flex-direction: column; align-items: center; margin-top: 16px; padding: 10px 26px; border-radius: 14px; background: rgba(4, 6, 48, .92); border: 1px dashed var(--gold); box-shadow: 0 0 24px rgba(255, 196, 0, .25); }
+.gm-code span { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--fg-3); }
+.gm-code b { font-family: var(--display); font-size: 44px; letter-spacing: .14em; color: #fff; }
+@media (max-height: 640px) {
+  .gm-intro { margin-top: 18px; }
+  .gm-opts.sides .gm-o { min-height: 92px; }
+  .gm-big { width: min(52vw, 190px); }
+  .gm-clock { font-size: 56px; }
+}
+
 </style>
 <div id="app"></div>
 <template id="qr-template"></template>
@@ -1862,6 +2042,12 @@ body.notes-mode { background: #07062f; overflow: auto; }
   // finale). Without it: lobby, then each question, then the outro screens.
   // state.current is a position in this list; answers, reveals and clears are keyed by question index (qi).
   const SPECIAL = ['lobby', 'recap', 'roadmap', 'finale'];
+  // Parts of the show: the meeting itself (part ''), and parts after it that "next" never runs into, each numbered
+  // from 1: "extra": true is the February check-in, "part": "bonus" a backup game. A step leaves the meeting's count
+  // by getting a part; remove the part (and move the step) to make it a normal screen of the meeting.
+  const partOf = st => st && st.part ? String(st.part).slice(0, 24) : st && st.extra ? 'checkin' : '';
+  const PART_LABELS = { checkin: 'February check-in', bonus: 'Bonus game' };
+  const partLabel = (config, part) => (config && config.parts && config.parts[part]) || PART_LABELS[part] || part;
   const cache = new WeakMap();
   function steps(config) {
     if (cache.has(config)) return cache.get(config);
@@ -1873,7 +2059,7 @@ body.notes-mode { background: #07062f; overflow: auto; }
         ...(st.type === 'question' ? { kind: 'question', qi: st.question in byId ? byId[st.question] : Number(st.question) }
           : SPECIAL.includes(st.type) ? { kind: st.type }
           : { kind: 'slide', slide: st }),
-        nav: st.nav, notes: st.notes || '', extra: !!st.extra,
+        nav: st.nav, notes: st.notes || '', part: partOf(st), extra: !!partOf(st),
       }))
       : [{ kind: 'lobby' }, ...Q.map((q, i) => ({ kind: 'question', qi: i })), ...(config.outro || ['recap', 'roadmap', 'finale']).map(k => ({ kind: k }))];
     const out = list.filter(st => st.kind !== 'question' || Q[st.qi]);
@@ -1896,17 +2082,26 @@ body.notes-mode { background: #07062f; overflow: auto; }
     return out;
   }
   const lastIndex = config => steps(config).length - 1;
-  // Next and previous stay inside their part of the show: the main meeting, or the extra check-in steps
-  // (which the presenter opens with "goto"), so "next" after the finale never runs into the check-in.
+  // Next and previous stay inside their part of the show: the main meeting, the bonus game or the check-in steps
+  // (which the presenter opens with "goto"), so "next" after the finale never runs into them.
   function nextIndex(config, i) {
     const S = steps(config), cur = clampIndex(config, i);
-    return cur + 1 < S.length && !!S[cur + 1].extra === !!S[cur].extra ? cur + 1 : cur;
+    return cur + 1 < S.length && S[cur + 1].part === S[cur].part ? cur + 1 : cur;
   }
   function prevIndex(config, i) {
     const S = steps(config), cur = clampIndex(config, i);
-    return cur > 0 && !!S[cur - 1].extra === !!S[cur].extra ? cur - 1 : cur;
+    return cur > 0 && S[cur - 1].part === S[cur].part ? cur - 1 : cur;
   }
-  const firstExtra = config => steps(config).findIndex(st => st.extra);
+  const firstPart = (config, part) => steps(config).findIndex(st => st.part === part);
+  // the February check-in (or, without one, the first step after the meeting)
+  const firstExtra = config => { const i = firstPart(config, 'checkin'); return i >= 0 ? i : steps(config).findIndex(st => st.extra); };
+  // the screen number within its part (the meeting counts to its own last screen, every other part from 1)
+  function partPos(config, i) {
+    const S = steps(config), part = S[i].part;
+    let no = 0, total = 0;
+    S.forEach((st, j) => { if (st.part === part) { total++; if (j <= i) no++; } });
+    return { no, total };
+  }
   // Questions are numbered within their group: the meeting polls, the award, the check-in, the AI warm-up.
   const groupOf = q => (q.type === 'award' ? 'award' : q.group || 'main');
   function numbering(config, qi) {
@@ -2000,6 +2195,160 @@ body.notes-mode { background: #07062f; overflow: auto; }
       if (t.id && a.id === t.id) taps[team] += Math.max(0, Math.min(400, Number(a.taps) || 0));
     }
     return { ...t, players, taps: Array.isArray(t.final) ? t.final : taps };
+  }
+
+  // ---------- Last one standing: an elimination game on the phones ----------
+  // slide = { type: 'elimination', title, subtitle, rounds: [round] }, one round after another:
+  //   quiz:  { q, options: [text], answer: index, seconds: 15, source }   a wrong or no answer: out
+  //   flip:  { q, sides: ['Debit', 'Credit'], seconds: 10 }               pick a side, then the coin decides
+  //   tap:   { seconds: 5, cut: 1/3 }                                     the slowest third: out
+  //   clock: { target: 3, seconds: 15, cut: .5 }                          stop a hidden stopwatch at 3 s: the furthest half out
+  // Nobody goes out when a round would knock everyone out. One left: the winner. After the last round (or earlier, when
+  // the presenter decides): a lottery among the survivors.
+  // state.game = { id, phase: lobby|play|result|final|done, r, at, alive: [key], out: { key: round }, hist, res, winner, lotto }
+  // responses.game[token] = { id, r, v, p, ts }: a phone's answer v to round r (r = -1: joined in the lobby), with its
+  // secret player name p. Keys are the first 8 characters of the anonymous token. The winner's phone shows a check code
+  // made from its full token: only that phone and the presenter can work it out, so nobody can claim the win falsely.
+  const GAME_KINDS = { quiz: { seconds: 15 }, flip: { seconds: 10 }, tap: { seconds: 5, cut: 1 / 3 }, clock: { seconds: 15, cut: .5, target: 3 } };
+  const GAME_INTRO = 3500;   // the round card and 3-2-1 before a round opens (ms)
+  const gkey = t => String(t || '').slice(0, 8);
+  const gameRounds = slide => ((slide && slide.rounds) || []).filter(r => r && GAME_KINDS[r.kind] && (r.kind !== 'quiz' || (Array.isArray(r.options) && r.options.length > 1)));
+  const roundSecs = r => (Number(r && r.seconds) > 0 ? Number(r.seconds) : GAME_KINDS[(r && r.kind) || 'quiz'].seconds);
+  const roundMs = r => GAME_INTRO + 1000 * roundSecs(r);
+  const clockTarget = r => 1000 * (Number(r && r.target) > 0 ? Number(r.target) : GAME_KINDS.clock.target);
+  // what everyone may see of a round: no correct answer
+  const pubRound = r => { const { answer, ...x } = r; return x; };
+  function gameCode(token, id) {
+    let h = 5381;
+    for (const ch of String(token) + '|' + String(id)) h = (Math.imul(h, 33) ^ ch.charCodeAt(0)) >>> 0;
+    return String(1000 + (h % 9000));
+  }
+  function shuffle(list, rand) {
+    const a = [...list];
+    for (let i = a.length - 1; i > 0; i--) { const j = (rand() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  function gameAnswers(g, byToken) {
+    const ans = {};
+    for (const [tok, a] of Object.entries(byToken || {})) {
+      if (a && a.id === g.id && a.r === g.r && a.v != null && Number.isFinite(Number(a.v))) ans[gkey(tok)] = Number(a.v);
+    }
+    return ans;
+  }
+  // Who goes out in the round that just closed. Pure, so the server, the online version and the tests share it.
+  function gameResolve(slide, g, byToken, rand = Math.random) {
+    const r = gameRounds(slide)[g.r], alive = g.alive || [], ans = gameAnswers(g, byToken), n = alive.length;
+    const has = k => k in ans;
+    const res = { kind: r.kind, r: g.r, before: n, answered: alive.filter(has).length };
+    let out = [];
+    if (r.kind === 'quiz' || r.kind === 'flip') {
+      const right = r.kind === 'quiz' ? Number(r.answer) || 0 : (rand() < .5 ? 0 : 1);
+      res.ans = right;
+      res.counts = Array.from({ length: r.kind === 'quiz' ? r.options.length : 2 }, (_, i) => alive.filter(k => ans[k] === i).length);
+      out = alive.filter(k => ans[k] !== right);
+    } else {
+      // tap: more taps is better; clock: closer to the target is better. Phones that did not play go out first,
+      // then the worst of the rest until the share is out. A tie with the last one through stays in.
+      const target = clockTarget(r);
+      const score = k => (r.kind === 'tap' ? ans[k] : -Math.abs(ans[k] - target));
+      const cut = Math.min(.9, Math.max(0, Number(r.cut) >= 0 ? Number(r.cut) : GAME_KINDS[r.kind].cut));
+      const played = alive.filter(has).sort((a, b) => score(b) - score(a));
+      out = alive.filter(k => !has(k));
+      const need = Math.floor(n * cut) - out.length;
+      if (need > 0 && played.length) {
+        const bar = score(played[Math.max(1, played.length - need) - 1]);
+        out = out.concat(played.filter(k => score(k) < bar));
+      }
+      const gone = new Set(out), kept = played.filter(k => !gone.has(k));
+      if (played.length) res.best = r.kind === 'tap' ? ans[played[0]] : ans[played[0]];
+      if (kept.length) res.bar = r.kind === 'tap' ? ans[kept[kept.length - 1]] : Math.abs(ans[kept[kept.length - 1]] - target);
+      if (r.kind === 'clock') res.target = target;
+    }
+    if (out.length >= n) { out = []; res.saved = true; }
+    res.out = out.length; res.after = n - out.length;
+    return { out, res };
+  }
+  // The presenter's actions: "open" (a new game: the lobby), "round:<id>:<r>" (the next round), "end:<id>:<r>" (close
+  // the round, from the big screen's timer), "final:<id>" (the lottery), "win:<id>" (show the winner), "reset".
+  // Returns the new state.game, null to remove it, or undefined when nothing changes (a double press, an old timer).
+  function gameAct(config, state, word, now = Date.now(), rand = Math.random) {
+    const st = stepAt(config, state.current), slide = st && st.kind === 'slide' ? st.slide : null;
+    if (!slide || slide.type !== 'elimination') return undefined;
+    const rounds = gameRounds(slide), g = state.game, by = (state.responses || {}).game || {};
+    const [what, id, arg] = String(word || '').split(':');
+    if (what === 'reset') return null;
+    if (what === 'open') return g && g.phase === 'lobby' ? undefined : { id: 'g' + now.toString(36), phase: 'lobby', r: -1, at: now };
+    if (!g || id !== g.id) return undefined;
+    // The winner's secret name goes into the game itself: online, a phone only sees its own answers.
+    const crown = k => {
+      const t = Object.keys(by).find(x => gkey(x) === k && by[x] && by[x].id === g.id);
+      return { winner: k, wp: cleanPlayer(t ? by[t].p : null) };
+    };
+    if (what === 'round' && (g.phase === 'lobby' || g.phase === 'result') && Number(arg) === g.r && g.r + 1 < rounds.length) {
+      const alive = g.phase === 'lobby' ? [...new Set(Object.entries(by).filter(([, a]) => a && a.id === g.id).map(([t]) => gkey(t)))].sort() : g.alive;
+      if (alive.length < 2) return undefined;
+      return { ...g, phase: 'play', r: g.r + 1, at: now, alive, out: g.out || {}, hist: g.hist || [], roster: g.roster || alive.length, res: null };
+    }
+    if (what === 'end' && g.phase === 'play' && Number(arg) === g.r) {
+      const { out, res } = gameResolve(slide, g, by, rand);
+      const gone = new Set(out), outMap = { ...(g.out || {}) };
+      out.forEach(k => { outMap[k] = g.r + 1; });
+      const alive = g.alive.filter(k => !gone.has(k));
+      return { ...g, phase: 'result', at: now, alive, out: outMap, res, hist: [...(g.hist || []), { r: g.r, kind: res.kind, before: res.before, after: res.after }], ...(alive.length === 1 ? crown(alive[0]) : {}) };
+    }
+    if (what === 'final' && g.phase === 'result' && g.alive.length > 1) {
+      const winner = g.alive[(rand() * g.alive.length) | 0];
+      // the names on the lottery reel: up to 16, the winner always among them
+      const lotto = shuffle([winner, ...shuffle(g.alive.filter(k => k !== winner), rand).slice(0, 15)], rand);
+      return { ...g, phase: 'final', at: now, ...crown(winner), lotto };
+    }
+    if (what === 'win' && (g.phase === 'final' || (g.phase === 'result' && g.alive.length === 1))) return { ...g, phase: 'done', at: now, ...(g.winner && g.wp ? {} : crown(g.winner || g.alive[0])) };
+    return undefined;
+  }
+  // The presenter's H key on the game: what it does next, and the label for the buttons.
+  function gameNext(s) {
+    const g = s && s.game;
+    if (!g) return null;
+    if (!g.id || g.phase === 'done') return { word: 'open', label: g.id ? 'Play again' : 'Open the game lobby' };
+    if (g.phase === 'lobby') return { word: `round:${g.id}:-1`, label: 'Start round 1', wait: (g.joined || 0) < 2 };
+    if (g.phase === 'play') return { word: `end:${g.id}:${g.r}`, label: 'Close this round now' };
+    if (g.phase === 'final' || g.aliveN === 1) return { word: `win:${g.id}`, label: 'Show the winner' };
+    if (g.r + 1 < g.roundsTotal) return { word: `round:${g.id}:${g.r}`, label: `Start round ${g.r + 2}` };
+    return { word: `final:${g.id}`, label: 'Lottery final' };
+  }
+  // L: straight to the lottery among everyone still in (between rounds)
+  const gameLottery = s => { const g = s && s.game; return g && g.phase === 'result' && g.aliveN > 1 ? { word: `final:${g.id}`, label: 'Lottery final now' } : null; };
+  function gameWinnerCode(state) {
+    const g = state && state.game;
+    if (!g || !g.winner) return '';
+    const tok = Object.keys((state.responses || {}).game || {}).find(t => gkey(t) === g.winner);
+    return tok ? gameCode(tok, g.id) : '';
+  }
+  function gameView(slide, g, byToken) {
+    const rounds = gameRounds(slide), by = byToken || {};
+    const v = { roundsTotal: rounds.length, phase: 'ready' };
+    if (!g || !g.id) return v;
+    const names = {};
+    for (const [t, a] of Object.entries(by)) if (a && a.id === g.id) names[gkey(t)] = cleanPlayer(a.p);
+    Object.assign(v, { id: g.id, phase: g.phase, r: g.r, at: g.at });
+    if (g.phase === 'lobby') {
+      const keys = Object.keys(names).sort();
+      return { ...v, joined: keys.length, list: keys.slice(0, 150).map(k => ({ k, p: names[k] })) };
+    }
+    const r = rounds[g.r], alive = g.alive || [], out = g.out || {};
+    Object.assign(v, {
+      round: r ? pubRound(r) : null, kind: r ? r.kind : '', secs: r ? roundSecs(r) : 0, introMs: GAME_INTRO, roundMs: r ? roundMs(r) : 0,
+      target: r && r.kind === 'clock' ? clockTarget(r) : undefined,
+      alive, aliveN: alive.length, roster: g.roster || alive.length, out, hist: g.hist || [],
+      list: [...alive, ...Object.keys(out)].sort().slice(0, 150).map(k => ({ k, p: names[k] || cleanPlayer(null), out: out[k] || 0 })),
+    });
+    if (g.phase === 'play') {
+      const ans = gameAnswers(g, by);
+      v.answered = alive.filter(k => k in ans).length;
+      if (r && r.kind === 'tap') v.taps = alive.reduce((t, k) => t + (ans[k] || 0), 0);
+    } else v.res = g.res || null;
+    if (g.winner && (g.phase === 'final' || g.phase === 'done')) { v.winner = g.winner; v.wp = names[g.winner] || cleanPlayer(g.wp); v.lotto = (g.lotto || []).map(k => ({ k, p: names[k] || cleanPlayer(null) })); }
+    return v;
   }
 
   // Kudos wall: responses.kudos[token] = { list: [{ id, to, text, kind, ts }] }; the presenter can hide cards.
@@ -2108,6 +2457,7 @@ body.notes-mode { background: #07062f; overflow: auto; }
       improvements: Q.some(q => q.type === 'rate') ? rateAwards(config, state) : null,
       qa: qaList((state.responses || {}).ask, state.qa),
       kudos: kudosList((state.responses || {}).kudos, state.kudosHidden),
+      game: state.game && state.game.hist ? { rounds: state.game.hist, players: state.game.roster, winner: state.game.phase === 'done' ? playerName(((((state.responses || {}).game) || {})[Object.keys((state.responses || {}).game || {}).find(t => gkey(t) === state.game.winner)] || {}).p) : null } : null,
       tug: state.tug && state.tug.final ? { teams: ((config.show || []).find(st => st.type === 'tug') || {}).teams || ['Debit', 'Credit'], final: state.tug.final } : null,
     };
   }
@@ -2136,14 +2486,12 @@ body.notes-mode { background: #07062f; overflow: auto; }
     const revealed = !q || !!(state.revealedQ || {})[qi];
     const nextI = nextIndex(config, index), nextStep = nextI !== index ? S[nextI] : null;
     const num = q ? numbering(config, qi) : { group: '', qn: 0, qtotal: 0 };
-    // the screen number within its part: the meeting counts to its own last screen, the February check-in from 1
-    const fe = S.findIndex(st => st.extra), split = fe < 0 ? S.length : fe;
-    const stepNo = step.extra ? index - split + 1 : index + 1, stepTotal = step.extra ? S.length - split : split;
+    const { no: stepNo, total: stepTotal } = partPos(config, index);
     const base = {
       team: config.team, event: config.event, holidayDate: config.holidayDate, countdown: config.countdown,
       reactions: config.reactions, ticker: config.ticker || [],
       index, qi, total: Q.filter(x => groupOf(x) === 'main').length, stepCount: S.length, stepNo, stepTotal, nav: navLabel(config, step),
-      qn: num.qn, qtotal: num.qtotal, group: num.group, extra: step.extra,
+      qn: num.qn, qtotal: num.qtotal, group: num.group, extra: step.extra, part: step.part, partLabel: step.part ? partLabel(config, step.part) : '',
       notes: step.notes || '', next: nextStep ? navLabel(config, nextStep) : '',
       chapters: S.chapters || [], chapter: step.chapter ?? -1,
       revealed,
@@ -2165,7 +2513,10 @@ body.notes-mode { background: #07062f; overflow: auto; }
       const qa = type === 'qa' ? qaList((state.responses || {}).ask, state.qa) : undefined;
       const tug = type === 'tug' ? tugState((state.responses || {}).tug, state.tug) : undefined;
       const kudos = type === 'kudos' ? kudosList((state.responses || {}).kudos, state.kudosHidden) : undefined;
-      return { ...base, stage: 'slide', slide: step.slide, nominees: aw ? aw.options : nomineesRate, awardCats: isCatAward(aw) ? aw.categories : undefined, qa, tug, kudos, participants,
+      // the elimination game: no correct answers leave before their round is over
+      const game = type === 'elimination' ? gameView(step.slide, state.game, (state.responses || {}).game) : undefined;
+      const slide = game ? { ...step.slide, rounds: gameRounds(step.slide).map(pubRound) } : step.slide;
+      return { ...base, stage: 'slide', slide, game, nominees: aw ? aw.options : nomineesRate, awardCats: isCatAward(aw) ? aw.categories : undefined, qa, tug, kudos, participants,
         ...(presenting ? { presenting: { ...presenting, of: rates.list.length, criteria: rates.criteria } } : {}),
         ...(rates && type === 'awards' ? { awards: rates } : {}),
         ...(type === 'film' ? { film: state.film || null } : {}) };
@@ -2192,7 +2543,7 @@ body.notes-mode { background: #07062f; overflow: auto; }
     };
   }
 
-  return { norm, clean, analyse, analyseRate, cleanRatings, criteriaOf, isPick, isCatAward, cleanPicks, presentersOf, faceKey, analyseCats, AWARD_STEP_MS, rateList, rateAwards, DEFAULT_CRITERIA, publicState, enter, steps, lastIndex, nextIndex, prevIndex, firstExtra, qiAt, navLabel, numbering, qaList, summary, teamOf, tugState, kudosList, makePlayer, cleanPlayer, playerName, ADJ, NOUN };
+  return { norm, clean, analyse, analyseRate, cleanRatings, criteriaOf, isPick, isCatAward, cleanPicks, presentersOf, faceKey, analyseCats, AWARD_STEP_MS, rateList, rateAwards, DEFAULT_CRITERIA, publicState, enter, steps, lastIndex, nextIndex, prevIndex, firstExtra, firstPart, partPos, partLabel, qiAt, navLabel, numbering, qaList, summary, teamOf, tugState, kudosList, gkey, gameCode, gameRounds, gameResolve, gameAct, gameNext, gameLottery, gameWinnerCode, GAME_INTRO, makePlayer, cleanPlayer, playerName, ADJ, NOUN };
 });
 
 </script>
@@ -2354,6 +2705,18 @@ body.notes-mode { background: #07062f; overflow: auto; }
   const orbText = (color, text) => orb(color, `<text x="32" y="37.5" text-anchor="middle" font-family="Space Grotesk, Inter, sans-serif" font-weight="700" font-size="15" fill="#fff">${String(text).replace(/[<>&]/g, '')}</text>`);
   // Kept for compatibility with older call sites: a plain orb.
   const blob = color => orb(color);
+
+  // The elimination game's round kinds, as simple line icons (24 x 24).
+  const GAME_ICONS = {
+    quiz: '<circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.1 2.6c-.8.4-1.3 1-1.3 1.9v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/>',
+    flip: '<ellipse cx="12" cy="12" rx="9.5" ry="9.5"/><ellipse cx="12" cy="12" rx="6.2" ry="6.2"/><path d="M10.4 9.6h2.4a1.4 1.4 0 0 1 0 2.8h-2.4zM10.4 12.4h2.8a1.4 1.4 0 0 1 0 2.8h-2.8zM10.4 9.6v5.6M11.6 8.3v1.3M11.6 15.2v1.3"/>',
+    tap: '<path d="M9.5 11.5V5.2a1.7 1.7 0 0 1 3.4 0v5.3"/><path d="M12.9 10.2a1.7 1.7 0 0 1 3.4 0v1.3a1.7 1.7 0 0 1 3.4 0v3.2c0 3.6-2.6 6.3-6.2 6.3h-.6c-2.1 0-3.6-.9-4.8-2.6l-2.8-4.2a1.6 1.6 0 0 1 2.6-1.9l2.1 2.4"/><path d="M5 4.5 3.6 3.1M5.2 8H3.2M8 2.6V1"/>',
+    clock: '<circle cx="12" cy="13.5" r="8"/><path d="M12 9.5v4l2.6 1.6M10 2.5h4M12 2.5v3M18.4 6.2l1.4-1.4"/>',
+    lottery: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9 5v14M15 5v14"/><circle cx="6" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18" cy="12" r="1.3" fill="currentColor"/>',
+    crown: '<path d="M3.5 8.5 7.5 12 12 5l4.5 7 4-3.5-1.8 10H5.3z"/><path d="M5.5 21h13"/>',
+  };
+  const gameIcon = kind => `<svg class="ico gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GAME_ICONS[kind] || GAME_ICONS.quiz}</svg>`;
+  root.gameIcon = gameIcon;
 
   root.icon = icon;
   root.blob = blob;
@@ -2876,7 +3239,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       if (!T.config && T.loadConfig) await T.loadConfig();
       const s = getState() || {};
       const list = placeholders(T.config);
-      const inCheckin = !!s.extra;
+      const inCheckin = s.part === 'checkin', inBonus = s.part === 'bonus';
+      const hasBonus = !!(T.config && PulseCore.firstPart(T.config, 'bonus') >= 0);
       el.innerHTML = `
         <div class="help-card">
           <div class="help-head"><h2 id="helpTitle">Presenter guide</h2><button class="help-x" data-h="close" aria-label="Close the guide">✕</button></div>
@@ -2902,7 +3266,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
               <table class="help-keys">
                 <tr><td><kbd>→</kbd> <kbd>Space</kbd> <kbd>PgDn</kbd></td><td>Next screen (phones follow)</td></tr>
                 <tr><td><kbd>←</kbd> <kbd>PgUp</kbd></td><td>Previous screen</td></tr>
-                <tr><td><kbd>H</kbd></td><td>Reveal the results, or hide them again. Award: the reveal. Timeline: skip the animation. Tug of war: start, and again for a rematch.</td></tr>
+                <tr><td><kbd>H</kbd></td><td>Reveal the results, or hide them again. Award: the reveal. Timeline: skip the animation. Tug of war: start, and again for a rematch. Bonus game: open the lobby, start each round, then the winner.</td></tr>
+                <tr><td><kbd>L</kbd></td><td>Bonus game: skip the remaining rounds and go to the lottery final</td></tr>
                 <tr><td><kbd>F</kbd></td><td>Full screen on or off</td></tr>
                 <tr><td><kbd>S</kbd></td><td>Snow on or off</td></tr>
                 <tr><td><kbd>U</kbd></td><td>Bring back removed words, Q&amp;A questions and kudos</td></tr>
@@ -2923,10 +3288,11 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
                 <button data-h="full">Full screen</button>
                 ${T.notesUrl ? '<button data-h="notes">Open presenter view</button>' : ''}
                 ${T.summary ? '<button data-h="export">Download results</button>' : ''}
-                ${T.config && PulseCore.firstExtra(T.config) >= 0 ? `<button data-h="checkin">${inCheckin ? 'Back to the meeting' : 'Go to the February check-in'}</button>` : ''}
+                ${hasBonus ? `<button data-h="bonus">${inBonus ? 'Back to the finale' : 'Go to the bonus game'}</button>` : ''}
+                ${T.config && PulseCore.firstPart(T.config, 'checkin') >= 0 ? `<button data-h="checkin">${inCheckin ? 'Back to the meeting' : 'Go to the February check-in'}</button>` : ''}
                 ${T.lock ? '<button data-h="lock">Lock this screen</button>' : ''}
               </div>
-              <p class="help-note">The February check-in uses the same QR code. It sits after the finale, so <i>Next</i> never runs into it by accident.</p>
+              <p class="help-note">${hasBonus ? 'The bonus game and the' : 'The'} February check-in use the same QR code. They sit after the finale, so <i>Next</i> never runs into them by accident.</p>
               <h3>Content check</h3>
               ${list == null ? '<p class="help-note">Available once the content is loaded.</p>'
                 : !list.length ? '<p class="help-ok">✓ Everything is filled in.</p>'
@@ -2957,7 +3323,15 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       else if (h === 'lock') T.lock();
       else if (h === 'checkin') {
         const s = getState() || {};
-        T.act('goto', s.extra ? 0 : PulseCore.firstExtra(T.config));
+        T.act('goto', s.part === 'checkin' ? 0 : PulseCore.firstPart(T.config, 'checkin'));
+        api.close();
+      }
+      else if (h === 'bonus') {
+        // back: the last screen of the meeting (the finale)
+        const s = getState() || {}, S = PulseCore.steps(T.config);
+        let end = S.length - 1;
+        while (end > 0 && S[end].part) end--;
+        T.act('goto', s.part === 'bonus' ? end : PulseCore.firstPart(T.config, 'bonus'));
         api.close();
       }
     });
@@ -2994,6 +3368,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     if (s.stage === 'slide' && s.slide && s.slide.type === 'local') return 'Slide from this laptop';
     if (s.stage === 'slide' && s.slide && s.slide.type === 'presenting') return 'Improvement Awards · presentation';
     if (s.stage === 'question') return s.question.type === 'award' ? 'Award vote' : (s.group === 'checkin' ? 'Check-in poll' : s.group === 'ai' ? 'AI warm-up' : 'Poll') + (s.qtotal > 1 ? ` ${s.qn} of ${s.qtotal}` : '');
+    if (s.stage === 'slide' && s.game) return 'Bonus game · Last one standing';
     if (s.stage === 'slide') return s.slide && s.slide.type === 'qa' ? 'Live Q&A' : s.slide && s.slide.type === 'tug' ? 'Tug of war' : s.slide && s.slide.type === 'kudos' ? 'Kudos wall' : 'Slide';
     return KIND[s.stage] || s.stage;
   }
@@ -3017,6 +3392,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
           <div class="nv-ctl">
             <button id="nvPrev" aria-label="Previous screen">← Back</button>
             <button id="nvReveal" class="nv-reveal" hidden></button>
+            <button id="nvLot" class="nv-reveal nv-lot" hidden>Lottery final now<span class="nv-kbd"> (L)</span></button>
             <button id="nvNextBtn" class="nv-go" aria-label="Next screen"><span>Next →</span><small id="nvNext"></small></button>
           </div>
         </div>
@@ -3044,12 +3420,15 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       if (!T.canControl) { $('nvStatus').textContent = T.controlHint || 'Enter the presenter key to control the show'; return; }
       if (a === 'reveal' && latest && latest.tug) { if (!['countdown', 'go'].includes(latest.tug.phase)) T.act('tug', 'start'); return; }
       if (a === 'reveal' && latest && latest.slide && latest.slide.type === 'film') { T.act('film', 'toggle'); return; }
+      if (a === 'reveal' && latest && latest.game) { const nx = PulseCore.gameNext(latest); if (nx && nx.wait) $('nvStatus').textContent = 'Waiting for at least 2 players'; else if (nx) T.act('game', nx.word); return; }
+      if (a === 'lottery') { const nx = PulseCore.gameLottery(latest); if (nx) T.act('game', nx.word); return; }
       if (a === 'reveal') a = latest && latest.revealed ? 'conceal' : 'reveal';
       T.act(a, arg);
     }
     $('nvPrev').onclick = () => act('prev');
     $('nvNextBtn').onclick = () => act('next');
     $('nvReveal').onclick = () => act('reveal');
+    $('nvLot').onclick = () => act('lottery');
     $('nvList').onclick = e => { const li = e.target.closest('li[data-i]'); if (li) act('goto', Number(li.dataset.i)); };
 
     const two = n => String(n).padStart(2, '0');
@@ -3063,6 +3442,23 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     setInterval(tick, 1000); tick();
 
     let timerBase = 0, timerAt = 0;
+    // the elimination game: where it stands, the answer of the round on screen (only here), and the winner's check code
+    const GK = { quiz: 'Quiz', flip: 'Coin flip', tap: 'Tap sprint', clock: 'Stop the clock' };
+    function gameInfo(s, parts) {
+      const g = s.game, step = T.config ? PulseCore.steps(T.config)[s.index] : null;
+      const round = step && step.slide && g.r >= 0 ? PulseCore.gameRounds(step.slide)[g.r] : null;
+      const phase = { ready: 'Not open yet', lobby: 'Lobby open', play: 'Round running', result: 'Round result', final: 'Lottery spinning', done: 'Winner shown' }[g.phase] || g.phase;
+      parts.push(`<span><b>${esc(phase)}</b></span>`);
+      if (g.phase === 'ready') parts.push(`<span><b>${s.connected || 0}</b> phones connected</span>`);
+      if (g.phase === 'lobby') parts.push(`<span><b>${g.joined || 0}</b> players joined</span>`);
+      if (g.r >= 0 && g.phase !== 'lobby') parts.push(`<span>Round <b>${g.r + 1}</b> of ${g.roundsTotal}: ${esc(GK[g.kind] || '')}</span>`, `<span><b>${g.aliveN}</b> of ${g.roster} still standing</span>`);
+      if (g.phase === 'play') parts.push(`<span><b>${g.answered || 0}</b> answered</span>`);
+      if (round && round.kind === 'quiz' && g.phase !== 'lobby') parts.push(`<span>Answer: <b>${'ABCDEF'[round.answer] || '?'}: ${esc(plain((round.options || [])[round.answer] || ''))}</b></span>`);
+      if (round && round.source && g.phase !== 'lobby') parts.push(`<span class="nv-q">Source: ${esc(round.source)}</span>`);
+      if (g.phase === 'result' && g.res) parts.push(`<span>This round: <b>${g.res.out}</b> out${g.res.saved ? ' (everyone saved)' : ''}</span>`);
+      if (g.phase === 'result' && g.aliveN > 1) parts.push(g.r + 1 < g.roundsTotal ? '<span>Short on time? <b>L</b> goes straight to the lottery</span>' : '<span>Last round done: <b>H</b> starts the lottery</span>');
+      if (g.wp && (g.phase === 'final' || g.phase === 'done')) parts.push(`<span>Winner: <b>${esc(PulseCore.playerName(g.wp))}</b></span>`, `<span class="nv-code">Check code on the winner's phone: <b>${esc(g.code || '…')}</b></span>`);
+    }
     function liveInfo(s) {
       const parts = [];
       if (s.stage === 'question' && s.rate) {
@@ -3086,6 +3482,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
           if (s.stats.n) s.cats.winners.forEach(w => parts.push(`<span>${esc(w.award)}${s.revealed ? '' : ' (leading)'}: <b>${esc(plain((q.options.find(o => o.id === w.option) || {}).label || ''))}</b>${w.tie ? ' · tie, chance decided' : ''}</span>`));
         } else if (s.revealed && s.stats.n) parts.push(`<span>Top: <b>${esc(plain(s.stats.top))}</b> (${s.stats.topPct}%)</span>`);
       } else if (s.stage === 'lobby') parts.push(`<span><b>${s.connected || 0}</b> phones connected</span>`);
+      else if (s.game) gameInfo(s, parts);
       else if (s.tug) parts.push(`<span>Phase: <b>${esc(s.tug.phase || 'ready')}</b></span>`, `<span>Players <b>${s.tug.players[0]}</b> vs <b>${s.tug.players[1]}</b></span>`, `<span>Pulls <b>${s.tug.taps[0]}</b> vs <b>${s.tug.taps[1]}</b></span>`);
       else if (s.kudos) parts.push(`<span><b>${s.kudos.length}</b> kudos</span>`, ...s.kudos.slice(0, 3).map(k => `<span class="nv-q">For ${esc(k.to)} · ${esc(k.text)}</span>`));
       else if (s.qa) parts.push(`<span><b>${s.qa.length}</b> question${s.qa.length === 1 ? '' : 's'}</span>`, ...s.qa.slice(0, 3).map(x => `<span class="nv-q">▲ ${x.votes} · ${esc(x.text)}</span>`));
@@ -3122,14 +3519,15 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     function render(s) {
       latest = s;
       if (s.stage === 'question') { timerBase = s.timeLeft || 0; timerAt = Date.now(); }
-      $('nvPos').textContent = `Screen ${s.stepNo || s.index + 1} of ${s.stepTotal || s.stepCount}${s.extra ? ' · February check-in' : ''}`;
+      $('nvPos').textContent = `Screen ${s.stepNo || s.index + 1} of ${s.stepTotal || s.stepCount}${s.extra ? ' · ' + (s.partLabel || 'February check-in') : ''}`;
       $('nvKind').textContent = kindOf(s);
       $('nvTitle').textContent = plain(titleOf(s));
       $('nvNotes').innerHTML = s.notes ? esc(s.notes).replace(/\[([^\]]*)\]/g, '<span class="ph">[$1]</span>').replace(/\n/g, '<br>') : '<span class="nv-empty">No notes for this screen. Add them as "notes" in the running order.</span>';
       $('nvNext').textContent = s.next ? 'then: ' + s.next : 'End of this part of the show';
       const isFilm = !!(s.slide && s.slide.type === 'film');
-      $('nvReveal').hidden = (s.stage !== 'question' && !s.tug && !isFilm) || !!(s.question && s.question.type === 'rate');
-      $('nvReveal').innerHTML = (isFilm ? 'Skip or replay the film' : s.tug ? (s.tug.phase === 'done' ? 'Rematch' : 'Start the tug of war') : s.revealed ? 'Hide results' : s.cats ? 'Reveal the awards' : s.question && s.question.type === 'award' ? 'Reveal the winner' : 'Reveal results') + '<span class="nv-kbd"> (H)</span>';
+      $('nvReveal').hidden = (s.stage !== 'question' && !s.tug && !isFilm && !s.game) || !!(s.question && s.question.type === 'rate');
+      $('nvLot').hidden = !PulseCore.gameLottery(s) || !(s.game.r + 1 < s.game.roundsTotal);
+      $('nvReveal').innerHTML = (isFilm ? 'Skip or replay the film' : s.game ? esc((PulseCore.gameNext(s) || {}).label || '') : s.tug ? (s.tug.phase === 'done' ? 'Rematch' : 'Start the tug of war') : s.revealed ? 'Hide results' : s.cats ? 'Reveal the awards' : s.question && s.question.type === 'award' ? 'Reveal the winner' : 'Reveal results') + '<span class="nv-kbd"> (H)</span>';
       liveInfo(s);
       // the running order, built once from the content
       const steps = T.config ? PulseCore.steps(T.config) : null;
@@ -3137,8 +3535,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         const key = steps.length + ':' + s.index;
         if (key !== listKey) {
           listKey = key;
-          const fe = steps.findIndex(st => st.extra);   // the check-in steps count from 1 again, like the screen number
-          $('nvList').innerHTML = steps.map((st, i) => `<li data-i="${i}" class="${i === s.index ? 'on' : ''} ${st.extra ? 'extra' : ''}" tabindex="0">${st.extra ? i - fe + 1 : i + 1}. ${esc(PulseCore.navLabel(T.config, st))}</li>`).join('');
+          // every part after the meeting (bonus game, check-in) counts from 1 again, like the screen number
+          $('nvList').innerHTML = steps.map((st, i) => `${st.part && (i === 0 || steps[i - 1].part !== st.part) ? `<li class="nv-part" aria-hidden="true">${esc(PulseCore.partLabel(T.config, st.part))}</li>` : ''}<li data-i="${i}" class="${i === s.index ? 'on' : ''} ${st.extra ? 'extra' : ''}" tabindex="0">${PulseCore.partPos(T.config, i).no}. ${esc(PulseCore.navLabel(T.config, st))}</li>`).join('');
           // scroll only the list itself, never the page, so the controls and notes stay where they are
           const L = $('nvList'), on = L.querySelector('.on');
           if (on && L.scrollHeight > L.clientHeight + 2) L.scrollTop = Math.max(0, on.offsetTop - L.clientHeight / 2);
@@ -3154,7 +3552,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       if (help && help.isOpen()) { if (k === 'escape') help.close(); return; }
       if (['arrowright', ' ', 'pagedown'].includes(k)) { e.preventDefault(); act('next'); }
       else if (['arrowleft', 'pageup'].includes(k)) act('prev');
-      else if (k === 'h' && latest && (latest.stage === 'question' || latest.tug || (latest.slide && latest.slide.type === 'film'))) act('reveal');
+      else if (k === 'h' && latest && (latest.stage === 'question' || latest.tug || latest.game || (latest.slide && latest.slide.type === 'film'))) act('reveal');
+      else if (k === 'l' && latest && latest.game) act('lottery');
       else if (k === 'enter' && e.target.closest && e.target.closest('li[data-i]')) act('goto', Number(e.target.closest('li[data-i]').dataset.i));
     });
     // a slide loaded from this laptop (in the presenter screen) shows up here straight away
@@ -3291,8 +3690,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       const label = s.stage === 'question' ? (s.question.type === 'award' ? 'Award vote' : s.qtotal < 2 ? (s.group === 'checkin' ? 'Check-in' : s.group === 'ai' ? 'AI warm-up' : 'Poll') : s.group === 'checkin' ? `Check-in ${s.qn} of ${s.qtotal}` : s.group === 'ai' ? `AI ${s.qn} of ${s.qtotal}` : `Q${s.qn} of ${s.qtotal}`) : s.nav || LABELS[s.stage] || '';
       $('pager').textContent = `${s.stepNo || s.index + 1} / ${s.stepTotal || s.stepCount}`;
       $('ctlLabel').textContent = label;
-      $('ctlReveal').hidden = s.stage !== 'question' && !s.tug;
-      $('ctlReveal').textContent = s.tug ? (s.tug.phase === 'done' ? 'Rematch' : 'Start the tug of war') : s.revealed ? 'Hide results' : 'Reveal now';
+      $('ctlReveal').hidden = s.stage !== 'question' && !s.tug && !s.game;
+      $('ctlReveal').textContent = s.game ? (PulseCore.gameNext(s) || {}).label || '' : s.tug ? (s.tug.phase === 'done' ? 'Rematch' : 'Start the tug of war') : s.revealed ? 'Hide results' : 'Reveal now';
       if (meta.pop) { pulse.spike(1); flashLights(); }
 
       const v = s.stage === 'question' || s.stage === 'slide' ? s.stage + s.index : s.stage;
@@ -3313,15 +3712,15 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     let chapKey = '';
     function renderChapters(s) {
       const list = s.chapters || [], cur = s.chapter ?? -1;
-      const key = list.join('|') + ':' + cur;
+      const key = list.join('|') + ':' + cur + ':' + (s.part || '');
       if (key === chapKey) return;
       chapKey = key;
-      $('chapters').innerHTML = cur < 0 ? (s.extra ? '<span class="ch on">February check-in</span>' : '')
+      $('chapters').innerHTML = cur < 0 ? (s.extra ? `<span class="ch on">${esc(s.partLabel || 'February check-in')}</span>` : '')
         : list.map((n, i) => `<span class="ch ${i < cur ? 'done' : i === cur ? 'on' : ''}" ${i === cur ? 'aria-current="step"' : ''}>${esc(n)}</span>`).join('');
     }
 
     function build(s) {
-      timers.forEach(clearTimeout); timers = [];
+      timers.forEach(clearTimeout); timers = []; gStop();
       cloudEls.clear(); lastN = null; lastTicker = ''; cardsKey = ''; titleKey = ''; revealedPrev = null; fresh = true; rankKey = '';
       stopTimer(); fireworks.stop();
       $('deck').classList.remove('xmas', 'cinema'); $('baubles').innerHTML = ''; filmFrame = null;
@@ -3332,7 +3731,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       $('deck').dataset.layout = s.stage === 'slide' ? s.slide.type : '';
       // festive screens (opening, sections, joining, the award, the finale) get the full effects; the rest stays calm
       const layout = s.stage === 'slide' ? (s.slide || {}).type : '';
-      const festive = s.stage === 'lobby' || s.stage === 'finale' || ['title', 'section', 'tug'].includes(layout) || (s.stage === 'question' && s.question.type === 'award');
+      const festive = s.stage === 'lobby' || s.stage === 'finale' || ['title', 'section', 'tug', 'elimination'].includes(layout) || (s.stage === 'question' && s.question.type === 'award');
       $('deck').dataset.mood = festive ? 'festive' : 'calm';
       snow.setIntensity(festive ? ({ lobby: 1, finale: 1.8 }[s.stage] ?? .9) : s.stage === 'recap' ? .5 : (s.roadmap && s.roadmap.style) === 'peak' && s.stage === 'roadmap' ? .8 : .15);
       document.body.classList.remove('entering'); void $('content').offsetWidth; document.body.classList.add('entering');
@@ -3583,6 +3982,261 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       }
     }
 
+    // ---------- LAST ONE STANDING: the elimination game ----------
+    // The presenter opens the lobby and starts each round (H). This screen runs the round: a round card with 3-2-1,
+    // the answer window, then it closes the round and shows who goes out. One player left: the winner. After the last
+    // round (or earlier, L): a lottery reel among everyone still standing. The winner's name is the secret name; the
+    // winner's phone shows a check code that only the presenter view knows.
+    const GKIND = { quiz: 'Quiz', flip: 'Coin flip', tap: 'Tap sprint', clock: 'Stop the clock' };
+    const GHOW = {
+      quiz: 'Pick the right answer on your phone. Wrong or no answer: out',
+      flip: 'Pick a side on your phone. Then the coin decides who stays in',
+      tap: 'Tap as fast as you can. The slowest third is out',
+      clock: 'Press start, count in your head, press stop. The furthest half is out',
+    };
+    let gRun = { key: '' }, gTimers = [], gNamesKey = '', gTick = 0;
+    const gLater = (fn, ms) => gTimers.push(setTimeout(fn, ms));
+    function gStop() { gTimers.forEach(clearTimeout); gTimers = []; clearInterval(gTick); gTick = 0; }
+    const gColor = p => LANES[((p && p.c) || 0) % LANES.length];
+    const gAct = word => { if (T.canControl) T.act('game', word); };
+    const gSec = ms => (Math.round(ms / 10) / 100).toFixed(2);
+    const LETTERS = 'ABCDEF';
+    function buildGame(s) {
+      const sl = s.slide || {}, rounds = sl.rounds || [];
+      $('titleblock').innerHTML = `${bouncy(sl.title || 'Last one standing', 'mid')}${sl.subtitle ? `<p class="sub">${ph(sl.subtitle)}</p>` : ''}`;
+      $('content').innerHTML = `
+        <div class="el" id="el" data-phase="ready">
+          <div class="el-main">
+            <div class="el-stage" id="elStage"></div>
+            <div class="el-side">
+              <div class="el-count"><b id="elN">0</b><span id="elNl"></span></div>
+              <div class="el-names" id="elNames"></div>
+            </div>
+          </div>
+          <div class="el-foot">
+            <div class="qr">${T.qrHtml()}</div>
+            <span class="el-hint" id="elHint"></span>
+            <div class="el-rounds" id="elRounds" aria-label="Rounds">${rounds.map((r, i) => `<span class="el-rd" data-i="${i}" title="${esc(GKIND[r.kind] || '')}">${gameIcon(r.kind)}<b>${i + 1}</b></span>`).join('')}<span class="el-rd lot" data-i="${rounds.length}" title="Lottery final">${gameIcon('lottery')}</span></div>
+          </div>
+        </div>`;
+      $('source').textContent = T.canControl ? 'Bonus game · H: next step · L: lottery now' : 'Bonus game';
+      gRun = { key: '' }; gNamesKey = null;
+    }
+    // As many columns as give the biggest letters while every name fits: a chip is about 13 em wide (the orb and a
+    // long name) and 2.35 em tall, with gaps of about .4 em.
+    function fitNames(box, n) {
+      const W = box.clientWidth, H = box.clientHeight;
+      if (!W || !H) return;
+      let best = { cols: 2, fs: 0 };
+      for (let cols = 2; cols <= 8; cols++) {
+        const rows = Math.max(1, Math.ceil(n / cols));
+        const fs = Math.min(W / (cols * 13 + (cols - 1) * .45), H / (rows * 2.35 + (rows - 1) * .35), U() * 1.5);
+        if (fs > best.fs + .05) best = { cols, fs };
+      }
+      box.style.setProperty('--cols', best.cols);
+      box.style.setProperty('--fs', best.fs.toFixed(1) + 'px');
+    }
+    // the names on the right: who is (still) in the game, the ones going out struck through, the winner in gold
+    function paintNames(items) {
+      const box = $('elNames');
+      const key = items.map(x => x.k + x.cls).join(',');
+      if (!box || key === gNamesKey) return;
+      gNamesKey = key;
+      fitNames(box, items.length);
+      const want = new Set(items.map(x => x.k));
+      [...box.children].forEach(c => { if (!want.has(c.dataset.k)) c.remove(); });
+      const have = new Map([...box.children].map(c => [c.dataset.k, c]));
+      let ref = box.firstChild;
+      for (const x of items) {
+        let c = have.get(x.k);
+        if (!c) {
+          c = document.createElement('div');
+          c.dataset.k = x.k;
+          c.className = 'el-chip pop';
+          c.style.setProperty('--c', gColor(x.p));
+          c.style.setProperty('--d', ((hash(x.k) % 12) / 20) + 's');
+          c.innerHTML = `${orbText(gColor(x.p), initials(x.p))}<span>${esc(PulseCore.playerName(x.p))}</span>`;
+        }
+        c.classList.toggle('gone', x.cls === 'gone');
+        c.classList.toggle('win', x.cls === 'win');
+        if (c === ref) ref = ref.nextSibling; else box.insertBefore(c, ref);
+      }
+      box.classList.toggle('empty', !items.length);
+    }
+    function gRules(s, g) {
+      const rounds = (s.slide || {}).rounds || [], kinds = [...new Set(rounds.map(r => r.kind))].map(k => ({ quiz: 'a quiz', flip: 'a coin flip', tap: 'a tap sprint', clock: 'stop the clock' }[k]));
+      const list = kinds.length > 1 ? kinds.slice(0, -1).join(', ') + ' and ' + kinds[kinds.length - 1] : kinds[0] || 'the rounds';
+      return `<div class="el-rules">
+        <div class="el-big">${g.phase === 'lobby' ? 'Join now!' : 'Ready to play?'}</div>
+        <ol>
+          <li>${icon('help:team')}<span><b>Join with your phone.</b> You get a secret name: look for it on this screen.</span></li>
+          <li>${gameIcon('quiz')}<span><b>Survive ${rounds.length} rounds:</b> ${esc(list)}.</span></li>
+          <li>${gameIcon('clock')}<span><b>Wrong, too slow or no answer?</b> You are out. Keep cheering!</span></li>
+          <li>${gameIcon('crown')}<span><b>The last one standing wins.</b> Still a crowd after the last round? A lottery decides.</span></li>
+        </ol>
+      </div>`;
+    }
+    function gRoundHead(s, g) {
+      const rounds = (s.slide || {}).rounds || [];
+      return `<div class="el-rk">${gameIcon(g.kind)}<span>Round ${g.r + 1} of ${rounds.length} · ${esc(GKIND[g.kind] || '')}</span></div>`;
+    }
+    function gBody(s, g) {
+      const r = g.round || {};
+      if (g.kind === 'quiz') return `<h2 class="el-q">${ph(r.q || '')}</h2>
+        <div class="el-opts n${(r.options || []).length}">${(r.options || []).map((o, i) => `<div class="el-opt" data-i="${i}"><i>${LETTERS[i]}</i><span>${ph(o)}</span><em></em></div>`).join('')}</div>`;
+      if (g.kind === 'flip') {
+        const sides = r.sides || ['Debit', 'Credit'];
+        return `<h2 class="el-q">${ph(r.q || `${sides[0]} or ${sides[1]}?`)}</h2>
+          <div class="el-flip">
+            <div class="el-fs s0"><b>${esc(sides[0])}</b><em></em></div>
+            <div class="el-coin" id="elCoin"><i class="f0">${esc(String(sides[0]).charAt(0))}</i><i class="f1">${esc(String(sides[1]).charAt(0))}</i></div>
+            <div class="el-fs s1"><b>${esc(sides[1])}</b><em></em></div>
+          </div>`;
+      }
+      if (g.kind === 'tap') return `<h2 class="el-q">${ph(r.q || 'Tap as fast as you can!')}</h2>
+        <div class="el-tap"><b id="elTaps">0</b><span>taps</span></div>
+        <div class="el-tbar"><i id="elTbar"></i></div>`;
+      return `<h2 class="el-q">${ph(r.q || `Stop the clock at exactly ${gSec(g.target)} seconds`)}</h2>
+        <div class="el-watch"><b>${gSec(g.target)}</b><span>The clock on your phone hides after one second. Count in your head!</span></div>`;
+    }
+    function gResult(g) {
+      const res = g.res || {}, r = g.round || {}, out = res.out || 0;
+      let line = '';
+      if (res.saved) line = res.kind === 'quiz' ? 'Nobody got it right… so everyone stays in!' : 'That would knock everyone out… so everyone stays in!';
+      else if (res.kind === 'quiz') line = `The answer is <b>${LETTERS[res.ans] || ''}: ${ph((r.options || [])[res.ans] || '')}</b>`;
+      else if (res.kind === 'flip') line = `The coin says <b>${esc((r.sides || ['Debit', 'Credit'])[res.ans])}</b>!`;
+      else if (res.kind === 'tap') line = res.best != null ? `Fastest thumbs: <b>${res.best} taps</b>.${res.bar != null && out ? ` ${res.bar} or more: still in.` : ''}` : 'Nobody tapped!';
+      else if (res.kind === 'clock') line = res.best != null ? `Closest: <b>${gSec(res.best)} s</b>.${res.bar != null && out ? ` Within ${gSec(res.bar)} s: still in.` : ''}` : 'Nobody stopped the clock!';
+      return `<div class="el-res ${res.saved ? 'saved' : ''}">
+        <p class="el-line">${line}</p>
+        <div class="el-drop"><b>${res.before || 0}</b><i aria-hidden="true">→</i><b class="to">${res.after || 0}</b><span>${out ? `${out} out` : 'nobody out'}</span></div>
+      </div>`;
+    }
+    // the round clock on this screen: from the moment the round started (or, with a clock far off, from now)
+    function gStart(g) {
+      const age = Date.now() - (g.at || 0);
+      return age > -3000 && age < (g.roundMs || 0) + 15000 ? Math.min(g.at, Date.now()) : Date.now();
+    }
+    function gStage(s, g) {
+      const st = $('elStage');
+      const sl = s.slide || {};
+      gStop();
+      st.className = 'el-stage ph-' + g.phase;
+      if (g.phase === 'ready' || g.phase === 'lobby') { st.innerHTML = gRules(s, g); return; }
+      if (g.phase === 'play') {
+        st.innerHTML = `<div class="el-round k-${g.kind}">${gRoundHead(s, g)}
+          <div class="el-intro" id="elIntro"><span>${gameIcon(g.kind)}${esc(GKIND[g.kind] || '')}</span><b id="elCd"></b></div>
+          <div class="el-body" id="elBody" hidden>${gBody(s, g)}</div>
+          <div class="el-meta" id="elMeta" hidden><span class="el-time"><b id="elT"></b>s</span><span class="el-ans"><b id="elA">0</b> of ${g.aliveN} answered</span></div>
+        </div>`;
+        const t0 = gStart(g), intro = g.introMs || 3500, close = (g.roundMs || 0) + (g.kind === 'tap' ? 2200 : 1200);
+        let lastCd = '';
+        const tick = () => {
+          const el = Date.now() - t0, body = $('elBody');
+          if (!body) return gStop();
+          if (el < intro) {
+            const show = el < intro - 3000 ? '' : String(Math.max(1, Math.ceil((intro - el) / 1000)));
+            if (show !== lastCd) { lastCd = show; const b = $('elCd'); b.textContent = show; if (show) { b.classList.remove('beat'); void b.offsetWidth; b.classList.add('beat'); pulse.spike(.5); } }
+            return;
+          }
+          if (body.hidden) { body.hidden = false; $('elMeta').hidden = false; $('elIntro').hidden = true; flashLights(); }
+          const left = Math.max(0, (g.roundMs || 0) - el);
+          $('elT').textContent = Math.ceil(left / 1000);
+          $('elMeta').classList.toggle('hurry', left < 4000);
+          const bar = $('elTbar'); if (bar) bar.style.transform = `scaleX(${(left / (1000 * (g.secs || 5))).toFixed(3)})`;
+          if (el >= close) { gStop(); gAct(`end:${g.id}:${g.r}`); }
+        };
+        tick(); gTick = setInterval(tick, 100);
+        return;
+      }
+      if (g.phase === 'result') {
+        st.innerHTML = `<div class="el-round k-${g.kind}">${gRoundHead(s, g)}<div class="el-body">${gBody(s, g)}</div>${gResult(g)}</div>`;
+        const res = g.res || {};
+        if (g.kind === 'quiz') st.querySelectorAll('.el-opt').forEach(o => { const i = Number(o.dataset.i); o.classList.add(i === res.ans ? 'is-right' : 'is-wrong'); o.querySelector('em').textContent = ((res.counts || [])[i] || 0) + ''; });
+        if (g.kind === 'flip') {
+          const coin = $('elCoin'); coin.style.setProperty('--to', res.ans ? '1980deg' : '1800deg'); coin.classList.add('spin');
+          st.querySelectorAll('.el-fs').forEach((f, i) => { f.querySelector('em').textContent = `${(res.counts || [])[i] || 0} picked`; gLater(() => f.classList.add(i === res.ans ? 'is-right' : 'is-wrong'), FX.reduce ? 0 : 2300); });
+        }
+        if (g.kind === 'tap') { const b = $('elTaps'); if (b) b.textContent = res.best || 0; const tb = $('elTbar'); if (tb) tb.style.transform = 'scaleX(0)'; }
+        const wait = g.kind === 'flip' && !FX.reduce ? 2300 : 300;
+        gLater(() => { const r = st.querySelector('.el-res'); if (r) r.classList.add('on'); if (!res.saved && res.out) { pulse.spike(1); flashLights(); } paintGame(latest || s); }, wait);
+        if (g.aliveN === 1) gLater(() => gAct(`win:${g.id}`), wait + 4200);
+        return;
+      }
+      if (g.phase === 'final') {
+        const lotto = g.lotto || [];
+        const reel = [];
+        for (let i = 0; i < 5; i++) reel.push(...lotto);
+        // the reel lands on the winner in its last lap, in the middle of the window (one name above, one below)
+        const wi = reel.length - 2 * lotto.length + Math.max(0, lotto.findIndex(x => x.k === g.winner));
+        st.innerHTML = `<div class="el-lot"><div class="el-rk">${gameIcon('lottery')}<span>Lottery final</span></div>
+          <h2 class="el-q">${g.aliveN} still standing. Chance decides!</h2>
+          <div class="el-reel"><div class="el-reel-in" id="elReel">${reel.map(x => `<div class="el-ri" style="--c:${gColor(x.p)}">${orbText(gColor(x.p), initials(x.p))}<span>${esc(PulseCore.playerName(x.p))}</span></div>`).join('')}</div><i class="el-reel-mark" aria-hidden="true"></i></div>
+        </div>`;
+        const inner = $('elReel'), item = inner.firstElementChild;
+        const h = item ? item.getBoundingClientRect().height : 0;
+        const spin = FX.reduce ? 0 : 6200;
+        inner.style.setProperty('--y', `${-((wi - 1) * h)}px`);
+        inner.style.setProperty('--dur', spin + 'ms');
+        requestAnimationFrame(() => inner.classList.add('go'));
+        gLater(() => { const w = inner.children[wi]; if (w) w.classList.add('win'); flashLights(); pulse.spike(1); }, spin + 150);
+        gLater(() => gAct(`win:${g.id}`), spin + 2400);
+        return;
+      }
+      if (g.phase === 'done') {
+        const p = g.wp || {};
+        st.innerHTML = `<div class="el-win">
+          <div class="el-crown">${gameIcon('crown')}</div>
+          <div class="el-wk">The last one standing is…</div>
+          <div class="el-wname" style="--c:${gColor(p)}">${orbText(gColor(p), initials(p))}<b>${esc(PulseCore.playerName(p))}</b></div>
+          <p class="el-wq">Is this you? <b>Stand up and show your phone!</b></p>
+        </div>`;
+        slam('WE HAVE A WINNER!'); flashLights();
+        $('deck').classList.remove('shake'); void $('deck').offsetWidth; $('deck').classList.add('shake');
+        gLater(() => { confetti.burst('cannons'); fireworks.start(); }, 600);
+        gLater(() => confetti.burst('top'), 2200);
+        gLater(() => fireworks.stop(), 8000);
+      }
+    }
+    function paintGameNames(s) {
+      const g = s.game || {}, list = g.list || [];
+      let items = [];
+      if (g.phase === 'lobby') items = list.map(x => ({ ...x, cls: '' }));
+      else if (g.phase === 'play' || g.phase === 'final') items = list.filter(x => !x.out).map(x => ({ ...x, cls: '' }));
+      else if (g.phase === 'result') items = list.filter(x => !x.out || x.out === g.r + 1).map(x => ({ ...x, cls: x.out ? 'gone' : '' }));
+      else if (g.phase === 'done') items = list.filter(x => !x.out).map(x => ({ ...x, cls: x.k === g.winner ? 'win' : '' }));
+      const box = $('elNames');
+      if (box) box.dataset.msg = g.phase === 'lobby' ? 'Waiting for the first players…' : g.phase === 'ready' || !g.phase ? 'The names appear here when the lobby opens' : '';
+      paintNames(items);
+    }
+    function paintGame(s) {
+      const el = $('el');
+      if (!el) return;
+      const g = s.game || { phase: 'ready' }, rounds = (s.slide || {}).rounds || [];
+      el.dataset.phase = g.phase;
+      const cur = g.phase === 'play' || g.phase === 'result' ? g.r : g.phase === 'final' || g.phase === 'done' ? rounds.length : -1;
+      $('elRounds').querySelectorAll('.el-rd').forEach(c => { const i = Number(c.dataset.i); c.classList.toggle('on', i === cur); c.classList.toggle('past', i < cur); });
+      const n = g.phase === 'ready' ? s.connected || 0 : g.phase === 'lobby' ? g.joined || 0 : g.phase === 'result' && !(gRun.key && $('elStage').querySelector('.el-res.on')) ? (g.res ? g.res.before : g.aliveN) : g.phase === 'done' ? 1 : g.aliveN || 0;
+      const nb = $('elN');
+      if (nb.dataset.v !== String(n)) FX.tween(nb, n);
+      $('elNl').textContent = g.phase === 'ready' ? `phone${n === 1 ? '' : 's'} connected` : g.phase === 'lobby' ? `player${n === 1 ? '' : 's'} in` : g.phase === 'done' ? 'winner' : g.phase === 'final' ? 'in the draw' : `still standing${g.roster ? ` of ${g.roster}` : ''}`;
+      $('elHint').innerHTML = g.phase === 'ready' ? 'Scan the QR code with your phone camera to play'
+        : g.phase === 'lobby' ? 'Scan to join. Your secret name pops up on this screen'
+        : g.phase === 'play' ? esc(GHOW[g.kind] || '')
+        : g.phase === 'result' ? (g.aliveN === 1 ? 'And then there was one…' : `${g.aliveN} still standing. Out? Keep cheering on your phone!`)
+        : g.phase === 'final' ? 'Everyone still standing is in the draw'
+        : 'Thanks for playing!';
+      const key = `${g.id || ''}|${g.phase}|${g.r}`;
+      if (key !== gRun.key) { gRun = { key }; gStage(s, g); if (g.phase !== 'result') paintGameNames(s); }
+      else if (g.phase !== 'result' || $('elStage').querySelector('.el-res.on')) paintGameNames(s);
+      if (g.phase === 'play') {
+        const a = $('elA'); if (a) a.textContent = g.answered || 0;
+        const tp = $('elTaps'); if (tp && tp.dataset.v !== String(g.taps || 0)) { FX.tween(tp, g.taps || 0); }
+        // everyone answered: close the round a moment later (not the tap sprint: that runs its full time)
+        if (g.kind !== 'tap' && g.aliveN && g.answered >= g.aliveN && !gRun.early && !$('elBody').hidden) { gRun.early = true; gLater(() => gAct(`end:${g.id}:${g.r}`), 1500); }
+      }
+    }
+
     // ---------- KUDOS WALL ----------
     // Colleagues thank each other from their phones. One card at a time is in the spotlight (a new one goes there
     // straight away); the rest form a living wall. The presenter can remove a card with a click (U brings it back).
@@ -3713,6 +4367,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     function paint(s, meta) {
       if (s.stage === 'slide' && s.qa) paintQa(s);
       if (s.stage === 'slide' && s.tug) paintTug(s);
+      if (s.stage === 'slide' && s.game) paintGame(s);
       if (s.stage === 'slide' && s.kudos) paintKudos(s);
       if (s.stage === 'slide' && s.awards) paintAwardsSlide(s);
       if (s.stage === 'slide' && s.slide && s.slide.type === 'film') paintFilm(s);
@@ -5149,6 +5804,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         </div>`;
         $('source').textContent = sl.source || '';
         requestAnimationFrame(() => drawBarChart(sl));
+      } else if (sl.type === 'elimination') {
+        buildGame(s);
       } else if (sl.type === 'tug') {
         buildTug(s);
       } else if (sl.type === 'kudos') {
@@ -5965,6 +6622,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       if (!T.canControl) { $('status').textContent = T.controlHint || 'Only the presenter can control this screen'; return; }
       if (a === 'reveal' && latest && latest.tug) { if (!['countdown', 'go'].includes(latest.tug.phase)) T.act('tug', 'start'); return; }
       if (a === 'reveal' && latest && latest.slide && latest.slide.type === 'film') { T.act('film', 'toggle'); return; }
+      if (a === 'reveal' && latest && latest.game) { const nx = PulseCore.gameNext(latest); if (nx && nx.wait) FX.toast($('toast'), 'Waiting for at least 2 players', 2400); else if (nx) T.act('game', nx.word); return; }
+      if (a === 'lottery') { const nx = PulseCore.gameLottery(latest); if (nx) T.act('game', nx.word); return; }
       if (a === 'reveal') { if (!latest || latest.stage !== 'question' || latest.question.type === 'rate') return; a = latest.revealed ? 'conceal' : 'reveal'; }
       if (a === 'reset') {
         if (Date.now() - resetArmed > 3000) { resetArmed = Date.now(); $('ctlReset').textContent = 'Click again to reset'; setTimeout(() => ($('ctlReset').textContent = 'Reset'), 3000); return; }
@@ -5995,6 +6654,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       else if (k === 's') control('snow');
       else if (k === 'u') { control('unhide'); if (latest && latest.qa) T.act('qa', 'reset:'); if (latest && latest.kudos) T.act('kudos', 'reset:'); }
       else if (k === 'c') control('clear');
+      else if (k === 'l' && latest && latest.game) control('lottery');
     });
     addEventListener('resize', () => {
       if (!latest) return;
@@ -6100,6 +6760,16 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         <p class="tg-count"><b id="tgN">0</b>pulls from you</p>
       </section>
 
+      <section id="game" class="gm done" hidden>
+        <div class="gm-k"><span id="gmK">Last one standing</span><span class="gm-st" id="gmSt"></span></div>
+        <div class="gm-v" id="gmV"></div>
+        <div class="react gm-react" id="gmReact" hidden>
+          <div class="react-h">Cheer the others on</div>
+          <div class="react-s">Tap as often as you like</div>
+          <div class="react-row"></div>
+        </div>
+      </section>
+
       <section id="kudos" hidden>
         <div class="anon st" style="--i:0"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Sent anonymously</div>
         <div><span class="q-k st" style="--i:0">Kudos wall</span></div>
@@ -6148,7 +6818,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     let s = null, current = null, choice = null, editing = false, reactionsBuilt = false, shown = null, cheers = 0;
 
     function show(which) {
-      for (const k of ['lobby', 'pick', 'done', 'wrap', 'cheer', 'ask', 'tug', 'kudos']) $(k).hidden = k !== which;
+      for (const k of ['lobby', 'pick', 'done', 'wrap', 'cheer', 'ask', 'tug', 'kudos', 'game']) $(k).hidden = k !== which;
       $('ctaWrap').hidden = which !== 'pick';
       if (which !== shown) {
         shown = which;
@@ -6212,7 +6882,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
     function render() {
       buildReactions(s.reactions);
       const steps = s.total;
-      timer(s.stage === 'question' && !s.revealed ? s.timeLeft : 0, s.timerTotal);
+      if (!s.game) { timer(s.stage === 'question' && !s.revealed ? s.timeLeft : 0, s.timerTotal); if (gm.key) { gm.key = ''; gmStopTick(); document.body.classList.remove('gm-winner'); } }
       if (s.stage === 'lobby') { $('step').textContent = 'Lobby'; return show('lobby'); }
       if (s.stage === 'finale') {
         const hol = s.finale && s.finale.holidays !== undefined ? s.finale.holidays : 'Happy holidays';
@@ -6221,6 +6891,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       }
       if (s.stage === 'slide' && s.slide && s.slide.type === 'qa') { $('step').textContent = 'Q&A'; renderAsk(); return show('ask'); }
       if (s.stage === 'slide' && s.slide && s.slide.type === 'tug' && T.tugTap) { $('step').textContent = 'Tug of war'; renderTug(); return show('tug'); }
+      if (s.stage === 'slide' && s.game && T.gameAnswer) { $('step').textContent = 'Bonus game'; renderGame(); return show('game'); }
       if (s.stage === 'slide' && s.slide && s.slide.type === 'kudos' && T.sendKudos) { $('step').textContent = 'Kudos'; renderKudos(); return show('kudos'); }
       if (s.stage !== 'question') {
         const sl = s.stage === 'slide' ? s.slide || {} : null;
@@ -6510,6 +7181,173 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       if (navigator.vibrate) navigator.vibrate(6);
     });
 
+    // ---------- Last one standing (the elimination game) ----------
+    // The phone joins the lobby by itself, then plays each round with its own clock: a 3-2-1, the answer window
+    // (tapping and the stopwatch are measured here, on the phone), then the result for this phone. Out: keep cheering.
+    const GK = { quiz: 'Quiz', flip: 'Coin flip', tap: 'Tap sprint', clock: 'Stop the clock' };
+    const LET = 'ABCDEF';
+    const CROWN_ICO = typeof gameIcon === 'function' ? gameIcon('crown') : '';
+    let gm = { key: '', joined: '', sent: {} }, gmTick = 0;
+    const gmSec = ms => (Math.round(ms / 10) / 100).toFixed(2);
+    const gmEsc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])).replace(/[\[\]]/g, '');
+    const nth = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+    function gmStopTick() { clearInterval(gmTick); gmTick = 0; }
+    // my answer to the round on screen: sent from here, or kept by the transport (after a reload)
+    function gmMine(g) {
+      const k = g.id + ':' + g.r;
+      if (gm.sent[k] != null) return gm.sent[k];
+      const m = s.mineGame;
+      return m && m.id === g.id && m.r === g.r && m.v != null ? m.v : null;
+    }
+    function gmSend(g, v, soon) {
+      if (!soon) gm.sent[g.id + ':' + g.r] = v;
+      return T.gameAnswer(g.id, g.r, v, soon);
+    }
+    function renderGame() {
+      const g = s.game || { phase: 'ready' }, me = s.myKey;
+      if (g.phase === 'lobby' && gm.joined !== g.id) {
+        gm.joined = g.id;
+        T.gameAnswer(g.id, -1, null).then(r => { if (r !== 'ok') gm.joined = ''; });
+      }
+      const alive = (g.alive || []).includes(me), outR = (g.out || {})[me] || 0, inGame = alive || outR > 0;
+      let view;
+      if (g.phase === 'ready' || g.phase === 'lobby') view = g.phase;
+      else if (!inGame) view = 'watch';
+      else if (g.phase === 'play') view = alive ? 'play' : 'out';
+      else if (g.phase === 'result') view = alive ? 'safe' : outR === g.r + 1 ? 'outnow' : 'out';
+      else if (g.phase === 'final') view = alive ? 'draw' : 'out';
+      else view = g.winner === me ? 'won' : 'over';
+      $('gmSt').textContent = g.phase === 'lobby' ? 'Lobby open' : g.aliveN ? `${g.aliveN} standing` : '';
+      const key = `${g.id || ''}|${g.phase}|${g.r}|${view}`;
+      if (key === gm.key) return;
+      gm.key = key;
+      gmStopTick(); timer(0); gm.tapEnd = 0;
+      $('gmReact').hidden = !['lobby', 'watch', 'out', 'outnow', 'over'].includes(view);
+      $('game').dataset.view = view;
+      document.body.classList.toggle('gm-winner', view === 'won');
+      const V = $('gmV'), hero = `<div class="hero">${orbText(myColor, myInitials)}</div>`;
+      const rounds = (s.slide && s.slide.rounds) || [];
+      // the place of a phone that went out in round r: shared with everyone who went out in that round
+      const placeOf = r => { const h = (g.hist || []).find(x => x.r === r - 1); return nth(h ? h.after + 1 : g.roster); };
+      if (view === 'ready') V.innerHTML = `${hero}<h2>Last one standing</h2><p>The game starts in a moment. Keep this screen open: you play right here, as <b>${gmEsc(myName)}</b>.</p>`;
+      else if (view === 'lobby') V.innerHTML = `${hero}<h2>You're in!</h2><p>Your secret name is <b>${gmEsc(myName)}</b>. Look for it on the big screen. Nobody else knows it's you.</p>
+        <ul class="gm-rules"><li>${rounds.length} rounds. Wrong, too slow or no answer: you're out.</li><li>The last one standing wins. Still a crowd at the end? A lottery decides.</li></ul>`;
+      else if (view === 'watch') V.innerHTML = `${hero}<h2>This game is already running</h2><p>You joined after it started. Watch the big screen and cheer! The next game is yours.</p>`;
+      else if (view === 'out') V.innerHTML = `${hero}<h2>You're out</h2><p>You went out in round ${outR} and finished ${placeOf(outR)} of ${g.roster}.${g.phase === 'final' ? ' The lottery decides the winner now.' : ''}</p><p>Keep cheering on the others!</p>`;
+      else if (view === 'draw') V.innerHTML = `${hero}<h2>Lottery final!</h2><p>You are still standing. Your name is in the draw with ${g.aliveN - 1} other${g.aliveN === 2 ? '' : 's'}. Fingers crossed…</p><p class="gm-watch-big">Watch the big screen!</p>`;
+      else if (view === 'won') {
+        V.innerHTML = `<div class="gm-won"><div class="gm-crown">${CROWN_ICO}</div><h2>YOU WON!</h2><p>You are the last one standing, <b>${gmEsc(myName)}</b>!</p><p>Stand up and show this screen to the presenter.</p><div class="gm-code"><span>Check code</span><b>${gmEsc(s.myCode)}</b></div></div>`;
+        confetti.burst('cannons'); setTimeout(() => confetti.burst('top'), 1200); setTimeout(() => confetti.burst('cannons'), 2600);
+        if (navigator.vibrate) navigator.vibrate([120, 60, 120, 60, 300]);
+      }
+      else if (view === 'over') V.innerHTML = `${hero}<h2>We have a winner!</h2><p><b>${gmEsc(PulseCore.playerName(g.wp))}</b> is the last one standing. Is that you? No? Then give them a cheer!</p>${outR ? `<p>You finished ${placeOf(outR)} of ${g.roster}. Thanks for playing!</p>` : inGame ? `<p>You made it to the final ${g.aliveN}. So close!</p>` : ''}`;
+      else if (view === 'safe' || view === 'outnow') {
+        const res = g.res || {}, r = g.round || {}, mine = gmMine(g);
+        let detail = '';
+        if (res.saved) detail = 'Phew! That would have knocked everyone out, so nobody goes out this round.';
+        else if (res.kind === 'quiz') detail = mine === res.ans ? 'Correct!' : `${mine == null ? 'No answer in time. ' : ''}The answer was ${LET[res.ans] || ''}: ${gmEsc((r.options || [])[res.ans])}.`;
+        else if (res.kind === 'flip') { const sides = r.sides || ['Debit', 'Credit']; detail = `The coin says ${gmEsc(sides[res.ans])}!${mine == null ? ' You did not pick a side.' : ` You picked ${gmEsc(sides[mine])}.`}`; }
+        else if (res.kind === 'tap') detail = mine == null ? 'No taps from you this round.' : `You tapped ${mine} times.${res.best != null ? ` The fastest: ${res.best}.` : ''}`;
+        else if (res.kind === 'clock') detail = mine == null ? 'You did not stop the clock.' : `You stopped at ${gmSec(mine)} s.${res.best != null ? ` Closest: ${gmSec(res.best)} s.` : ''}`;
+        V.innerHTML = view === 'safe'
+          ? `${hero}<h2 class="gm-good">Still in!</h2><p>${detail}</p><p>${g.aliveN === 1 ? 'You might be the last one standing… watch the big screen!' : `${g.aliveN} players left. Get ready for the next round.`}</p>`
+          : `${hero}<h2 class="gm-bad">Out!</h2><p>${detail}</p><p>You finished ${nth(res.after + 1)} of ${g.roster}. Well played!</p>`;
+        if (view === 'safe' && navigator.vibrate) navigator.vibrate(30);
+      }
+      else if (view === 'play') gmPlay(g);
+    }
+    function gmPlay(g) {
+      const V = $('gmV'), r = g.round || {}, rounds = (s.slide && s.slide.rounds) || [];
+      const t0 = Date.now(), intro = g.introMs || 3500, secs = g.secs || 10;
+      const head = `<div class="gm-rk">${typeof gameIcon === 'function' ? gameIcon(g.kind) : ''}<span>Round ${g.r + 1} of ${rounds.length} · ${GK[g.kind] || ''}</span></div>`;
+      V.innerHTML = `${head}<div class="gm-intro" id="gmIntro"><b id="gmCd"></b><span>Get ready…</span></div><div class="gm-in" id="gmIn" hidden></div>`;
+      let opened = false, cd = '';
+      const already = gmMine(g);
+      const tick = () => {
+        const el = Date.now() - t0;
+        if (!$('gmIntro')) return gmStopTick();
+        if (el < intro && already == null) {
+          const show = String(Math.max(1, Math.ceil((intro - el) / 1000)));
+          if (show !== cd) { cd = show; const b = $('gmCd'); b.textContent = show; b.classList.remove('beat'); void b.offsetWidth; b.classList.add('beat'); }
+          return;
+        }
+        if (!opened) { opened = true; $('gmIntro').hidden = true; $('gmIn').hidden = false; gmInput(g, t0 + (already == null ? intro : 0)); if (g.kind !== 'tap') timer(Math.max(0, 1000 * secs - Math.max(0, el - intro)), 1000 * secs); }
+        if (g.kind === 'tap' && gm.tapEnd && Date.now() >= gm.tapEnd && !gm.tapDone) gmTapEnd(g);
+      };
+      tick(); gmTick = setInterval(tick, 100);
+    }
+    function gmLocked(g, html) {
+      timer(0);
+      $('gmIn').innerHTML = `<div class="gm-lock"><b>Locked in!</b>${html ? `<p>${html}</p>` : ''}<p class="gm-wait"><i></i>Waiting for the others…</p></div>`;
+    }
+    function gmInput(g, openAt) {
+      const In = $('gmIn'), r = g.round || {}, mine = gmMine(g);
+      if (g.kind === 'quiz' || g.kind === 'flip') {
+        const opts = g.kind === 'quiz' ? r.options || [] : r.sides || ['Debit', 'Credit'];
+        const q = g.kind === 'quiz' ? r.q : r.q || `${opts[0]} or ${opts[1]}?`;
+        In.innerHTML = `<p class="gm-q">${gmEsc(q)}</p><div class="gm-opts ${g.kind === 'flip' ? 'sides' : ''}">${opts.map((o, i) => `<button class="gm-o" data-v="${i}">${g.kind === 'quiz' ? `<i>${LET[i]}</i>` : ''}<span>${gmEsc(o)}</span></button>`).join('')}</div><p class="gm-hint">${g.kind === 'quiz' ? 'Your first tap counts.' : 'Your first tap counts. Then the coin decides!'}</p>`;
+        const lock = v => {
+          In.querySelectorAll('.gm-o').forEach(b => { b.disabled = true; b.classList.toggle('sel', Number(b.dataset.v) === v); });
+          In.insertAdjacentHTML('beforeend', '<p class="gm-wait"><i></i>Locked in! Waiting for the others…</p>');
+          const h = In.querySelector('.gm-hint'); if (h) h.remove();
+          timer(0);
+        };
+        if (mine != null) return lock(mine);
+        In.onclick = async e => {
+          const b = e.target.closest('.gm-o');
+          if (!b || b.disabled) return;
+          const v = Number(b.dataset.v);
+          lock(v);
+          if (navigator.vibrate) navigator.vibrate(12);
+          const rect = b.getBoundingClientRect(); confetti.burst('point', { x: rect.left + rect.width / 2, y: rect.top });
+          if (await gmSend(g, v) !== 'ok') { gm.sent[g.id + ':' + g.r] = null; In.insertAdjacentHTML('beforeend', '<p class="err">Could not send. Check your connection and tap again.</p>'); In.querySelectorAll('.gm-o').forEach(x => { x.disabled = false; }); }
+        };
+        return;
+      }
+      if (g.kind === 'tap') {
+        if (mine != null) return gmLocked(g, `You tapped <b>${mine}</b> times.`);
+        gm.taps = 0; gm.tapDone = false; gm.tapEnd = openAt + 1000 * (g.secs || 5);
+        In.innerHTML = `<p class="gm-q">Tap as fast as you can!</p><button class="tg-btn gm-tap" id="gmTap" aria-label="Tap as fast as you can">TAP!</button><p class="tg-count"><b id="gmTaps">0</b>taps · <span id="gmTl">${g.secs || 5}</span> s</p>`;
+        const btn = $('gmTap');
+        btn.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          if (gm.tapDone || Date.now() > gm.tapEnd) return;
+          gm.taps = Math.min(200, gm.taps + 1);
+          $('gmTaps').textContent = gm.taps;
+          btn.classList.remove('hit'); void btn.offsetWidth; btn.classList.add('hit');
+          if (navigator.vibrate) navigator.vibrate(5);
+          gmSend(g, gm.taps, true);
+        });
+        const left = setInterval(() => { const l = $('gmTl'); if (!l || gm.tapDone) return clearInterval(left); l.textContent = Math.max(0, Math.ceil((gm.tapEnd - Date.now()) / 1000)); }, 200);
+        return;
+      }
+      // stop the clock: start it, it hides after a second, stop it as close to the target as you can
+      if (mine != null) return gmLocked(g, `You stopped at <b>${gmSec(mine)} s</b>.`);
+      const target = g.target || 3000;
+      In.innerHTML = `<p class="gm-q">Stop the clock at exactly <b>${gmSec(target)}</b> seconds</p><div class="gm-clock" id="gmClock">0.00</div><button class="gm-big" id="gmCk">START</button><p class="gm-hint">The clock hides after one second. Count in your head!</p>`;
+      let start = 0, raf = 0;
+      const run = () => {
+        const el = performance.now() - start, c = $('gmClock');
+        if (!c || !start) return;
+        c.textContent = el < 1000 ? gmSec(el) : '?.??';
+        c.classList.toggle('hid', el >= 1000);
+        raf = requestAnimationFrame(run);
+      };
+      $('gmCk').onclick = async () => {
+        if (!start) { start = performance.now(); $('gmCk').textContent = 'STOP'; $('gmCk').classList.add('gm-stop'); raf = requestAnimationFrame(run); return; }
+        const ms = Math.round(performance.now() - start);
+        start = 0; cancelAnimationFrame(raf);
+        if (navigator.vibrate) navigator.vibrate(20);
+        gmLocked(g, `You stopped at <b>${gmSec(ms)} s</b>.`);
+        if (await gmSend(g, ms) !== 'ok') { gm.sent[g.id + ':' + g.r] = null; $('gmIn').insertAdjacentHTML('beforeend', '<p class="err">Could not send. Check your connection.</p>'); }
+      };
+    }
+    function gmTapEnd(g) {
+      gm.tapDone = true;
+      gmSend(g, gm.taps).then(r => { if (r !== 'ok') setTimeout(() => gmSend(g, gm.taps), 400); });
+      gmLocked(g, `Time's up! You tapped <b>${gm.taps}</b> times.`);
+    }
+
     // ---------- kudos ----------
     const KUDOS_KINDS = [['thanks', 'Thank you', 'help:heart', '#5fb8ff'], ['hero', 'Hero of the year', 'help:trophy', '#ffc400'], ['team', 'Team player', 'help:team', '#a08cff'], ['calm', 'Calm in the storm', 'help:snow', '#8fd3ff'], ['boost', 'Energy boost', 'help:boost', '#2fc6e0']];
     let kdKind = 'thanks', kdKey = '';
@@ -6710,12 +7548,18 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         for (const [qi, a] of Object.entries(v.answers || {})) add(tok, qi, a);
       }
       if (sim) for (const [bot, ans] of Object.entries(sim.answers)) for (const [qi, a] of Object.entries(ans)) add(bot, qi, a);
-      return { current: control.current, revealedQ: control.revealedQ || {}, timerEnd: control.timerEnd || 0, hidden: control.hidden || [], qa: control.qa || DEFAULT.qa, tug: control.tug || null, kudosHidden: control.kudosHidden || [], film: control.film || null, responses };
+      return { current: control.current, revealedQ: control.revealedQ || {}, timerEnd: control.timerEnd || 0, hidden: control.hidden || [], qa: control.qa || DEFAULT.qa, tug: control.tug || null, kudosHidden: control.kudosHidden || [], film: control.film || null, game: control.game || null, responses };
     }
-    const publicState = () => Core.publicState(config, stateObj(), {
-      joinUrl, connected: phonesHere + (sim ? sim.connected : 0),
-      players: [...roomPlayers, ...(sim ? sim.players.slice(0, sim.connected) : [])].slice(-80),
-    });
+    const publicState = () => {
+      const st = stateObj();
+      const s = Core.publicState(config, st, {
+        joinUrl, connected: phonesHere + (sim ? sim.connected : 0),
+        players: [...roomPlayers, ...(sim ? sim.players.slice(0, sim.connected) : [])].slice(-80),
+      });
+      // the elimination game's check code: for the presenter's screens only
+      if (role === 'host' && s.game && s.game.winner) s.game = { ...s.game, code: Core.gameWinnerCode(st) };
+      return s;
+    };
     let emitQueued = false, pendingPop = null;
     function emit(meta = {}) {
       if (meta.pop) pendingPop = meta.pop;
@@ -6767,13 +7611,18 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         else if (what === 'reset') delete c.tug;
         else return;
       }
+      else if (a === 'game') {
+        const g = Core.gameAct(config, { current: c.current, game: control.game || null, responses: stateObj().responses }, word);
+        if (g === undefined) return;
+        if (g) c.game = g; else delete c.game;
+      }
       else if (a === 'kudos') {
         const [what, id] = String(word || '').split(':');
         c.kudosHidden = what === 'reset' ? [] : [...new Set([...(c.kudosHidden || []), id])];
       }
       else if (a === 'clear') { const qi = Core.qiAt(config, c.current); if (qi < 0) return; c.cleared[qi] = Date.now(); delete c.revealedQ[qi]; Core.enter(config, c, c.current); if (sim) for (const b of Object.values(sim.answers)) delete b[qi]; }
       else if (a === 'film') c.film = { cmd: String(word || 'toggle').slice(0, 12), at: Date.now() };
-      else if (a === 'reset') { Object.assign(c, DEFAULT, { epoch: 'e' + Date.now().toString(36), rev: c.rev, kudosHidden: [] }); delete c.tug; delete c.film; if (sim) { sim.answers = {}; } }
+      else if (a === 'reset') { Object.assign(c, DEFAULT, { epoch: 'e' + Date.now().toString(36), rev: c.rev, kudosHidden: [] }); delete c.tug; delete c.film; delete c.game; if (sim) { sim.answers = {}; } }
       else return;
       c.rev = (control.rev || 0) + 1;
       control = c;
@@ -6868,6 +7717,16 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       if (!tugTimer) tugTimer = setTimeout(() => { tugTimer = null; saveMine(); }, 700);
       return a.taps;
     }
+    // The elimination game: join the lobby (r -1) or answer round r, with this phone's secret name.
+    // "soon" bundles quick updates (the tap count) into one write about every 0.7 s.
+    let gameTimer = null;
+    function gameAnswer(id, r, v, soon) {
+      if (mine.epoch !== control.epoch) mine = { epoch: control.epoch, answers: {} };
+      mine.answers.game = { id: String(id || '').slice(0, 24), r: Number(r), v: v == null || !Number.isFinite(Number(v)) ? null : Math.max(0, Math.min(99999, Math.round(Number(v)))), p: me, ts: Date.now() };
+      if (soon) { if (!gameTimer) gameTimer = setTimeout(() => { gameTimer = null; saveMine(); }, 700); return Promise.resolve('ok'); }
+      clearTimeout(gameTimer); gameTimer = null;
+      return saveMine();
+    }
     // Kudos: up to five cards per phone.
     async function sendKudos(to, text, kind) {
       const t = Core.clean(text, 140), who = Core.clean(to, 40);
@@ -6891,6 +7750,9 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       s.mineTug = mine.epoch === control.epoch ? mine.answers.tug || null : null;
       s.mineKudos = mine.epoch === control.epoch && mine.answers.kudos ? mine.answers.kudos.list || [] : [];
       s.myTeam = myTeam;
+      s.mineGame = mine.epoch === control.epoch ? mine.answers.game || null : null;
+      s.myKey = Core.gkey(token);
+      s.myCode = s.game && s.game.id ? Core.gameCode(token, s.game.id) : '';
       return Promise.resolve(s);
     }
 
@@ -7044,6 +7906,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         }
         emit();
       }
+      if (st && st.slide && st.slide.type === 'elimination' && control.game) simGame(st.slide, control.game);
       if (st && st.slide && st.slide.type === 'kudos' && Math.random() < .18) {
         const demo = st.slide.demo || [], all = Object.values(sim.answers).flatMap(b => (b.kudos && b.kudos.list) || []);
         const next = demo.find(d => !all.some(x => x.text === d.text));
@@ -7054,6 +7917,31 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         const n = 1 + ((Math.random() * (party ? 4 : 2)) | 0);
         for (let i = 0; i < n; i++) setTimeout(() => subs.react.forEach(f => f(config.reactions[(Math.random() * config.reactions.length) | 0])), i * 140);
       }
+    }
+    // simulated colleagues in the elimination game: they join the lobby and play each round, most of them well
+    function simGame(slide, g) {
+      const now = Date.now(), r = Core.gameRounds(slide)[g.r], open = now - (g.at || now) - Core.GAME_INTRO;
+      let changed = false;
+      for (let k = 0; k < sim.connected; k++) {
+        const bot = (sim.answers['bot' + k] ||= {}), a = bot.game, p = sim.players[k];
+        if (g.phase === 'lobby') { if (!a || a.id !== g.id) { if (Math.random() < .5) { bot.game = { id: g.id, r: -1, v: null, p, ts: now }; changed = true; } } continue; }
+        if (g.phase !== 'play' || !r || open < 0 || !(g.alive || []).includes(Core.gkey('bot' + k))) continue;
+        const done = a && a.id === g.id && a.r === g.r;
+        if (r.kind === 'tap') {
+          // tap all the way through the window, each at their own speed (a few never start)
+          const secs = 1000 * (Number(r.seconds) || 5), rate = 4 + (k * 7919 % 50) / 10;
+          if (k % 23 === 5) continue;
+          bot.game = { id: g.id, r: g.r, v: Math.round(rate * Math.min(open, secs) / 1000), p, ts: now }; changed = true;
+          continue;
+        }
+        if (done || Math.random() > .3 || k % 29 === 7) continue;
+        let v;
+        if (r.kind === 'quiz') v = Math.random() < .8 ? Number(r.answer) || 0 : (Math.random() * r.options.length) | 0;
+        else if (r.kind === 'flip') v = Math.random() < .5 ? 0 : 1;
+        else v = Math.max(400, Math.round(1000 * (Number(r.target) || 3) + (Math.random() + Math.random() + Math.random() - 1.5) * 700));
+        bot.game = { id: g.id, r: g.r, v, p, ts: now }; changed = true;
+      }
+      if (changed) emit();
     }
     const SPEED = { calm: 650, normal: 280, busy: 110 };
     function simulate(on, o = {}) {
@@ -7080,7 +7968,7 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       controlHint: '',
       qrHtml: () => '',
       subscribe(onState, onReact) { subs.state.push(onState); if (onReact) subs.react.push(onReact); emit(); },
-      act, vote, rate, react, getState, ask, upvote, tugJoin, tugTap, sendKudos, media,
+      act, vote, rate, react, getState, ask, upvote, tugJoin, tugTap, sendKudos, gameAnswer, media,
       config,
       summary: () => Core.summary(config, stateObj()),
       simulate: role === 'host' && !opts.noSim ? simulate : undefined,

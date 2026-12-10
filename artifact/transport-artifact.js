@@ -44,12 +44,18 @@
         for (const [qi, a] of Object.entries(v.answers || {})) add(tok, qi, a);
       }
       if (sim) for (const [bot, ans] of Object.entries(sim.answers)) for (const [qi, a] of Object.entries(ans)) add(bot, qi, a);
-      return { current: control.current, revealedQ: control.revealedQ || {}, timerEnd: control.timerEnd || 0, hidden: control.hidden || [], qa: control.qa || DEFAULT.qa, tug: control.tug || null, kudosHidden: control.kudosHidden || [], film: control.film || null, responses };
+      return { current: control.current, revealedQ: control.revealedQ || {}, timerEnd: control.timerEnd || 0, hidden: control.hidden || [], qa: control.qa || DEFAULT.qa, tug: control.tug || null, kudosHidden: control.kudosHidden || [], film: control.film || null, game: control.game || null, responses };
     }
-    const publicState = () => Core.publicState(config, stateObj(), {
-      joinUrl, connected: phonesHere + (sim ? sim.connected : 0),
-      players: [...roomPlayers, ...(sim ? sim.players.slice(0, sim.connected) : [])].slice(-80),
-    });
+    const publicState = () => {
+      const st = stateObj();
+      const s = Core.publicState(config, st, {
+        joinUrl, connected: phonesHere + (sim ? sim.connected : 0),
+        players: [...roomPlayers, ...(sim ? sim.players.slice(0, sim.connected) : [])].slice(-80),
+      });
+      // the elimination game's check code: for the presenter's screens only
+      if (role === 'host' && s.game && s.game.winner) s.game = { ...s.game, code: Core.gameWinnerCode(st) };
+      return s;
+    };
     let emitQueued = false, pendingPop = null;
     function emit(meta = {}) {
       if (meta.pop) pendingPop = meta.pop;
@@ -101,13 +107,18 @@
         else if (what === 'reset') delete c.tug;
         else return;
       }
+      else if (a === 'game') {
+        const g = Core.gameAct(config, { current: c.current, game: control.game || null, responses: stateObj().responses }, word);
+        if (g === undefined) return;
+        if (g) c.game = g; else delete c.game;
+      }
       else if (a === 'kudos') {
         const [what, id] = String(word || '').split(':');
         c.kudosHidden = what === 'reset' ? [] : [...new Set([...(c.kudosHidden || []), id])];
       }
       else if (a === 'clear') { const qi = Core.qiAt(config, c.current); if (qi < 0) return; c.cleared[qi] = Date.now(); delete c.revealedQ[qi]; Core.enter(config, c, c.current); if (sim) for (const b of Object.values(sim.answers)) delete b[qi]; }
       else if (a === 'film') c.film = { cmd: String(word || 'toggle').slice(0, 12), at: Date.now() };
-      else if (a === 'reset') { Object.assign(c, DEFAULT, { epoch: 'e' + Date.now().toString(36), rev: c.rev, kudosHidden: [] }); delete c.tug; delete c.film; if (sim) { sim.answers = {}; } }
+      else if (a === 'reset') { Object.assign(c, DEFAULT, { epoch: 'e' + Date.now().toString(36), rev: c.rev, kudosHidden: [] }); delete c.tug; delete c.film; delete c.game; if (sim) { sim.answers = {}; } }
       else return;
       c.rev = (control.rev || 0) + 1;
       control = c;
@@ -202,6 +213,16 @@
       if (!tugTimer) tugTimer = setTimeout(() => { tugTimer = null; saveMine(); }, 700);
       return a.taps;
     }
+    // The elimination game: join the lobby (r -1) or answer round r, with this phone's secret name.
+    // "soon" bundles quick updates (the tap count) into one write about every 0.7 s.
+    let gameTimer = null;
+    function gameAnswer(id, r, v, soon) {
+      if (mine.epoch !== control.epoch) mine = { epoch: control.epoch, answers: {} };
+      mine.answers.game = { id: String(id || '').slice(0, 24), r: Number(r), v: v == null || !Number.isFinite(Number(v)) ? null : Math.max(0, Math.min(99999, Math.round(Number(v)))), p: me, ts: Date.now() };
+      if (soon) { if (!gameTimer) gameTimer = setTimeout(() => { gameTimer = null; saveMine(); }, 700); return Promise.resolve('ok'); }
+      clearTimeout(gameTimer); gameTimer = null;
+      return saveMine();
+    }
     // Kudos: up to five cards per phone.
     async function sendKudos(to, text, kind) {
       const t = Core.clean(text, 140), who = Core.clean(to, 40);
@@ -225,6 +246,9 @@
       s.mineTug = mine.epoch === control.epoch ? mine.answers.tug || null : null;
       s.mineKudos = mine.epoch === control.epoch && mine.answers.kudos ? mine.answers.kudos.list || [] : [];
       s.myTeam = myTeam;
+      s.mineGame = mine.epoch === control.epoch ? mine.answers.game || null : null;
+      s.myKey = Core.gkey(token);
+      s.myCode = s.game && s.game.id ? Core.gameCode(token, s.game.id) : '';
       return Promise.resolve(s);
     }
 
@@ -378,6 +402,7 @@
         }
         emit();
       }
+      if (st && st.slide && st.slide.type === 'elimination' && control.game) simGame(st.slide, control.game);
       if (st && st.slide && st.slide.type === 'kudos' && Math.random() < .18) {
         const demo = st.slide.demo || [], all = Object.values(sim.answers).flatMap(b => (b.kudos && b.kudos.list) || []);
         const next = demo.find(d => !all.some(x => x.text === d.text));
@@ -388,6 +413,31 @@
         const n = 1 + ((Math.random() * (party ? 4 : 2)) | 0);
         for (let i = 0; i < n; i++) setTimeout(() => subs.react.forEach(f => f(config.reactions[(Math.random() * config.reactions.length) | 0])), i * 140);
       }
+    }
+    // simulated colleagues in the elimination game: they join the lobby and play each round, most of them well
+    function simGame(slide, g) {
+      const now = Date.now(), r = Core.gameRounds(slide)[g.r], open = now - (g.at || now) - Core.GAME_INTRO;
+      let changed = false;
+      for (let k = 0; k < sim.connected; k++) {
+        const bot = (sim.answers['bot' + k] ||= {}), a = bot.game, p = sim.players[k];
+        if (g.phase === 'lobby') { if (!a || a.id !== g.id) { if (Math.random() < .5) { bot.game = { id: g.id, r: -1, v: null, p, ts: now }; changed = true; } } continue; }
+        if (g.phase !== 'play' || !r || open < 0 || !(g.alive || []).includes(Core.gkey('bot' + k))) continue;
+        const done = a && a.id === g.id && a.r === g.r;
+        if (r.kind === 'tap') {
+          // tap all the way through the window, each at their own speed (a few never start)
+          const secs = 1000 * (Number(r.seconds) || 5), rate = 4 + (k * 7919 % 50) / 10;
+          if (k % 23 === 5) continue;
+          bot.game = { id: g.id, r: g.r, v: Math.round(rate * Math.min(open, secs) / 1000), p, ts: now }; changed = true;
+          continue;
+        }
+        if (done || Math.random() > .3 || k % 29 === 7) continue;
+        let v;
+        if (r.kind === 'quiz') v = Math.random() < .8 ? Number(r.answer) || 0 : (Math.random() * r.options.length) | 0;
+        else if (r.kind === 'flip') v = Math.random() < .5 ? 0 : 1;
+        else v = Math.max(400, Math.round(1000 * (Number(r.target) || 3) + (Math.random() + Math.random() + Math.random() - 1.5) * 700));
+        bot.game = { id: g.id, r: g.r, v, p, ts: now }; changed = true;
+      }
+      if (changed) emit();
     }
     const SPEED = { calm: 650, normal: 280, busy: 110 };
     function simulate(on, o = {}) {
@@ -414,7 +464,7 @@
       controlHint: '',
       qrHtml: () => '',
       subscribe(onState, onReact) { subs.state.push(onState); if (onReact) subs.react.push(onReact); emit(); },
-      act, vote, rate, react, getState, ask, upvote, tugJoin, tugTap, sendKudos, media,
+      act, vote, rate, react, getState, ask, upvote, tugJoin, tugTap, sendKudos, gameAnswer, media,
       config,
       summary: () => Core.summary(config, stateObj()),
       simulate: role === 'host' && !opts.noSim ? simulate : undefined,

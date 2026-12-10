@@ -156,6 +156,18 @@
   // Kept for compatibility with older call sites: a plain orb.
   const blob = color => orb(color);
 
+  // The elimination game's round kinds, as simple line icons (24 x 24).
+  const GAME_ICONS = {
+    quiz: '<circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.1 2.6c-.8.4-1.3 1-1.3 1.9v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/>',
+    flip: '<ellipse cx="12" cy="12" rx="9.5" ry="9.5"/><ellipse cx="12" cy="12" rx="6.2" ry="6.2"/><path d="M10.4 9.6h2.4a1.4 1.4 0 0 1 0 2.8h-2.4zM10.4 12.4h2.8a1.4 1.4 0 0 1 0 2.8h-2.8zM10.4 9.6v5.6M11.6 8.3v1.3M11.6 15.2v1.3"/>',
+    tap: '<path d="M9.5 11.5V5.2a1.7 1.7 0 0 1 3.4 0v5.3"/><path d="M12.9 10.2a1.7 1.7 0 0 1 3.4 0v1.3a1.7 1.7 0 0 1 3.4 0v3.2c0 3.6-2.6 6.3-6.2 6.3h-.6c-2.1 0-3.6-.9-4.8-2.6l-2.8-4.2a1.6 1.6 0 0 1 2.6-1.9l2.1 2.4"/><path d="M5 4.5 3.6 3.1M5.2 8H3.2M8 2.6V1"/>',
+    clock: '<circle cx="12" cy="13.5" r="8"/><path d="M12 9.5v4l2.6 1.6M10 2.5h4M12 2.5v3M18.4 6.2l1.4-1.4"/>',
+    lottery: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9 5v14M15 5v14"/><circle cx="6" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18" cy="12" r="1.3" fill="currentColor"/>',
+    crown: '<path d="M3.5 8.5 7.5 12 12 5l4.5 7 4-3.5-1.8 10H5.3z"/><path d="M5.5 21h13"/>',
+  };
+  const gameIcon = kind => `<svg class="ico gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GAME_ICONS[kind] || GAME_ICONS.quiz}</svg>`;
+  root.gameIcon = gameIcon;
+
   root.icon = icon;
   root.blob = blob;
   root.orb = orb;

@@ -129,7 +129,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       if (!T.config && T.loadConfig) await T.loadConfig();
       const s = getState() || {};
       const list = placeholders(T.config);
-      const inCheckin = !!s.extra;
+      const inCheckin = s.part === 'checkin', inBonus = s.part === 'bonus';
+      const hasBonus = !!(T.config && PulseCore.firstPart(T.config, 'bonus') >= 0);
       el.innerHTML = `
         <div class="help-card">
           <div class="help-head"><h2 id="helpTitle">Presenter guide</h2><button class="help-x" data-h="close" aria-label="Close the guide">✕</button></div>
@@ -155,7 +156,8 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
               <table class="help-keys">
                 <tr><td><kbd>→</kbd> <kbd>Space</kbd> <kbd>PgDn</kbd></td><td>Next screen (phones follow)</td></tr>
                 <tr><td><kbd>←</kbd> <kbd>PgUp</kbd></td><td>Previous screen</td></tr>
-                <tr><td><kbd>H</kbd></td><td>Reveal the results, or hide them again. Award: the reveal. Timeline: skip the animation. Tug of war: start, and again for a rematch.</td></tr>
+                <tr><td><kbd>H</kbd></td><td>Reveal the results, or hide them again. Award: the reveal. Timeline: skip the animation. Tug of war: start, and again for a rematch. Bonus game: open the lobby, start each round, then the winner.</td></tr>
+                <tr><td><kbd>L</kbd></td><td>Bonus game: skip the remaining rounds and go to the lottery final</td></tr>
                 <tr><td><kbd>F</kbd></td><td>Full screen on or off</td></tr>
                 <tr><td><kbd>S</kbd></td><td>Snow on or off</td></tr>
                 <tr><td><kbd>U</kbd></td><td>Bring back removed words, Q&amp;A questions and kudos</td></tr>
@@ -176,10 +178,11 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
                 <button data-h="full">Full screen</button>
                 ${T.notesUrl ? '<button data-h="notes">Open presenter view</button>' : ''}
                 ${T.summary ? '<button data-h="export">Download results</button>' : ''}
-                ${T.config && PulseCore.firstExtra(T.config) >= 0 ? `<button data-h="checkin">${inCheckin ? 'Back to the meeting' : 'Go to the February check-in'}</button>` : ''}
+                ${hasBonus ? `<button data-h="bonus">${inBonus ? 'Back to the finale' : 'Go to the bonus game'}</button>` : ''}
+                ${T.config && PulseCore.firstPart(T.config, 'checkin') >= 0 ? `<button data-h="checkin">${inCheckin ? 'Back to the meeting' : 'Go to the February check-in'}</button>` : ''}
                 ${T.lock ? '<button data-h="lock">Lock this screen</button>' : ''}
               </div>
-              <p class="help-note">The February check-in uses the same QR code. It sits after the finale, so <i>Next</i> never runs into it by accident.</p>
+              <p class="help-note">${hasBonus ? 'The bonus game and the' : 'The'} February check-in use the same QR code. They sit after the finale, so <i>Next</i> never runs into them by accident.</p>
               <h3>Content check</h3>
               ${list == null ? '<p class="help-note">Available once the content is loaded.</p>'
                 : !list.length ? '<p class="help-ok">✓ Everything is filled in.</p>'
@@ -210,7 +213,15 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       else if (h === 'lock') T.lock();
       else if (h === 'checkin') {
         const s = getState() || {};
-        T.act('goto', s.extra ? 0 : PulseCore.firstExtra(T.config));
+        T.act('goto', s.part === 'checkin' ? 0 : PulseCore.firstPart(T.config, 'checkin'));
+        api.close();
+      }
+      else if (h === 'bonus') {
+        // back: the last screen of the meeting (the finale)
+        const s = getState() || {}, S = PulseCore.steps(T.config);
+        let end = S.length - 1;
+        while (end > 0 && S[end].part) end--;
+        T.act('goto', s.part === 'bonus' ? end : PulseCore.firstPart(T.config, 'bonus'));
         api.close();
       }
     });

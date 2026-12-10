@@ -23,6 +23,7 @@
     if (s.stage === 'slide' && s.slide && s.slide.type === 'local') return 'Slide from this laptop';
     if (s.stage === 'slide' && s.slide && s.slide.type === 'presenting') return 'Improvement Awards · presentation';
     if (s.stage === 'question') return s.question.type === 'award' ? 'Award vote' : (s.group === 'checkin' ? 'Check-in poll' : s.group === 'ai' ? 'AI warm-up' : 'Poll') + (s.qtotal > 1 ? ` ${s.qn} of ${s.qtotal}` : '');
+    if (s.stage === 'slide' && s.game) return 'Bonus game · Last one standing';
     if (s.stage === 'slide') return s.slide && s.slide.type === 'qa' ? 'Live Q&A' : s.slide && s.slide.type === 'tug' ? 'Tug of war' : s.slide && s.slide.type === 'kudos' ? 'Kudos wall' : 'Slide';
     return KIND[s.stage] || s.stage;
   }
@@ -46,6 +47,7 @@
           <div class="nv-ctl">
             <button id="nvPrev" aria-label="Previous screen">← Back</button>
             <button id="nvReveal" class="nv-reveal" hidden></button>
+            <button id="nvLot" class="nv-reveal nv-lot" hidden>Lottery final now<span class="nv-kbd"> (L)</span></button>
             <button id="nvNextBtn" class="nv-go" aria-label="Next screen"><span>Next →</span><small id="nvNext"></small></button>
           </div>
         </div>
@@ -73,12 +75,15 @@
       if (!T.canControl) { $('nvStatus').textContent = T.controlHint || 'Enter the presenter key to control the show'; return; }
       if (a === 'reveal' && latest && latest.tug) { if (!['countdown', 'go'].includes(latest.tug.phase)) T.act('tug', 'start'); return; }
       if (a === 'reveal' && latest && latest.slide && latest.slide.type === 'film') { T.act('film', 'toggle'); return; }
+      if (a === 'reveal' && latest && latest.game) { const nx = PulseCore.gameNext(latest); if (nx && nx.wait) $('nvStatus').textContent = 'Waiting for at least 2 players'; else if (nx) T.act('game', nx.word); return; }
+      if (a === 'lottery') { const nx = PulseCore.gameLottery(latest); if (nx) T.act('game', nx.word); return; }
       if (a === 'reveal') a = latest && latest.revealed ? 'conceal' : 'reveal';
       T.act(a, arg);
     }
     $('nvPrev').onclick = () => act('prev');
     $('nvNextBtn').onclick = () => act('next');
     $('nvReveal').onclick = () => act('reveal');
+    $('nvLot').onclick = () => act('lottery');
     $('nvList').onclick = e => { const li = e.target.closest('li[data-i]'); if (li) act('goto', Number(li.dataset.i)); };
 
     const two = n => String(n).padStart(2, '0');
@@ -92,6 +97,23 @@
     setInterval(tick, 1000); tick();
 
     let timerBase = 0, timerAt = 0;
+    // the elimination game: where it stands, the answer of the round on screen (only here), and the winner's check code
+    const GK = { quiz: 'Quiz', flip: 'Coin flip', tap: 'Tap sprint', clock: 'Stop the clock' };
+    function gameInfo(s, parts) {
+      const g = s.game, step = T.config ? PulseCore.steps(T.config)[s.index] : null;
+      const round = step && step.slide && g.r >= 0 ? PulseCore.gameRounds(step.slide)[g.r] : null;
+      const phase = { ready: 'Not open yet', lobby: 'Lobby open', play: 'Round running', result: 'Round result', final: 'Lottery spinning', done: 'Winner shown' }[g.phase] || g.phase;
+      parts.push(`<span><b>${esc(phase)}</b></span>`);
+      if (g.phase === 'ready') parts.push(`<span><b>${s.connected || 0}</b> phones connected</span>`);
+      if (g.phase === 'lobby') parts.push(`<span><b>${g.joined || 0}</b> players joined</span>`);
+      if (g.r >= 0 && g.phase !== 'lobby') parts.push(`<span>Round <b>${g.r + 1}</b> of ${g.roundsTotal}: ${esc(GK[g.kind] || '')}</span>`, `<span><b>${g.aliveN}</b> of ${g.roster} still standing</span>`);
+      if (g.phase === 'play') parts.push(`<span><b>${g.answered || 0}</b> answered</span>`);
+      if (round && round.kind === 'quiz' && g.phase !== 'lobby') parts.push(`<span>Answer: <b>${'ABCDEF'[round.answer] || '?'}: ${esc(plain((round.options || [])[round.answer] || ''))}</b></span>`);
+      if (round && round.source && g.phase !== 'lobby') parts.push(`<span class="nv-q">Source: ${esc(round.source)}</span>`);
+      if (g.phase === 'result' && g.res) parts.push(`<span>This round: <b>${g.res.out}</b> out${g.res.saved ? ' (everyone saved)' : ''}</span>`);
+      if (g.phase === 'result' && g.aliveN > 1) parts.push(g.r + 1 < g.roundsTotal ? '<span>Short on time? <b>L</b> goes straight to the lottery</span>' : '<span>Last round done: <b>H</b> starts the lottery</span>');
+      if (g.wp && (g.phase === 'final' || g.phase === 'done')) parts.push(`<span>Winner: <b>${esc(PulseCore.playerName(g.wp))}</b></span>`, `<span class="nv-code">Check code on the winner's phone: <b>${esc(g.code || '…')}</b></span>`);
+    }
     function liveInfo(s) {
       const parts = [];
       if (s.stage === 'question' && s.rate) {
@@ -115,6 +137,7 @@
           if (s.stats.n) s.cats.winners.forEach(w => parts.push(`<span>${esc(w.award)}${s.revealed ? '' : ' (leading)'}: <b>${esc(plain((q.options.find(o => o.id === w.option) || {}).label || ''))}</b>${w.tie ? ' · tie, chance decided' : ''}</span>`));
         } else if (s.revealed && s.stats.n) parts.push(`<span>Top: <b>${esc(plain(s.stats.top))}</b> (${s.stats.topPct}%)</span>`);
       } else if (s.stage === 'lobby') parts.push(`<span><b>${s.connected || 0}</b> phones connected</span>`);
+      else if (s.game) gameInfo(s, parts);
       else if (s.tug) parts.push(`<span>Phase: <b>${esc(s.tug.phase || 'ready')}</b></span>`, `<span>Players <b>${s.tug.players[0]}</b> vs <b>${s.tug.players[1]}</b></span>`, `<span>Pulls <b>${s.tug.taps[0]}</b> vs <b>${s.tug.taps[1]}</b></span>`);
       else if (s.kudos) parts.push(`<span><b>${s.kudos.length}</b> kudos</span>`, ...s.kudos.slice(0, 3).map(k => `<span class="nv-q">For ${esc(k.to)} · ${esc(k.text)}</span>`));
       else if (s.qa) parts.push(`<span><b>${s.qa.length}</b> question${s.qa.length === 1 ? '' : 's'}</span>`, ...s.qa.slice(0, 3).map(x => `<span class="nv-q">▲ ${x.votes} · ${esc(x.text)}</span>`));
@@ -151,14 +174,15 @@
     function render(s) {
       latest = s;
       if (s.stage === 'question') { timerBase = s.timeLeft || 0; timerAt = Date.now(); }
-      $('nvPos').textContent = `Screen ${s.stepNo || s.index + 1} of ${s.stepTotal || s.stepCount}${s.extra ? ' · February check-in' : ''}`;
+      $('nvPos').textContent = `Screen ${s.stepNo || s.index + 1} of ${s.stepTotal || s.stepCount}${s.extra ? ' · ' + (s.partLabel || 'February check-in') : ''}`;
       $('nvKind').textContent = kindOf(s);
       $('nvTitle').textContent = plain(titleOf(s));
       $('nvNotes').innerHTML = s.notes ? esc(s.notes).replace(/\[([^\]]*)\]/g, '<span class="ph">[$1]</span>').replace(/\n/g, '<br>') : '<span class="nv-empty">No notes for this screen. Add them as "notes" in the running order.</span>';
       $('nvNext').textContent = s.next ? 'then: ' + s.next : 'End of this part of the show';
       const isFilm = !!(s.slide && s.slide.type === 'film');
-      $('nvReveal').hidden = (s.stage !== 'question' && !s.tug && !isFilm) || !!(s.question && s.question.type === 'rate');
-      $('nvReveal').innerHTML = (isFilm ? 'Skip or replay the film' : s.tug ? (s.tug.phase === 'done' ? 'Rematch' : 'Start the tug of war') : s.revealed ? 'Hide results' : s.cats ? 'Reveal the awards' : s.question && s.question.type === 'award' ? 'Reveal the winner' : 'Reveal results') + '<span class="nv-kbd"> (H)</span>';
+      $('nvReveal').hidden = (s.stage !== 'question' && !s.tug && !isFilm && !s.game) || !!(s.question && s.question.type === 'rate');
+      $('nvLot').hidden = !PulseCore.gameLottery(s) || !(s.game.r + 1 < s.game.roundsTotal);
+      $('nvReveal').innerHTML = (isFilm ? 'Skip or replay the film' : s.game ? esc((PulseCore.gameNext(s) || {}).label || '') : s.tug ? (s.tug.phase === 'done' ? 'Rematch' : 'Start the tug of war') : s.revealed ? 'Hide results' : s.cats ? 'Reveal the awards' : s.question && s.question.type === 'award' ? 'Reveal the winner' : 'Reveal results') + '<span class="nv-kbd"> (H)</span>';
       liveInfo(s);
       // the running order, built once from the content
       const steps = T.config ? PulseCore.steps(T.config) : null;
@@ -166,8 +190,8 @@
         const key = steps.length + ':' + s.index;
         if (key !== listKey) {
           listKey = key;
-          const fe = steps.findIndex(st => st.extra);   // the check-in steps count from 1 again, like the screen number
-          $('nvList').innerHTML = steps.map((st, i) => `<li data-i="${i}" class="${i === s.index ? 'on' : ''} ${st.extra ? 'extra' : ''}" tabindex="0">${st.extra ? i - fe + 1 : i + 1}. ${esc(PulseCore.navLabel(T.config, st))}</li>`).join('');
+          // every part after the meeting (bonus game, check-in) counts from 1 again, like the screen number
+          $('nvList').innerHTML = steps.map((st, i) => `${st.part && (i === 0 || steps[i - 1].part !== st.part) ? `<li class="nv-part" aria-hidden="true">${esc(PulseCore.partLabel(T.config, st.part))}</li>` : ''}<li data-i="${i}" class="${i === s.index ? 'on' : ''} ${st.extra ? 'extra' : ''}" tabindex="0">${PulseCore.partPos(T.config, i).no}. ${esc(PulseCore.navLabel(T.config, st))}</li>`).join('');
           // scroll only the list itself, never the page, so the controls and notes stay where they are
           const L = $('nvList'), on = L.querySelector('.on');
           if (on && L.scrollHeight > L.clientHeight + 2) L.scrollTop = Math.max(0, on.offsetTop - L.clientHeight / 2);
@@ -183,7 +207,8 @@
       if (help && help.isOpen()) { if (k === 'escape') help.close(); return; }
       if (['arrowright', ' ', 'pagedown'].includes(k)) { e.preventDefault(); act('next'); }
       else if (['arrowleft', 'pageup'].includes(k)) act('prev');
-      else if (k === 'h' && latest && (latest.stage === 'question' || latest.tug || (latest.slide && latest.slide.type === 'film'))) act('reveal');
+      else if (k === 'h' && latest && (latest.stage === 'question' || latest.tug || latest.game || (latest.slide && latest.slide.type === 'film'))) act('reveal');
+      else if (k === 'l' && latest && latest.game) act('lottery');
       else if (k === 'enter' && e.target.closest && e.target.closest('li[data-i]')) act('goto', Number(e.target.closest('li[data-i]').dataset.i));
     });
     // a slide loaded from this laptop (in the presenter screen) shows up here straight away

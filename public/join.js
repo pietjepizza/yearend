@@ -84,6 +84,16 @@
         <p class="tg-count"><b id="tgN">0</b>pulls from you</p>
       </section>
 
+      <section id="game" class="gm done" hidden>
+        <div class="gm-k"><span id="gmK">Last one standing</span><span class="gm-st" id="gmSt"></span></div>
+        <div class="gm-v" id="gmV"></div>
+        <div class="react gm-react" id="gmReact" hidden>
+          <div class="react-h">Cheer the others on</div>
+          <div class="react-s">Tap as often as you like</div>
+          <div class="react-row"></div>
+        </div>
+      </section>
+
       <section id="kudos" hidden>
         <div class="anon st" style="--i:0"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Sent anonymously</div>
         <div><span class="q-k st" style="--i:0">Kudos wall</span></div>
@@ -132,7 +142,7 @@
     let s = null, current = null, choice = null, editing = false, reactionsBuilt = false, shown = null, cheers = 0;
 
     function show(which) {
-      for (const k of ['lobby', 'pick', 'done', 'wrap', 'cheer', 'ask', 'tug', 'kudos']) $(k).hidden = k !== which;
+      for (const k of ['lobby', 'pick', 'done', 'wrap', 'cheer', 'ask', 'tug', 'kudos', 'game']) $(k).hidden = k !== which;
       $('ctaWrap').hidden = which !== 'pick';
       if (which !== shown) {
         shown = which;
@@ -196,7 +206,7 @@
     function render() {
       buildReactions(s.reactions);
       const steps = s.total;
-      timer(s.stage === 'question' && !s.revealed ? s.timeLeft : 0, s.timerTotal);
+      if (!s.game) { timer(s.stage === 'question' && !s.revealed ? s.timeLeft : 0, s.timerTotal); if (gm.key) { gm.key = ''; gmStopTick(); document.body.classList.remove('gm-winner'); } }
       if (s.stage === 'lobby') { $('step').textContent = 'Lobby'; return show('lobby'); }
       if (s.stage === 'finale') {
         const hol = s.finale && s.finale.holidays !== undefined ? s.finale.holidays : 'Happy holidays';
@@ -205,6 +215,7 @@
       }
       if (s.stage === 'slide' && s.slide && s.slide.type === 'qa') { $('step').textContent = 'Q&A'; renderAsk(); return show('ask'); }
       if (s.stage === 'slide' && s.slide && s.slide.type === 'tug' && T.tugTap) { $('step').textContent = 'Tug of war'; renderTug(); return show('tug'); }
+      if (s.stage === 'slide' && s.game && T.gameAnswer) { $('step').textContent = 'Bonus game'; renderGame(); return show('game'); }
       if (s.stage === 'slide' && s.slide && s.slide.type === 'kudos' && T.sendKudos) { $('step').textContent = 'Kudos'; renderKudos(); return show('kudos'); }
       if (s.stage !== 'question') {
         const sl = s.stage === 'slide' ? s.slide || {} : null;
@@ -493,6 +504,173 @@
       const b = $('tgBtn'); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
       if (navigator.vibrate) navigator.vibrate(6);
     });
+
+    // ---------- Last one standing (the elimination game) ----------
+    // The phone joins the lobby by itself, then plays each round with its own clock: a 3-2-1, the answer window
+    // (tapping and the stopwatch are measured here, on the phone), then the result for this phone. Out: keep cheering.
+    const GK = { quiz: 'Quiz', flip: 'Coin flip', tap: 'Tap sprint', clock: 'Stop the clock' };
+    const LET = 'ABCDEF';
+    const CROWN_ICO = typeof gameIcon === 'function' ? gameIcon('crown') : '';
+    let gm = { key: '', joined: '', sent: {} }, gmTick = 0;
+    const gmSec = ms => (Math.round(ms / 10) / 100).toFixed(2);
+    const gmEsc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])).replace(/[\[\]]/g, '');
+    const nth = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+    function gmStopTick() { clearInterval(gmTick); gmTick = 0; }
+    // my answer to the round on screen: sent from here, or kept by the transport (after a reload)
+    function gmMine(g) {
+      const k = g.id + ':' + g.r;
+      if (gm.sent[k] != null) return gm.sent[k];
+      const m = s.mineGame;
+      return m && m.id === g.id && m.r === g.r && m.v != null ? m.v : null;
+    }
+    function gmSend(g, v, soon) {
+      if (!soon) gm.sent[g.id + ':' + g.r] = v;
+      return T.gameAnswer(g.id, g.r, v, soon);
+    }
+    function renderGame() {
+      const g = s.game || { phase: 'ready' }, me = s.myKey;
+      if (g.phase === 'lobby' && gm.joined !== g.id) {
+        gm.joined = g.id;
+        T.gameAnswer(g.id, -1, null).then(r => { if (r !== 'ok') gm.joined = ''; });
+      }
+      const alive = (g.alive || []).includes(me), outR = (g.out || {})[me] || 0, inGame = alive || outR > 0;
+      let view;
+      if (g.phase === 'ready' || g.phase === 'lobby') view = g.phase;
+      else if (!inGame) view = 'watch';
+      else if (g.phase === 'play') view = alive ? 'play' : 'out';
+      else if (g.phase === 'result') view = alive ? 'safe' : outR === g.r + 1 ? 'outnow' : 'out';
+      else if (g.phase === 'final') view = alive ? 'draw' : 'out';
+      else view = g.winner === me ? 'won' : 'over';
+      $('gmSt').textContent = g.phase === 'lobby' ? 'Lobby open' : g.aliveN ? `${g.aliveN} standing` : '';
+      const key = `${g.id || ''}|${g.phase}|${g.r}|${view}`;
+      if (key === gm.key) return;
+      gm.key = key;
+      gmStopTick(); timer(0); gm.tapEnd = 0;
+      $('gmReact').hidden = !['lobby', 'watch', 'out', 'outnow', 'over'].includes(view);
+      $('game').dataset.view = view;
+      document.body.classList.toggle('gm-winner', view === 'won');
+      const V = $('gmV'), hero = `<div class="hero">${orbText(myColor, myInitials)}</div>`;
+      const rounds = (s.slide && s.slide.rounds) || [];
+      // the place of a phone that went out in round r: shared with everyone who went out in that round
+      const placeOf = r => { const h = (g.hist || []).find(x => x.r === r - 1); return nth(h ? h.after + 1 : g.roster); };
+      if (view === 'ready') V.innerHTML = `${hero}<h2>Last one standing</h2><p>The game starts in a moment. Keep this screen open: you play right here, as <b>${gmEsc(myName)}</b>.</p>`;
+      else if (view === 'lobby') V.innerHTML = `${hero}<h2>You're in!</h2><p>Your secret name is <b>${gmEsc(myName)}</b>. Look for it on the big screen. Nobody else knows it's you.</p>
+        <ul class="gm-rules"><li>${rounds.length} rounds. Wrong, too slow or no answer: you're out.</li><li>The last one standing wins. Still a crowd at the end? A lottery decides.</li></ul>`;
+      else if (view === 'watch') V.innerHTML = `${hero}<h2>This game is already running</h2><p>You joined after it started. Watch the big screen and cheer! The next game is yours.</p>`;
+      else if (view === 'out') V.innerHTML = `${hero}<h2>You're out</h2><p>You went out in round ${outR} and finished ${placeOf(outR)} of ${g.roster}.${g.phase === 'final' ? ' The lottery decides the winner now.' : ''}</p><p>Keep cheering on the others!</p>`;
+      else if (view === 'draw') V.innerHTML = `${hero}<h2>Lottery final!</h2><p>You are still standing. Your name is in the draw with ${g.aliveN - 1} other${g.aliveN === 2 ? '' : 's'}. Fingers crossed…</p><p class="gm-watch-big">Watch the big screen!</p>`;
+      else if (view === 'won') {
+        V.innerHTML = `<div class="gm-won"><div class="gm-crown">${CROWN_ICO}</div><h2>YOU WON!</h2><p>You are the last one standing, <b>${gmEsc(myName)}</b>!</p><p>Stand up and show this screen to the presenter.</p><div class="gm-code"><span>Check code</span><b>${gmEsc(s.myCode)}</b></div></div>`;
+        confetti.burst('cannons'); setTimeout(() => confetti.burst('top'), 1200); setTimeout(() => confetti.burst('cannons'), 2600);
+        if (navigator.vibrate) navigator.vibrate([120, 60, 120, 60, 300]);
+      }
+      else if (view === 'over') V.innerHTML = `${hero}<h2>We have a winner!</h2><p><b>${gmEsc(PulseCore.playerName(g.wp))}</b> is the last one standing. Is that you? No? Then give them a cheer!</p>${outR ? `<p>You finished ${placeOf(outR)} of ${g.roster}. Thanks for playing!</p>` : inGame ? `<p>You made it to the final ${g.aliveN}. So close!</p>` : ''}`;
+      else if (view === 'safe' || view === 'outnow') {
+        const res = g.res || {}, r = g.round || {}, mine = gmMine(g);
+        let detail = '';
+        if (res.saved) detail = 'Phew! That would have knocked everyone out, so nobody goes out this round.';
+        else if (res.kind === 'quiz') detail = mine === res.ans ? 'Correct!' : `${mine == null ? 'No answer in time. ' : ''}The answer was ${LET[res.ans] || ''}: ${gmEsc((r.options || [])[res.ans])}.`;
+        else if (res.kind === 'flip') { const sides = r.sides || ['Debit', 'Credit']; detail = `The coin says ${gmEsc(sides[res.ans])}!${mine == null ? ' You did not pick a side.' : ` You picked ${gmEsc(sides[mine])}.`}`; }
+        else if (res.kind === 'tap') detail = mine == null ? 'No taps from you this round.' : `You tapped ${mine} times.${res.best != null ? ` The fastest: ${res.best}.` : ''}`;
+        else if (res.kind === 'clock') detail = mine == null ? 'You did not stop the clock.' : `You stopped at ${gmSec(mine)} s.${res.best != null ? ` Closest: ${gmSec(res.best)} s.` : ''}`;
+        V.innerHTML = view === 'safe'
+          ? `${hero}<h2 class="gm-good">Still in!</h2><p>${detail}</p><p>${g.aliveN === 1 ? 'You might be the last one standing… watch the big screen!' : `${g.aliveN} players left. Get ready for the next round.`}</p>`
+          : `${hero}<h2 class="gm-bad">Out!</h2><p>${detail}</p><p>You finished ${nth(res.after + 1)} of ${g.roster}. Well played!</p>`;
+        if (view === 'safe' && navigator.vibrate) navigator.vibrate(30);
+      }
+      else if (view === 'play') gmPlay(g);
+    }
+    function gmPlay(g) {
+      const V = $('gmV'), r = g.round || {}, rounds = (s.slide && s.slide.rounds) || [];
+      const t0 = Date.now(), intro = g.introMs || 3500, secs = g.secs || 10;
+      const head = `<div class="gm-rk">${typeof gameIcon === 'function' ? gameIcon(g.kind) : ''}<span>Round ${g.r + 1} of ${rounds.length} · ${GK[g.kind] || ''}</span></div>`;
+      V.innerHTML = `${head}<div class="gm-intro" id="gmIntro"><b id="gmCd"></b><span>Get ready…</span></div><div class="gm-in" id="gmIn" hidden></div>`;
+      let opened = false, cd = '';
+      const already = gmMine(g);
+      const tick = () => {
+        const el = Date.now() - t0;
+        if (!$('gmIntro')) return gmStopTick();
+        if (el < intro && already == null) {
+          const show = String(Math.max(1, Math.ceil((intro - el) / 1000)));
+          if (show !== cd) { cd = show; const b = $('gmCd'); b.textContent = show; b.classList.remove('beat'); void b.offsetWidth; b.classList.add('beat'); }
+          return;
+        }
+        if (!opened) { opened = true; $('gmIntro').hidden = true; $('gmIn').hidden = false; gmInput(g, t0 + (already == null ? intro : 0)); if (g.kind !== 'tap') timer(Math.max(0, 1000 * secs - Math.max(0, el - intro)), 1000 * secs); }
+        if (g.kind === 'tap' && gm.tapEnd && Date.now() >= gm.tapEnd && !gm.tapDone) gmTapEnd(g);
+      };
+      tick(); gmTick = setInterval(tick, 100);
+    }
+    function gmLocked(g, html) {
+      timer(0);
+      $('gmIn').innerHTML = `<div class="gm-lock"><b>Locked in!</b>${html ? `<p>${html}</p>` : ''}<p class="gm-wait"><i></i>Waiting for the others…</p></div>`;
+    }
+    function gmInput(g, openAt) {
+      const In = $('gmIn'), r = g.round || {}, mine = gmMine(g);
+      if (g.kind === 'quiz' || g.kind === 'flip') {
+        const opts = g.kind === 'quiz' ? r.options || [] : r.sides || ['Debit', 'Credit'];
+        const q = g.kind === 'quiz' ? r.q : r.q || `${opts[0]} or ${opts[1]}?`;
+        In.innerHTML = `<p class="gm-q">${gmEsc(q)}</p><div class="gm-opts ${g.kind === 'flip' ? 'sides' : ''}">${opts.map((o, i) => `<button class="gm-o" data-v="${i}">${g.kind === 'quiz' ? `<i>${LET[i]}</i>` : ''}<span>${gmEsc(o)}</span></button>`).join('')}</div><p class="gm-hint">${g.kind === 'quiz' ? 'Your first tap counts.' : 'Your first tap counts. Then the coin decides!'}</p>`;
+        const lock = v => {
+          In.querySelectorAll('.gm-o').forEach(b => { b.disabled = true; b.classList.toggle('sel', Number(b.dataset.v) === v); });
+          In.insertAdjacentHTML('beforeend', '<p class="gm-wait"><i></i>Locked in! Waiting for the others…</p>');
+          const h = In.querySelector('.gm-hint'); if (h) h.remove();
+          timer(0);
+        };
+        if (mine != null) return lock(mine);
+        In.onclick = async e => {
+          const b = e.target.closest('.gm-o');
+          if (!b || b.disabled) return;
+          const v = Number(b.dataset.v);
+          lock(v);
+          if (navigator.vibrate) navigator.vibrate(12);
+          const rect = b.getBoundingClientRect(); confetti.burst('point', { x: rect.left + rect.width / 2, y: rect.top });
+          if (await gmSend(g, v) !== 'ok') { gm.sent[g.id + ':' + g.r] = null; In.insertAdjacentHTML('beforeend', '<p class="err">Could not send. Check your connection and tap again.</p>'); In.querySelectorAll('.gm-o').forEach(x => { x.disabled = false; }); }
+        };
+        return;
+      }
+      if (g.kind === 'tap') {
+        if (mine != null) return gmLocked(g, `You tapped <b>${mine}</b> times.`);
+        gm.taps = 0; gm.tapDone = false; gm.tapEnd = openAt + 1000 * (g.secs || 5);
+        In.innerHTML = `<p class="gm-q">Tap as fast as you can!</p><button class="tg-btn gm-tap" id="gmTap" aria-label="Tap as fast as you can">TAP!</button><p class="tg-count"><b id="gmTaps">0</b>taps · <span id="gmTl">${g.secs || 5}</span> s</p>`;
+        const btn = $('gmTap');
+        btn.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          if (gm.tapDone || Date.now() > gm.tapEnd) return;
+          gm.taps = Math.min(200, gm.taps + 1);
+          $('gmTaps').textContent = gm.taps;
+          btn.classList.remove('hit'); void btn.offsetWidth; btn.classList.add('hit');
+          if (navigator.vibrate) navigator.vibrate(5);
+          gmSend(g, gm.taps, true);
+        });
+        const left = setInterval(() => { const l = $('gmTl'); if (!l || gm.tapDone) return clearInterval(left); l.textContent = Math.max(0, Math.ceil((gm.tapEnd - Date.now()) / 1000)); }, 200);
+        return;
+      }
+      // stop the clock: start it, it hides after a second, stop it as close to the target as you can
+      if (mine != null) return gmLocked(g, `You stopped at <b>${gmSec(mine)} s</b>.`);
+      const target = g.target || 3000;
+      In.innerHTML = `<p class="gm-q">Stop the clock at exactly <b>${gmSec(target)}</b> seconds</p><div class="gm-clock" id="gmClock">0.00</div><button class="gm-big" id="gmCk">START</button><p class="gm-hint">The clock hides after one second. Count in your head!</p>`;
+      let start = 0, raf = 0;
+      const run = () => {
+        const el = performance.now() - start, c = $('gmClock');
+        if (!c || !start) return;
+        c.textContent = el < 1000 ? gmSec(el) : '?.??';
+        c.classList.toggle('hid', el >= 1000);
+        raf = requestAnimationFrame(run);
+      };
+      $('gmCk').onclick = async () => {
+        if (!start) { start = performance.now(); $('gmCk').textContent = 'STOP'; $('gmCk').classList.add('gm-stop'); raf = requestAnimationFrame(run); return; }
+        const ms = Math.round(performance.now() - start);
+        start = 0; cancelAnimationFrame(raf);
+        if (navigator.vibrate) navigator.vibrate(20);
+        gmLocked(g, `You stopped at <b>${gmSec(ms)} s</b>.`);
+        if (await gmSend(g, ms) !== 'ok') { gm.sent[g.id + ':' + g.r] = null; $('gmIn').insertAdjacentHTML('beforeend', '<p class="err">Could not send. Check your connection.</p>'); }
+      };
+    }
+    function gmTapEnd(g) {
+      gm.tapDone = true;
+      gmSend(g, gm.taps).then(r => { if (r !== 'ok') setTimeout(() => gmSend(g, gm.taps), 400); });
+      gmLocked(g, `Time's up! You tapped <b>${gm.taps}</b> times.`);
+    }
 
     // ---------- kudos ----------
     const KUDOS_KINDS = [['thanks', 'Thank you', 'help:heart', '#5fb8ff'], ['hero', 'Hero of the year', 'help:trophy', '#ffc400'], ['team', 'Team player', 'help:team', '#a08cff'], ['calm', 'Calm in the storm', 'help:snow', '#8fd3ff'], ['boost', 'Energy boost', 'help:boost', '#2fc6e0']];

@@ -121,8 +121,8 @@
       const label = s.stage === 'question' ? (s.question.type === 'award' ? 'Award vote' : s.qtotal < 2 ? (s.group === 'checkin' ? 'Check-in' : s.group === 'ai' ? 'AI warm-up' : 'Poll') : s.group === 'checkin' ? `Check-in ${s.qn} of ${s.qtotal}` : s.group === 'ai' ? `AI ${s.qn} of ${s.qtotal}` : `Q${s.qn} of ${s.qtotal}`) : s.nav || LABELS[s.stage] || '';
       $('pager').textContent = `${s.stepNo || s.index + 1} / ${s.stepTotal || s.stepCount}`;
       $('ctlLabel').textContent = label;
-      $('ctlReveal').hidden = s.stage !== 'question' && !s.tug;
-      $('ctlReveal').textContent = s.tug ? (s.tug.phase === 'done' ? 'Rematch' : 'Start the tug of war') : s.revealed ? 'Hide results' : 'Reveal now';
+      $('ctlReveal').hidden = s.stage !== 'question' && !s.tug && !s.game;
+      $('ctlReveal').textContent = s.game ? (PulseCore.gameNext(s) || {}).label || '' : s.tug ? (s.tug.phase === 'done' ? 'Rematch' : 'Start the tug of war') : s.revealed ? 'Hide results' : 'Reveal now';
       if (meta.pop) { pulse.spike(1); flashLights(); }
 
       const v = s.stage === 'question' || s.stage === 'slide' ? s.stage + s.index : s.stage;
@@ -143,15 +143,15 @@
     let chapKey = '';
     function renderChapters(s) {
       const list = s.chapters || [], cur = s.chapter ?? -1;
-      const key = list.join('|') + ':' + cur;
+      const key = list.join('|') + ':' + cur + ':' + (s.part || '');
       if (key === chapKey) return;
       chapKey = key;
-      $('chapters').innerHTML = cur < 0 ? (s.extra ? '<span class="ch on">February check-in</span>' : '')
+      $('chapters').innerHTML = cur < 0 ? (s.extra ? `<span class="ch on">${esc(s.partLabel || 'February check-in')}</span>` : '')
         : list.map((n, i) => `<span class="ch ${i < cur ? 'done' : i === cur ? 'on' : ''}" ${i === cur ? 'aria-current="step"' : ''}>${esc(n)}</span>`).join('');
     }
 
     function build(s) {
-      timers.forEach(clearTimeout); timers = [];
+      timers.forEach(clearTimeout); timers = []; gStop();
       cloudEls.clear(); lastN = null; lastTicker = ''; cardsKey = ''; titleKey = ''; revealedPrev = null; fresh = true; rankKey = '';
       stopTimer(); fireworks.stop();
       $('deck').classList.remove('xmas', 'cinema'); $('baubles').innerHTML = ''; filmFrame = null;
@@ -162,7 +162,7 @@
       $('deck').dataset.layout = s.stage === 'slide' ? s.slide.type : '';
       // festive screens (opening, sections, joining, the award, the finale) get the full effects; the rest stays calm
       const layout = s.stage === 'slide' ? (s.slide || {}).type : '';
-      const festive = s.stage === 'lobby' || s.stage === 'finale' || ['title', 'section', 'tug'].includes(layout) || (s.stage === 'question' && s.question.type === 'award');
+      const festive = s.stage === 'lobby' || s.stage === 'finale' || ['title', 'section', 'tug', 'elimination'].includes(layout) || (s.stage === 'question' && s.question.type === 'award');
       $('deck').dataset.mood = festive ? 'festive' : 'calm';
       snow.setIntensity(festive ? ({ lobby: 1, finale: 1.8 }[s.stage] ?? .9) : s.stage === 'recap' ? .5 : (s.roadmap && s.roadmap.style) === 'peak' && s.stage === 'roadmap' ? .8 : .15);
       document.body.classList.remove('entering'); void $('content').offsetWidth; document.body.classList.add('entering');
@@ -413,6 +413,261 @@
       }
     }
 
+    // ---------- LAST ONE STANDING: the elimination game ----------
+    // The presenter opens the lobby and starts each round (H). This screen runs the round: a round card with 3-2-1,
+    // the answer window, then it closes the round and shows who goes out. One player left: the winner. After the last
+    // round (or earlier, L): a lottery reel among everyone still standing. The winner's name is the secret name; the
+    // winner's phone shows a check code that only the presenter view knows.
+    const GKIND = { quiz: 'Quiz', flip: 'Coin flip', tap: 'Tap sprint', clock: 'Stop the clock' };
+    const GHOW = {
+      quiz: 'Pick the right answer on your phone. Wrong or no answer: out',
+      flip: 'Pick a side on your phone. Then the coin decides who stays in',
+      tap: 'Tap as fast as you can. The slowest third is out',
+      clock: 'Press start, count in your head, press stop. The furthest half is out',
+    };
+    let gRun = { key: '' }, gTimers = [], gNamesKey = '', gTick = 0;
+    const gLater = (fn, ms) => gTimers.push(setTimeout(fn, ms));
+    function gStop() { gTimers.forEach(clearTimeout); gTimers = []; clearInterval(gTick); gTick = 0; }
+    const gColor = p => LANES[((p && p.c) || 0) % LANES.length];
+    const gAct = word => { if (T.canControl) T.act('game', word); };
+    const gSec = ms => (Math.round(ms / 10) / 100).toFixed(2);
+    const LETTERS = 'ABCDEF';
+    function buildGame(s) {
+      const sl = s.slide || {}, rounds = sl.rounds || [];
+      $('titleblock').innerHTML = `${bouncy(sl.title || 'Last one standing', 'mid')}${sl.subtitle ? `<p class="sub">${ph(sl.subtitle)}</p>` : ''}`;
+      $('content').innerHTML = `
+        <div class="el" id="el" data-phase="ready">
+          <div class="el-main">
+            <div class="el-stage" id="elStage"></div>
+            <div class="el-side">
+              <div class="el-count"><b id="elN">0</b><span id="elNl"></span></div>
+              <div class="el-names" id="elNames"></div>
+            </div>
+          </div>
+          <div class="el-foot">
+            <div class="qr">${T.qrHtml()}</div>
+            <span class="el-hint" id="elHint"></span>
+            <div class="el-rounds" id="elRounds" aria-label="Rounds">${rounds.map((r, i) => `<span class="el-rd" data-i="${i}" title="${esc(GKIND[r.kind] || '')}">${gameIcon(r.kind)}<b>${i + 1}</b></span>`).join('')}<span class="el-rd lot" data-i="${rounds.length}" title="Lottery final">${gameIcon('lottery')}</span></div>
+          </div>
+        </div>`;
+      $('source').textContent = T.canControl ? 'Bonus game · H: next step · L: lottery now' : 'Bonus game';
+      gRun = { key: '' }; gNamesKey = null;
+    }
+    // As many columns as give the biggest letters while every name fits: a chip is about 13 em wide (the orb and a
+    // long name) and 2.35 em tall, with gaps of about .4 em.
+    function fitNames(box, n) {
+      const W = box.clientWidth, H = box.clientHeight;
+      if (!W || !H) return;
+      let best = { cols: 2, fs: 0 };
+      for (let cols = 2; cols <= 8; cols++) {
+        const rows = Math.max(1, Math.ceil(n / cols));
+        const fs = Math.min(W / (cols * 13 + (cols - 1) * .45), H / (rows * 2.35 + (rows - 1) * .35), U() * 1.5);
+        if (fs > best.fs + .05) best = { cols, fs };
+      }
+      box.style.setProperty('--cols', best.cols);
+      box.style.setProperty('--fs', best.fs.toFixed(1) + 'px');
+    }
+    // the names on the right: who is (still) in the game, the ones going out struck through, the winner in gold
+    function paintNames(items) {
+      const box = $('elNames');
+      const key = items.map(x => x.k + x.cls).join(',');
+      if (!box || key === gNamesKey) return;
+      gNamesKey = key;
+      fitNames(box, items.length);
+      const want = new Set(items.map(x => x.k));
+      [...box.children].forEach(c => { if (!want.has(c.dataset.k)) c.remove(); });
+      const have = new Map([...box.children].map(c => [c.dataset.k, c]));
+      let ref = box.firstChild;
+      for (const x of items) {
+        let c = have.get(x.k);
+        if (!c) {
+          c = document.createElement('div');
+          c.dataset.k = x.k;
+          c.className = 'el-chip pop';
+          c.style.setProperty('--c', gColor(x.p));
+          c.style.setProperty('--d', ((hash(x.k) % 12) / 20) + 's');
+          c.innerHTML = `${orbText(gColor(x.p), initials(x.p))}<span>${esc(PulseCore.playerName(x.p))}</span>`;
+        }
+        c.classList.toggle('gone', x.cls === 'gone');
+        c.classList.toggle('win', x.cls === 'win');
+        if (c === ref) ref = ref.nextSibling; else box.insertBefore(c, ref);
+      }
+      box.classList.toggle('empty', !items.length);
+    }
+    function gRules(s, g) {
+      const rounds = (s.slide || {}).rounds || [], kinds = [...new Set(rounds.map(r => r.kind))].map(k => ({ quiz: 'a quiz', flip: 'a coin flip', tap: 'a tap sprint', clock: 'stop the clock' }[k]));
+      const list = kinds.length > 1 ? kinds.slice(0, -1).join(', ') + ' and ' + kinds[kinds.length - 1] : kinds[0] || 'the rounds';
+      return `<div class="el-rules">
+        <div class="el-big">${g.phase === 'lobby' ? 'Join now!' : 'Ready to play?'}</div>
+        <ol>
+          <li>${icon('help:team')}<span><b>Join with your phone.</b> You get a secret name: look for it on this screen.</span></li>
+          <li>${gameIcon('quiz')}<span><b>Survive ${rounds.length} rounds:</b> ${esc(list)}.</span></li>
+          <li>${gameIcon('clock')}<span><b>Wrong, too slow or no answer?</b> You are out. Keep cheering!</span></li>
+          <li>${gameIcon('crown')}<span><b>The last one standing wins.</b> Still a crowd after the last round? A lottery decides.</span></li>
+        </ol>
+      </div>`;
+    }
+    function gRoundHead(s, g) {
+      const rounds = (s.slide || {}).rounds || [];
+      return `<div class="el-rk">${gameIcon(g.kind)}<span>Round ${g.r + 1} of ${rounds.length} · ${esc(GKIND[g.kind] || '')}</span></div>`;
+    }
+    function gBody(s, g) {
+      const r = g.round || {};
+      if (g.kind === 'quiz') return `<h2 class="el-q">${ph(r.q || '')}</h2>
+        <div class="el-opts n${(r.options || []).length}">${(r.options || []).map((o, i) => `<div class="el-opt" data-i="${i}"><i>${LETTERS[i]}</i><span>${ph(o)}</span><em></em></div>`).join('')}</div>`;
+      if (g.kind === 'flip') {
+        const sides = r.sides || ['Debit', 'Credit'];
+        return `<h2 class="el-q">${ph(r.q || `${sides[0]} or ${sides[1]}?`)}</h2>
+          <div class="el-flip">
+            <div class="el-fs s0"><b>${esc(sides[0])}</b><em></em></div>
+            <div class="el-coin" id="elCoin"><i class="f0">${esc(String(sides[0]).charAt(0))}</i><i class="f1">${esc(String(sides[1]).charAt(0))}</i></div>
+            <div class="el-fs s1"><b>${esc(sides[1])}</b><em></em></div>
+          </div>`;
+      }
+      if (g.kind === 'tap') return `<h2 class="el-q">${ph(r.q || 'Tap as fast as you can!')}</h2>
+        <div class="el-tap"><b id="elTaps">0</b><span>taps</span></div>
+        <div class="el-tbar"><i id="elTbar"></i></div>`;
+      return `<h2 class="el-q">${ph(r.q || `Stop the clock at exactly ${gSec(g.target)} seconds`)}</h2>
+        <div class="el-watch"><b>${gSec(g.target)}</b><span>The clock on your phone hides after one second. Count in your head!</span></div>`;
+    }
+    function gResult(g) {
+      const res = g.res || {}, r = g.round || {}, out = res.out || 0;
+      let line = '';
+      if (res.saved) line = res.kind === 'quiz' ? 'Nobody got it right… so everyone stays in!' : 'That would knock everyone out… so everyone stays in!';
+      else if (res.kind === 'quiz') line = `The answer is <b>${LETTERS[res.ans] || ''}: ${ph((r.options || [])[res.ans] || '')}</b>`;
+      else if (res.kind === 'flip') line = `The coin says <b>${esc((r.sides || ['Debit', 'Credit'])[res.ans])}</b>!`;
+      else if (res.kind === 'tap') line = res.best != null ? `Fastest thumbs: <b>${res.best} taps</b>.${res.bar != null && out ? ` ${res.bar} or more: still in.` : ''}` : 'Nobody tapped!';
+      else if (res.kind === 'clock') line = res.best != null ? `Closest: <b>${gSec(res.best)} s</b>.${res.bar != null && out ? ` Within ${gSec(res.bar)} s: still in.` : ''}` : 'Nobody stopped the clock!';
+      return `<div class="el-res ${res.saved ? 'saved' : ''}">
+        <p class="el-line">${line}</p>
+        <div class="el-drop"><b>${res.before || 0}</b><i aria-hidden="true">→</i><b class="to">${res.after || 0}</b><span>${out ? `${out} out` : 'nobody out'}</span></div>
+      </div>`;
+    }
+    // the round clock on this screen: from the moment the round started (or, with a clock far off, from now)
+    function gStart(g) {
+      const age = Date.now() - (g.at || 0);
+      return age > -3000 && age < (g.roundMs || 0) + 15000 ? Math.min(g.at, Date.now()) : Date.now();
+    }
+    function gStage(s, g) {
+      const st = $('elStage');
+      const sl = s.slide || {};
+      gStop();
+      st.className = 'el-stage ph-' + g.phase;
+      if (g.phase === 'ready' || g.phase === 'lobby') { st.innerHTML = gRules(s, g); return; }
+      if (g.phase === 'play') {
+        st.innerHTML = `<div class="el-round k-${g.kind}">${gRoundHead(s, g)}
+          <div class="el-intro" id="elIntro"><span>${gameIcon(g.kind)}${esc(GKIND[g.kind] || '')}</span><b id="elCd"></b></div>
+          <div class="el-body" id="elBody" hidden>${gBody(s, g)}</div>
+          <div class="el-meta" id="elMeta" hidden><span class="el-time"><b id="elT"></b>s</span><span class="el-ans"><b id="elA">0</b> of ${g.aliveN} answered</span></div>
+        </div>`;
+        const t0 = gStart(g), intro = g.introMs || 3500, close = (g.roundMs || 0) + (g.kind === 'tap' ? 2200 : 1200);
+        let lastCd = '';
+        const tick = () => {
+          const el = Date.now() - t0, body = $('elBody');
+          if (!body) return gStop();
+          if (el < intro) {
+            const show = el < intro - 3000 ? '' : String(Math.max(1, Math.ceil((intro - el) / 1000)));
+            if (show !== lastCd) { lastCd = show; const b = $('elCd'); b.textContent = show; if (show) { b.classList.remove('beat'); void b.offsetWidth; b.classList.add('beat'); pulse.spike(.5); } }
+            return;
+          }
+          if (body.hidden) { body.hidden = false; $('elMeta').hidden = false; $('elIntro').hidden = true; flashLights(); }
+          const left = Math.max(0, (g.roundMs || 0) - el);
+          $('elT').textContent = Math.ceil(left / 1000);
+          $('elMeta').classList.toggle('hurry', left < 4000);
+          const bar = $('elTbar'); if (bar) bar.style.transform = `scaleX(${(left / (1000 * (g.secs || 5))).toFixed(3)})`;
+          if (el >= close) { gStop(); gAct(`end:${g.id}:${g.r}`); }
+        };
+        tick(); gTick = setInterval(tick, 100);
+        return;
+      }
+      if (g.phase === 'result') {
+        st.innerHTML = `<div class="el-round k-${g.kind}">${gRoundHead(s, g)}<div class="el-body">${gBody(s, g)}</div>${gResult(g)}</div>`;
+        const res = g.res || {};
+        if (g.kind === 'quiz') st.querySelectorAll('.el-opt').forEach(o => { const i = Number(o.dataset.i); o.classList.add(i === res.ans ? 'is-right' : 'is-wrong'); o.querySelector('em').textContent = ((res.counts || [])[i] || 0) + ''; });
+        if (g.kind === 'flip') {
+          const coin = $('elCoin'); coin.style.setProperty('--to', res.ans ? '1980deg' : '1800deg'); coin.classList.add('spin');
+          st.querySelectorAll('.el-fs').forEach((f, i) => { f.querySelector('em').textContent = `${(res.counts || [])[i] || 0} picked`; gLater(() => f.classList.add(i === res.ans ? 'is-right' : 'is-wrong'), FX.reduce ? 0 : 2300); });
+        }
+        if (g.kind === 'tap') { const b = $('elTaps'); if (b) b.textContent = res.best || 0; const tb = $('elTbar'); if (tb) tb.style.transform = 'scaleX(0)'; }
+        const wait = g.kind === 'flip' && !FX.reduce ? 2300 : 300;
+        gLater(() => { const r = st.querySelector('.el-res'); if (r) r.classList.add('on'); if (!res.saved && res.out) { pulse.spike(1); flashLights(); } paintGame(latest || s); }, wait);
+        if (g.aliveN === 1) gLater(() => gAct(`win:${g.id}`), wait + 4200);
+        return;
+      }
+      if (g.phase === 'final') {
+        const lotto = g.lotto || [];
+        const reel = [];
+        for (let i = 0; i < 5; i++) reel.push(...lotto);
+        // the reel lands on the winner in its last lap, in the middle of the window (one name above, one below)
+        const wi = reel.length - 2 * lotto.length + Math.max(0, lotto.findIndex(x => x.k === g.winner));
+        st.innerHTML = `<div class="el-lot"><div class="el-rk">${gameIcon('lottery')}<span>Lottery final</span></div>
+          <h2 class="el-q">${g.aliveN} still standing. Chance decides!</h2>
+          <div class="el-reel"><div class="el-reel-in" id="elReel">${reel.map(x => `<div class="el-ri" style="--c:${gColor(x.p)}">${orbText(gColor(x.p), initials(x.p))}<span>${esc(PulseCore.playerName(x.p))}</span></div>`).join('')}</div><i class="el-reel-mark" aria-hidden="true"></i></div>
+        </div>`;
+        const inner = $('elReel'), item = inner.firstElementChild;
+        const h = item ? item.getBoundingClientRect().height : 0;
+        const spin = FX.reduce ? 0 : 6200;
+        inner.style.setProperty('--y', `${-((wi - 1) * h)}px`);
+        inner.style.setProperty('--dur', spin + 'ms');
+        requestAnimationFrame(() => inner.classList.add('go'));
+        gLater(() => { const w = inner.children[wi]; if (w) w.classList.add('win'); flashLights(); pulse.spike(1); }, spin + 150);
+        gLater(() => gAct(`win:${g.id}`), spin + 2400);
+        return;
+      }
+      if (g.phase === 'done') {
+        const p = g.wp || {};
+        st.innerHTML = `<div class="el-win">
+          <div class="el-crown">${gameIcon('crown')}</div>
+          <div class="el-wk">The last one standing is…</div>
+          <div class="el-wname" style="--c:${gColor(p)}">${orbText(gColor(p), initials(p))}<b>${esc(PulseCore.playerName(p))}</b></div>
+          <p class="el-wq">Is this you? <b>Stand up and show your phone!</b></p>
+        </div>`;
+        slam('WE HAVE A WINNER!'); flashLights();
+        $('deck').classList.remove('shake'); void $('deck').offsetWidth; $('deck').classList.add('shake');
+        gLater(() => { confetti.burst('cannons'); fireworks.start(); }, 600);
+        gLater(() => confetti.burst('top'), 2200);
+        gLater(() => fireworks.stop(), 8000);
+      }
+    }
+    function paintGameNames(s) {
+      const g = s.game || {}, list = g.list || [];
+      let items = [];
+      if (g.phase === 'lobby') items = list.map(x => ({ ...x, cls: '' }));
+      else if (g.phase === 'play' || g.phase === 'final') items = list.filter(x => !x.out).map(x => ({ ...x, cls: '' }));
+      else if (g.phase === 'result') items = list.filter(x => !x.out || x.out === g.r + 1).map(x => ({ ...x, cls: x.out ? 'gone' : '' }));
+      else if (g.phase === 'done') items = list.filter(x => !x.out).map(x => ({ ...x, cls: x.k === g.winner ? 'win' : '' }));
+      const box = $('elNames');
+      if (box) box.dataset.msg = g.phase === 'lobby' ? 'Waiting for the first players…' : g.phase === 'ready' || !g.phase ? 'The names appear here when the lobby opens' : '';
+      paintNames(items);
+    }
+    function paintGame(s) {
+      const el = $('el');
+      if (!el) return;
+      const g = s.game || { phase: 'ready' }, rounds = (s.slide || {}).rounds || [];
+      el.dataset.phase = g.phase;
+      const cur = g.phase === 'play' || g.phase === 'result' ? g.r : g.phase === 'final' || g.phase === 'done' ? rounds.length : -1;
+      $('elRounds').querySelectorAll('.el-rd').forEach(c => { const i = Number(c.dataset.i); c.classList.toggle('on', i === cur); c.classList.toggle('past', i < cur); });
+      const n = g.phase === 'ready' ? s.connected || 0 : g.phase === 'lobby' ? g.joined || 0 : g.phase === 'result' && !(gRun.key && $('elStage').querySelector('.el-res.on')) ? (g.res ? g.res.before : g.aliveN) : g.phase === 'done' ? 1 : g.aliveN || 0;
+      const nb = $('elN');
+      if (nb.dataset.v !== String(n)) FX.tween(nb, n);
+      $('elNl').textContent = g.phase === 'ready' ? `phone${n === 1 ? '' : 's'} connected` : g.phase === 'lobby' ? `player${n === 1 ? '' : 's'} in` : g.phase === 'done' ? 'winner' : g.phase === 'final' ? 'in the draw' : `still standing${g.roster ? ` of ${g.roster}` : ''}`;
+      $('elHint').innerHTML = g.phase === 'ready' ? 'Scan the QR code with your phone camera to play'
+        : g.phase === 'lobby' ? 'Scan to join. Your secret name pops up on this screen'
+        : g.phase === 'play' ? esc(GHOW[g.kind] || '')
+        : g.phase === 'result' ? (g.aliveN === 1 ? 'And then there was one…' : `${g.aliveN} still standing. Out? Keep cheering on your phone!`)
+        : g.phase === 'final' ? 'Everyone still standing is in the draw'
+        : 'Thanks for playing!';
+      const key = `${g.id || ''}|${g.phase}|${g.r}`;
+      if (key !== gRun.key) { gRun = { key }; gStage(s, g); if (g.phase !== 'result') paintGameNames(s); }
+      else if (g.phase !== 'result' || $('elStage').querySelector('.el-res.on')) paintGameNames(s);
+      if (g.phase === 'play') {
+        const a = $('elA'); if (a) a.textContent = g.answered || 0;
+        const tp = $('elTaps'); if (tp && tp.dataset.v !== String(g.taps || 0)) { FX.tween(tp, g.taps || 0); }
+        // everyone answered: close the round a moment later (not the tap sprint: that runs its full time)
+        if (g.kind !== 'tap' && g.aliveN && g.answered >= g.aliveN && !gRun.early && !$('elBody').hidden) { gRun.early = true; gLater(() => gAct(`end:${g.id}:${g.r}`), 1500); }
+      }
+    }
+
     // ---------- KUDOS WALL ----------
     // Colleagues thank each other from their phones. One card at a time is in the spotlight (a new one goes there
     // straight away); the rest form a living wall. The presenter can remove a card with a click (U brings it back).
@@ -543,6 +798,7 @@
     function paint(s, meta) {
       if (s.stage === 'slide' && s.qa) paintQa(s);
       if (s.stage === 'slide' && s.tug) paintTug(s);
+      if (s.stage === 'slide' && s.game) paintGame(s);
       if (s.stage === 'slide' && s.kudos) paintKudos(s);
       if (s.stage === 'slide' && s.awards) paintAwardsSlide(s);
       if (s.stage === 'slide' && s.slide && s.slide.type === 'film') paintFilm(s);
@@ -1979,6 +2235,8 @@
         </div>`;
         $('source').textContent = sl.source || '';
         requestAnimationFrame(() => drawBarChart(sl));
+      } else if (sl.type === 'elimination') {
+        buildGame(s);
       } else if (sl.type === 'tug') {
         buildTug(s);
       } else if (sl.type === 'kudos') {
@@ -2795,6 +3053,8 @@
       if (!T.canControl) { $('status').textContent = T.controlHint || 'Only the presenter can control this screen'; return; }
       if (a === 'reveal' && latest && latest.tug) { if (!['countdown', 'go'].includes(latest.tug.phase)) T.act('tug', 'start'); return; }
       if (a === 'reveal' && latest && latest.slide && latest.slide.type === 'film') { T.act('film', 'toggle'); return; }
+      if (a === 'reveal' && latest && latest.game) { const nx = PulseCore.gameNext(latest); if (nx && nx.wait) FX.toast($('toast'), 'Waiting for at least 2 players', 2400); else if (nx) T.act('game', nx.word); return; }
+      if (a === 'lottery') { const nx = PulseCore.gameLottery(latest); if (nx) T.act('game', nx.word); return; }
       if (a === 'reveal') { if (!latest || latest.stage !== 'question' || latest.question.type === 'rate') return; a = latest.revealed ? 'conceal' : 'reveal'; }
       if (a === 'reset') {
         if (Date.now() - resetArmed > 3000) { resetArmed = Date.now(); $('ctlReset').textContent = 'Click again to reset'; setTimeout(() => ($('ctlReset').textContent = 'Reset'), 3000); return; }
@@ -2825,6 +3085,7 @@
       else if (k === 's') control('snow');
       else if (k === 'u') { control('unhide'); if (latest && latest.qa) T.act('qa', 'reset:'); if (latest && latest.kudos) T.act('kudos', 'reset:'); }
       else if (k === 'c') control('clear');
+      else if (k === 'l' && latest && latest.game) control('lottery');
     });
     addEventListener('resize', () => {
       if (!latest) return;

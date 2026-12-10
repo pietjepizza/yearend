@@ -28,7 +28,7 @@ const PUBLIC_URL = (process.env.PUBLIC_URL || `http://${lanAddress()}:${PORT}`).
 
 // ---- state -------------------------------------------------------------
 // responses[questionIndex] = { anonymousDeviceToken: { option, word, ts } }. No names are collected.
-const fresh = () => ({ current: 0, revealedQ: {}, timerEnd: 0, responses: {}, hidden: [], qa: { done: [], hidden: [] }, tug: null, kudosHidden: [] });
+const fresh = () => ({ current: 0, revealedQ: {}, timerEnd: 0, responses: {}, hidden: [], qa: { done: [], hidden: [] }, tug: null, kudosHidden: [], game: null });
 let state = fresh();
 try { state = { ...state, ...JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')) }; } catch {}
 for (const r of Object.values(state.responses)) for (const a of Object.values(r || {})) delete a.name;
@@ -49,9 +49,18 @@ const phones = () => [...clients.values()].filter(c => c.role === 'phone');
 const publicState = extra => Core.publicState(CONFIG, state, {
   joinUrl: PUBLIC_URL, connected: phones().length, players: phones().slice(-80).map(c => c.player), ...extra,
 });
+// The elimination game's check code goes to presenter screens with the key only, never to phones.
+const withCode = (payload, c) => c && c.role === 'host' && c.key && payload && payload.game && payload.game.winner
+  ? { ...payload, game: { ...payload.game, code: Core.gameWinnerCode(state) } } : payload;
 function send(filter, payload, event) {
-  const msg = (event ? `event: ${event}\n` : '') + `data: ${JSON.stringify(payload)}\n\n`;
-  for (const [res, c] of clients) if (filter(c.role)) res.write(msg);
+  const fmt = p => (event ? `event: ${event}\n` : '') + `data: ${JSON.stringify(p)}\n\n`;
+  const msg = fmt(payload);
+  let hostMsg = null;
+  for (const [res, c] of clients) {
+    if (!filter(c.role)) continue;
+    if (!event && c.role === 'host' && c.key && payload && payload.game && payload.game.winner) res.write(hostMsg ||= fmt(withCode(payload, c)));
+    else res.write(msg);
+  }
 }
 const toHosts = role => role === 'host';
 const toAll = () => true;
@@ -121,6 +130,10 @@ const server = http.createServer(async (req, res) => {
     s.mineTug = me ? (state.responses.tug || {})[me] || null : null;
     s.mineKudos = me ? (((state.responses.kudos || {})[me] || {}).list || []) : [];
     s.myTeam = me ? Core.teamOf(me) : 0;
+    s.mineGame = me ? (state.responses.game || {})[me] || null : null;
+    s.myKey = me ? Core.gkey(me) : '';
+    s.myCode = me && s.game && s.game.id ? Core.gameCode(me, s.game.id) : '';
+    if (url.searchParams.get('key') === HOST_KEY) return json(res, 200, withCode(s, { role: 'host', key: true }));
     return json(res, 200, s);
   }
 
@@ -128,8 +141,9 @@ const server = http.createServer(async (req, res) => {
     const role = url.searchParams.get('role') === 'host' ? 'host' : 'phone';
     const player = Core.cleanPlayer({ a: url.searchParams.get('a'), n: url.searchParams.get('n'), c: url.searchParams.get('c') });
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-    clients.set(res, { role, player });
-    res.write(`data: ${JSON.stringify(publicState())}\n\n`);
+    const c = { role, player, key: role === 'host' && url.searchParams.get('key') === HOST_KEY };
+    clients.set(res, c);
+    res.write(`data: ${JSON.stringify(withCode(publicState(), c))}\n\n`);
     if (role === 'phone') announceCount();
     req.on('close', () => { clients.delete(res); if (role === 'phone') announceCount(); });
     return;
@@ -182,6 +196,19 @@ const server = http.createServer(async (req, res) => {
     mine.ts = Date.now();
     save();
     send(toAll, publicState());
+    return json(res, 200, { ok: true });
+  }
+
+  // The elimination game: a phone joins the lobby (r -1) or answers a round. The presenter's screen closes the round.
+  if (req.method === 'POST' && p === '/api/game') {
+    let b;
+    try { b = await readBody(req); } catch { return json(res, 400, { error: 'bad json' }); }
+    const id = Core.clean(b.id, 64), game = Core.clean(b.game, 24), r = Number(b.r);
+    if (!id || !game || !Number.isInteger(r) || r < -1 || r > 50) return json(res, 400, { error: 'bad answer' });
+    const v = b.v == null || !Number.isFinite(Number(b.v)) ? null : Math.max(0, Math.min(99999, Math.round(Number(b.v))));
+    (state.responses.game ||= {})[id] = { id: game, r, v, p: Core.cleanPlayer(b.p), ts: Date.now() };
+    save();
+    send(toHosts, publicState());
     return json(res, 200, { ok: true });
   }
 
@@ -251,6 +278,11 @@ const server = http.createServer(async (req, res) => {
       else if (what === 'go' && t && t.id === id && t.phase === 'countdown') state.tug = { ...t, phase: 'go', goAt: Date.now() };
       else if (what === 'done' && t && t.id === id && t.phase === 'go') state.tug = { ...t, phase: 'done', final: [Number(ta) || 0, Number(tb) || 0] };
       else if (what === 'reset') state.tug = null;
+    }
+    else if (action === 'game') {
+      const g = Core.gameAct(CONFIG, state, String(url.searchParams.get('word') || ''));
+      if (g === undefined) return json(res, 200, { ok: false });
+      state.game = g;
     }
     else if (action === 'kudos') {
       const [what, id] = String(url.searchParams.get('word') || '').split(':');

@@ -73,6 +73,12 @@
   // finale). Without it: lobby, then each question, then the outro screens.
   // state.current is a position in this list; answers, reveals and clears are keyed by question index (qi).
   const SPECIAL = ['lobby', 'recap', 'roadmap', 'finale'];
+  // Parts of the show: the meeting itself (part ''), and parts after it that "next" never runs into, each numbered
+  // from 1: "extra": true is the February check-in, "part": "bonus" a backup game. A step leaves the meeting's count
+  // by getting a part; remove the part (and move the step) to make it a normal screen of the meeting.
+  const partOf = st => st && st.part ? String(st.part).slice(0, 24) : st && st.extra ? 'checkin' : '';
+  const PART_LABELS = { checkin: 'February check-in', bonus: 'Bonus game' };
+  const partLabel = (config, part) => (config && config.parts && config.parts[part]) || PART_LABELS[part] || part;
   const cache = new WeakMap();
   function steps(config) {
     if (cache.has(config)) return cache.get(config);
@@ -84,7 +90,7 @@
         ...(st.type === 'question' ? { kind: 'question', qi: st.question in byId ? byId[st.question] : Number(st.question) }
           : SPECIAL.includes(st.type) ? { kind: st.type }
           : { kind: 'slide', slide: st }),
-        nav: st.nav, notes: st.notes || '', extra: !!st.extra,
+        nav: st.nav, notes: st.notes || '', part: partOf(st), extra: !!partOf(st),
       }))
       : [{ kind: 'lobby' }, ...Q.map((q, i) => ({ kind: 'question', qi: i })), ...(config.outro || ['recap', 'roadmap', 'finale']).map(k => ({ kind: k }))];
     const out = list.filter(st => st.kind !== 'question' || Q[st.qi]);
@@ -107,17 +113,26 @@
     return out;
   }
   const lastIndex = config => steps(config).length - 1;
-  // Next and previous stay inside their part of the show: the main meeting, or the extra check-in steps
-  // (which the presenter opens with "goto"), so "next" after the finale never runs into the check-in.
+  // Next and previous stay inside their part of the show: the main meeting, the bonus game or the check-in steps
+  // (which the presenter opens with "goto"), so "next" after the finale never runs into them.
   function nextIndex(config, i) {
     const S = steps(config), cur = clampIndex(config, i);
-    return cur + 1 < S.length && !!S[cur + 1].extra === !!S[cur].extra ? cur + 1 : cur;
+    return cur + 1 < S.length && S[cur + 1].part === S[cur].part ? cur + 1 : cur;
   }
   function prevIndex(config, i) {
     const S = steps(config), cur = clampIndex(config, i);
-    return cur > 0 && !!S[cur - 1].extra === !!S[cur].extra ? cur - 1 : cur;
+    return cur > 0 && S[cur - 1].part === S[cur].part ? cur - 1 : cur;
   }
-  const firstExtra = config => steps(config).findIndex(st => st.extra);
+  const firstPart = (config, part) => steps(config).findIndex(st => st.part === part);
+  // the February check-in (or, without one, the first step after the meeting)
+  const firstExtra = config => { const i = firstPart(config, 'checkin'); return i >= 0 ? i : steps(config).findIndex(st => st.extra); };
+  // the screen number within its part (the meeting counts to its own last screen, every other part from 1)
+  function partPos(config, i) {
+    const S = steps(config), part = S[i].part;
+    let no = 0, total = 0;
+    S.forEach((st, j) => { if (st.part === part) { total++; if (j <= i) no++; } });
+    return { no, total };
+  }
   // Questions are numbered within their group: the meeting polls, the award, the check-in, the AI warm-up.
   const groupOf = q => (q.type === 'award' ? 'award' : q.group || 'main');
   function numbering(config, qi) {
@@ -211,6 +226,160 @@
       if (t.id && a.id === t.id) taps[team] += Math.max(0, Math.min(400, Number(a.taps) || 0));
     }
     return { ...t, players, taps: Array.isArray(t.final) ? t.final : taps };
+  }
+
+  // ---------- Last one standing: an elimination game on the phones ----------
+  // slide = { type: 'elimination', title, subtitle, rounds: [round] }, one round after another:
+  //   quiz:  { q, options: [text], answer: index, seconds: 15, source }   a wrong or no answer: out
+  //   flip:  { q, sides: ['Debit', 'Credit'], seconds: 10 }               pick a side, then the coin decides
+  //   tap:   { seconds: 5, cut: 1/3 }                                     the slowest third: out
+  //   clock: { target: 3, seconds: 15, cut: .5 }                          stop a hidden stopwatch at 3 s: the furthest half out
+  // Nobody goes out when a round would knock everyone out. One left: the winner. After the last round (or earlier, when
+  // the presenter decides): a lottery among the survivors.
+  // state.game = { id, phase: lobby|play|result|final|done, r, at, alive: [key], out: { key: round }, hist, res, winner, lotto }
+  // responses.game[token] = { id, r, v, p, ts }: a phone's answer v to round r (r = -1: joined in the lobby), with its
+  // secret player name p. Keys are the first 8 characters of the anonymous token. The winner's phone shows a check code
+  // made from its full token: only that phone and the presenter can work it out, so nobody can claim the win falsely.
+  const GAME_KINDS = { quiz: { seconds: 15 }, flip: { seconds: 10 }, tap: { seconds: 5, cut: 1 / 3 }, clock: { seconds: 15, cut: .5, target: 3 } };
+  const GAME_INTRO = 3500;   // the round card and 3-2-1 before a round opens (ms)
+  const gkey = t => String(t || '').slice(0, 8);
+  const gameRounds = slide => ((slide && slide.rounds) || []).filter(r => r && GAME_KINDS[r.kind] && (r.kind !== 'quiz' || (Array.isArray(r.options) && r.options.length > 1)));
+  const roundSecs = r => (Number(r && r.seconds) > 0 ? Number(r.seconds) : GAME_KINDS[(r && r.kind) || 'quiz'].seconds);
+  const roundMs = r => GAME_INTRO + 1000 * roundSecs(r);
+  const clockTarget = r => 1000 * (Number(r && r.target) > 0 ? Number(r.target) : GAME_KINDS.clock.target);
+  // what everyone may see of a round: no correct answer
+  const pubRound = r => { const { answer, ...x } = r; return x; };
+  function gameCode(token, id) {
+    let h = 5381;
+    for (const ch of String(token) + '|' + String(id)) h = (Math.imul(h, 33) ^ ch.charCodeAt(0)) >>> 0;
+    return String(1000 + (h % 9000));
+  }
+  function shuffle(list, rand) {
+    const a = [...list];
+    for (let i = a.length - 1; i > 0; i--) { const j = (rand() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  function gameAnswers(g, byToken) {
+    const ans = {};
+    for (const [tok, a] of Object.entries(byToken || {})) {
+      if (a && a.id === g.id && a.r === g.r && a.v != null && Number.isFinite(Number(a.v))) ans[gkey(tok)] = Number(a.v);
+    }
+    return ans;
+  }
+  // Who goes out in the round that just closed. Pure, so the server, the online version and the tests share it.
+  function gameResolve(slide, g, byToken, rand = Math.random) {
+    const r = gameRounds(slide)[g.r], alive = g.alive || [], ans = gameAnswers(g, byToken), n = alive.length;
+    const has = k => k in ans;
+    const res = { kind: r.kind, r: g.r, before: n, answered: alive.filter(has).length };
+    let out = [];
+    if (r.kind === 'quiz' || r.kind === 'flip') {
+      const right = r.kind === 'quiz' ? Number(r.answer) || 0 : (rand() < .5 ? 0 : 1);
+      res.ans = right;
+      res.counts = Array.from({ length: r.kind === 'quiz' ? r.options.length : 2 }, (_, i) => alive.filter(k => ans[k] === i).length);
+      out = alive.filter(k => ans[k] !== right);
+    } else {
+      // tap: more taps is better; clock: closer to the target is better. Phones that did not play go out first,
+      // then the worst of the rest until the share is out. A tie with the last one through stays in.
+      const target = clockTarget(r);
+      const score = k => (r.kind === 'tap' ? ans[k] : -Math.abs(ans[k] - target));
+      const cut = Math.min(.9, Math.max(0, Number(r.cut) >= 0 ? Number(r.cut) : GAME_KINDS[r.kind].cut));
+      const played = alive.filter(has).sort((a, b) => score(b) - score(a));
+      out = alive.filter(k => !has(k));
+      const need = Math.floor(n * cut) - out.length;
+      if (need > 0 && played.length) {
+        const bar = score(played[Math.max(1, played.length - need) - 1]);
+        out = out.concat(played.filter(k => score(k) < bar));
+      }
+      const gone = new Set(out), kept = played.filter(k => !gone.has(k));
+      if (played.length) res.best = r.kind === 'tap' ? ans[played[0]] : ans[played[0]];
+      if (kept.length) res.bar = r.kind === 'tap' ? ans[kept[kept.length - 1]] : Math.abs(ans[kept[kept.length - 1]] - target);
+      if (r.kind === 'clock') res.target = target;
+    }
+    if (out.length >= n) { out = []; res.saved = true; }
+    res.out = out.length; res.after = n - out.length;
+    return { out, res };
+  }
+  // The presenter's actions: "open" (a new game: the lobby), "round:<id>:<r>" (the next round), "end:<id>:<r>" (close
+  // the round, from the big screen's timer), "final:<id>" (the lottery), "win:<id>" (show the winner), "reset".
+  // Returns the new state.game, null to remove it, or undefined when nothing changes (a double press, an old timer).
+  function gameAct(config, state, word, now = Date.now(), rand = Math.random) {
+    const st = stepAt(config, state.current), slide = st && st.kind === 'slide' ? st.slide : null;
+    if (!slide || slide.type !== 'elimination') return undefined;
+    const rounds = gameRounds(slide), g = state.game, by = (state.responses || {}).game || {};
+    const [what, id, arg] = String(word || '').split(':');
+    if (what === 'reset') return null;
+    if (what === 'open') return g && g.phase === 'lobby' ? undefined : { id: 'g' + now.toString(36), phase: 'lobby', r: -1, at: now };
+    if (!g || id !== g.id) return undefined;
+    // The winner's secret name goes into the game itself: online, a phone only sees its own answers.
+    const crown = k => {
+      const t = Object.keys(by).find(x => gkey(x) === k && by[x] && by[x].id === g.id);
+      return { winner: k, wp: cleanPlayer(t ? by[t].p : null) };
+    };
+    if (what === 'round' && (g.phase === 'lobby' || g.phase === 'result') && Number(arg) === g.r && g.r + 1 < rounds.length) {
+      const alive = g.phase === 'lobby' ? [...new Set(Object.entries(by).filter(([, a]) => a && a.id === g.id).map(([t]) => gkey(t)))].sort() : g.alive;
+      if (alive.length < 2) return undefined;
+      return { ...g, phase: 'play', r: g.r + 1, at: now, alive, out: g.out || {}, hist: g.hist || [], roster: g.roster || alive.length, res: null };
+    }
+    if (what === 'end' && g.phase === 'play' && Number(arg) === g.r) {
+      const { out, res } = gameResolve(slide, g, by, rand);
+      const gone = new Set(out), outMap = { ...(g.out || {}) };
+      out.forEach(k => { outMap[k] = g.r + 1; });
+      const alive = g.alive.filter(k => !gone.has(k));
+      return { ...g, phase: 'result', at: now, alive, out: outMap, res, hist: [...(g.hist || []), { r: g.r, kind: res.kind, before: res.before, after: res.after }], ...(alive.length === 1 ? crown(alive[0]) : {}) };
+    }
+    if (what === 'final' && g.phase === 'result' && g.alive.length > 1) {
+      const winner = g.alive[(rand() * g.alive.length) | 0];
+      // the names on the lottery reel: up to 16, the winner always among them
+      const lotto = shuffle([winner, ...shuffle(g.alive.filter(k => k !== winner), rand).slice(0, 15)], rand);
+      return { ...g, phase: 'final', at: now, ...crown(winner), lotto };
+    }
+    if (what === 'win' && (g.phase === 'final' || (g.phase === 'result' && g.alive.length === 1))) return { ...g, phase: 'done', at: now, ...(g.winner && g.wp ? {} : crown(g.winner || g.alive[0])) };
+    return undefined;
+  }
+  // The presenter's H key on the game: what it does next, and the label for the buttons.
+  function gameNext(s) {
+    const g = s && s.game;
+    if (!g) return null;
+    if (!g.id || g.phase === 'done') return { word: 'open', label: g.id ? 'Play again' : 'Open the game lobby' };
+    if (g.phase === 'lobby') return { word: `round:${g.id}:-1`, label: 'Start round 1', wait: (g.joined || 0) < 2 };
+    if (g.phase === 'play') return { word: `end:${g.id}:${g.r}`, label: 'Close this round now' };
+    if (g.phase === 'final' || g.aliveN === 1) return { word: `win:${g.id}`, label: 'Show the winner' };
+    if (g.r + 1 < g.roundsTotal) return { word: `round:${g.id}:${g.r}`, label: `Start round ${g.r + 2}` };
+    return { word: `final:${g.id}`, label: 'Lottery final' };
+  }
+  // L: straight to the lottery among everyone still in (between rounds)
+  const gameLottery = s => { const g = s && s.game; return g && g.phase === 'result' && g.aliveN > 1 ? { word: `final:${g.id}`, label: 'Lottery final now' } : null; };
+  function gameWinnerCode(state) {
+    const g = state && state.game;
+    if (!g || !g.winner) return '';
+    const tok = Object.keys((state.responses || {}).game || {}).find(t => gkey(t) === g.winner);
+    return tok ? gameCode(tok, g.id) : '';
+  }
+  function gameView(slide, g, byToken) {
+    const rounds = gameRounds(slide), by = byToken || {};
+    const v = { roundsTotal: rounds.length, phase: 'ready' };
+    if (!g || !g.id) return v;
+    const names = {};
+    for (const [t, a] of Object.entries(by)) if (a && a.id === g.id) names[gkey(t)] = cleanPlayer(a.p);
+    Object.assign(v, { id: g.id, phase: g.phase, r: g.r, at: g.at });
+    if (g.phase === 'lobby') {
+      const keys = Object.keys(names).sort();
+      return { ...v, joined: keys.length, list: keys.slice(0, 150).map(k => ({ k, p: names[k] })) };
+    }
+    const r = rounds[g.r], alive = g.alive || [], out = g.out || {};
+    Object.assign(v, {
+      round: r ? pubRound(r) : null, kind: r ? r.kind : '', secs: r ? roundSecs(r) : 0, introMs: GAME_INTRO, roundMs: r ? roundMs(r) : 0,
+      target: r && r.kind === 'clock' ? clockTarget(r) : undefined,
+      alive, aliveN: alive.length, roster: g.roster || alive.length, out, hist: g.hist || [],
+      list: [...alive, ...Object.keys(out)].sort().slice(0, 150).map(k => ({ k, p: names[k] || cleanPlayer(null), out: out[k] || 0 })),
+    });
+    if (g.phase === 'play') {
+      const ans = gameAnswers(g, by);
+      v.answered = alive.filter(k => k in ans).length;
+      if (r && r.kind === 'tap') v.taps = alive.reduce((t, k) => t + (ans[k] || 0), 0);
+    } else v.res = g.res || null;
+    if (g.winner && (g.phase === 'final' || g.phase === 'done')) { v.winner = g.winner; v.wp = names[g.winner] || cleanPlayer(g.wp); v.lotto = (g.lotto || []).map(k => ({ k, p: names[k] || cleanPlayer(null) })); }
+    return v;
   }
 
   // Kudos wall: responses.kudos[token] = { list: [{ id, to, text, kind, ts }] }; the presenter can hide cards.
@@ -319,6 +488,7 @@
       improvements: Q.some(q => q.type === 'rate') ? rateAwards(config, state) : null,
       qa: qaList((state.responses || {}).ask, state.qa),
       kudos: kudosList((state.responses || {}).kudos, state.kudosHidden),
+      game: state.game && state.game.hist ? { rounds: state.game.hist, players: state.game.roster, winner: state.game.phase === 'done' ? playerName(((((state.responses || {}).game) || {})[Object.keys((state.responses || {}).game || {}).find(t => gkey(t) === state.game.winner)] || {}).p) : null } : null,
       tug: state.tug && state.tug.final ? { teams: ((config.show || []).find(st => st.type === 'tug') || {}).teams || ['Debit', 'Credit'], final: state.tug.final } : null,
     };
   }
@@ -347,14 +517,12 @@
     const revealed = !q || !!(state.revealedQ || {})[qi];
     const nextI = nextIndex(config, index), nextStep = nextI !== index ? S[nextI] : null;
     const num = q ? numbering(config, qi) : { group: '', qn: 0, qtotal: 0 };
-    // the screen number within its part: the meeting counts to its own last screen, the February check-in from 1
-    const fe = S.findIndex(st => st.extra), split = fe < 0 ? S.length : fe;
-    const stepNo = step.extra ? index - split + 1 : index + 1, stepTotal = step.extra ? S.length - split : split;
+    const { no: stepNo, total: stepTotal } = partPos(config, index);
     const base = {
       team: config.team, event: config.event, holidayDate: config.holidayDate, countdown: config.countdown,
       reactions: config.reactions, ticker: config.ticker || [],
       index, qi, total: Q.filter(x => groupOf(x) === 'main').length, stepCount: S.length, stepNo, stepTotal, nav: navLabel(config, step),
-      qn: num.qn, qtotal: num.qtotal, group: num.group, extra: step.extra,
+      qn: num.qn, qtotal: num.qtotal, group: num.group, extra: step.extra, part: step.part, partLabel: step.part ? partLabel(config, step.part) : '',
       notes: step.notes || '', next: nextStep ? navLabel(config, nextStep) : '',
       chapters: S.chapters || [], chapter: step.chapter ?? -1,
       revealed,
@@ -376,7 +544,10 @@
       const qa = type === 'qa' ? qaList((state.responses || {}).ask, state.qa) : undefined;
       const tug = type === 'tug' ? tugState((state.responses || {}).tug, state.tug) : undefined;
       const kudos = type === 'kudos' ? kudosList((state.responses || {}).kudos, state.kudosHidden) : undefined;
-      return { ...base, stage: 'slide', slide: step.slide, nominees: aw ? aw.options : nomineesRate, awardCats: isCatAward(aw) ? aw.categories : undefined, qa, tug, kudos, participants,
+      // the elimination game: no correct answers leave before their round is over
+      const game = type === 'elimination' ? gameView(step.slide, state.game, (state.responses || {}).game) : undefined;
+      const slide = game ? { ...step.slide, rounds: gameRounds(step.slide).map(pubRound) } : step.slide;
+      return { ...base, stage: 'slide', slide, game, nominees: aw ? aw.options : nomineesRate, awardCats: isCatAward(aw) ? aw.categories : undefined, qa, tug, kudos, participants,
         ...(presenting ? { presenting: { ...presenting, of: rates.list.length, criteria: rates.criteria } } : {}),
         ...(rates && type === 'awards' ? { awards: rates } : {}),
         ...(type === 'film' ? { film: state.film || null } : {}) };
@@ -403,5 +574,5 @@
     };
   }
 
-  return { norm, clean, analyse, analyseRate, cleanRatings, criteriaOf, isPick, isCatAward, cleanPicks, presentersOf, faceKey, analyseCats, AWARD_STEP_MS, rateList, rateAwards, DEFAULT_CRITERIA, publicState, enter, steps, lastIndex, nextIndex, prevIndex, firstExtra, qiAt, navLabel, numbering, qaList, summary, teamOf, tugState, kudosList, makePlayer, cleanPlayer, playerName, ADJ, NOUN };
+  return { norm, clean, analyse, analyseRate, cleanRatings, criteriaOf, isPick, isCatAward, cleanPicks, presentersOf, faceKey, analyseCats, AWARD_STEP_MS, rateList, rateAwards, DEFAULT_CRITERIA, publicState, enter, steps, lastIndex, nextIndex, prevIndex, firstExtra, firstPart, partPos, partLabel, qiAt, navLabel, numbering, qaList, summary, teamOf, tugState, kudosList, gkey, gameCode, gameRounds, gameResolve, gameAct, gameNext, gameLottery, gameWinnerCode, GAME_INTRO, makePlayer, cleanPlayer, playerName, ADJ, NOUN };
 });
