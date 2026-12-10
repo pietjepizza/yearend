@@ -1612,8 +1612,6 @@
             return `<div class="awd-pb ${won ? 'won' : ''}" title="${esc(c.label)}"><i style="--h:${v == null ? 0 : (v / 5).toFixed(3)}"></i><b>${v == null ? '–' : v.toFixed(1)}</b><span>${esc(c.label)}</span>${icon(c.icon || 'help:target')}</div>`;
           }).join('')}</div>`}
         </div>`).join('');
-      // one celebration, when the last award has landed
-      if (first && j) later(() => { if (!$('awd')) return; confetti.burst('top'); flashLights(); pulse.spike(1); }, 1600 + j * 650);
     }
 
     // ---------- AWARD: three nominees, a secret vote, a drumroll reveal ----------
@@ -1920,10 +1918,7 @@
           later(() => {
             cardsKey = JSON.stringify(latest.counts);
             showAwardResult(latest);
-            slam(wins.length > 1 ? "IT'S A TIE!" : 'WINNER!'); flashLights();
-            $('deck').classList.remove('shake'); void $('deck').offsetWidth; $('deck').classList.add('shake');
-            later(() => { confetti.burst('cannons'); flashLights(); fireworks.start(); }, 500);
-            later(() => fireworks.stop(), 6500);
+            document.querySelectorAll('.aw-card.aw-win').forEach(c => { c.classList.remove('aw-thud'); void c.offsetWidth; c.classList.add('aw-thud'); });
           }, 650);
           return;
         }
@@ -1943,7 +1938,9 @@
       if (kind === 'result') FX.splitWords(b, 45);
       b.classList.remove('in'); void b.offsetWidth; b.classList.add('in');
     }
-    // A badge turns into the award where it stands: "Winner", the prize, a shine, and (live) a burst of sparkles.
+    // A badge turns into the award where it stands: "Winner" and the prize. Live, it lands with one clean impact: the
+    // badge stamps down, a single ripple in the award's colour, a short dip of the card. No confetti, sparkles or
+    // flashing lights: this moment stays professional.
     function winBadge(b, late) {
       if (!b) return;
       if (!b.classList.contains('won')) {
@@ -1953,25 +1950,20 @@
       }
       if (late) return syncWon();
       b.classList.remove('win-in'); void b.offsetWidth; b.classList.add('win-in');
-      const ac = b.style.getPropertyValue('--ac') || '#ffc400';
-      for (let i = 0; i < 16; i++) {
-        const sp = document.createElement('i'), a = (i / 16) * Math.PI * 2 + Math.random() * .3, r = 5 + Math.random() * 6;
-        sp.className = 'aw-spk';
-        sp.style.cssText = `--dx:calc(var(--u) * ${(Math.cos(a) * r * 1.6).toFixed(2)});--dy:calc(var(--u) * ${(Math.sin(a) * r).toFixed(2)});--d:${Math.round(Math.random() * 180)}ms;--s:${(.6 + Math.random() * .8).toFixed(2)};background:${i % 3 ? ac : '#fff'}`;
-        b.appendChild(sp);
-        setTimeout(() => sp.remove(), 1600);
-      }
-      const r = b.getBoundingClientRect();
-      confetti.burst('point', { x: r.left + r.width / 2, y: r.top + r.height / 2 }, [ac, ac, '#ffffff', '#ffffff', '#ffc400']);
+      b.querySelectorAll('.aw-boom').forEach(x => x.remove());
+      const ring = document.createElement('i');
+      ring.className = 'aw-boom'; ring.setAttribute('aria-hidden', 'true');
+      b.appendChild(ring);
+      setTimeout(() => ring.remove(), 1800);
       const card = b.closest('.aw-card');
-      if (card) { card.classList.remove('aw-cheer'); void card.offsetWidth; card.classList.add('aw-cheer'); }
+      if (card) { card.classList.remove('aw-thud'); void card.offsetWidth; card.classList.add('aw-thud'); }
       syncWon();
     }
     function clearCatResult() {
       if (!$('aw')) return;
       $('aw').classList.remove('aw-out');
-      document.querySelectorAll('#aw .aw-hb').forEach(b => { b.classList.remove('won', 'win-in'); b.querySelectorAll('.aw-spk').forEach(x => x.remove()); });
-      document.querySelectorAll('#aw .aw-card').forEach(card => card.classList.remove('aw-gotc', 'aw-cheer', 'aw-win', 'aw-spot'));
+      document.querySelectorAll('#aw .aw-hb').forEach(b => { b.classList.remove('won', 'win-in'); b.querySelectorAll('.aw-boom').forEach(x => x.remove()); });
+      document.querySelectorAll('#aw .aw-card').forEach(card => card.classList.remove('aw-gotc', 'aw-thud', 'aw-win', 'aw-spot'));
       document.querySelectorAll('.aw-cat').forEach(c => c.classList.remove('now', 'done'));
       shownCats.clear();
       if (latest && latest.question && PulseCore.isCatAward(latest.question)) { holdShown = 0; paintHolds(latest); }
@@ -2011,17 +2003,12 @@
         const chip = document.querySelector(`.aw-cat[data-c="${CSS.escape(w.category)}"]`); if (chip) chip.classList.add('done');
         const name = `“${optName(q, w.option)}”`;
         setBanner('result', emphasise(w.tie ? `A tie, so chance decided: the ${w.award} goes to ${name}!` : `The ${w.award} goes to ${name}!`));
-        flashLights(); pulse.spike(1);
         if (j < W.length - 1) later(() => award(j + 1), Math.max(400, t0 + (j + 1) * STEP - Date.now()));
         else later(() => {
           if (!rolling || !$('aw')) return;
           rolling = false;
           cardsKey = JSON.stringify(catWinners(latest).map(x => x.option));
           setBanner('result', emphasise(q.winnerText || 'Congratulations to our award winners!'));
-          slam('CONGRATULATIONS!'); flashLights();
-          $('deck').classList.remove('shake'); void $('deck').offsetWidth; $('deck').classList.add('shake');
-          later(() => { confetti.burst('cannons'); flashLights(); fireworks.start(); }, 500);
-          later(() => fireworks.stop(), 7000);
         }, STEP * .8);
       };
       later(() => award(0), Math.max(0, t0 - Date.now()));
