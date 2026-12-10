@@ -44,7 +44,7 @@
         for (const [qi, a] of Object.entries(v.answers || {})) add(tok, qi, a);
       }
       if (sim) for (const [bot, ans] of Object.entries(sim.answers)) for (const [qi, a] of Object.entries(ans)) add(bot, qi, a);
-      return { current: control.current, revealedQ: control.revealedQ || {}, timerEnd: control.timerEnd || 0, hidden: control.hidden || [], qa: control.qa || DEFAULT.qa, tug: control.tug || null, kudosHidden: control.kudosHidden || [], film: control.film || null, game: control.game || null, responses };
+      return { current: control.current, revealedQ: control.revealedQ || {}, timerEnd: control.timerEnd || 0, hidden: control.hidden || [], qa: control.qa || DEFAULT.qa, tug: control.tug || null, kudosHidden: control.kudosHidden || [], film: control.film || null, game: control.game || null, clock: control.clock || null, responses };
     }
     const publicState = () => {
       const st = stateObj();
@@ -112,13 +112,18 @@
         if (g === undefined) return;
         if (g) c.game = g; else delete c.game;
       }
+      else if (a === 'clock') {
+        const k = Core.clockAct(config, { current: c.current, clock: control.clock || null }, String(word || ''));
+        if (k === undefined) return;
+        if (k) c.clock = k; else delete c.clock;
+      }
       else if (a === 'kudos') {
         const [what, id] = String(word || '').split(':');
         c.kudosHidden = what === 'reset' ? [] : [...new Set([...(c.kudosHidden || []), id])];
       }
       else if (a === 'clear') { const qi = Core.qiAt(config, c.current); if (qi < 0) return; c.cleared[qi] = Date.now(); delete c.revealedQ[qi]; Core.enter(config, c, c.current); if (sim) for (const b of Object.values(sim.answers)) delete b[qi]; }
       else if (a === 'film') c.film = { cmd: String(word || 'toggle').slice(0, 12), at: Date.now() };
-      else if (a === 'reset') { Object.assign(c, DEFAULT, { epoch: 'e' + Date.now().toString(36), rev: c.rev, kudosHidden: [] }); delete c.tug; delete c.film; delete c.game; if (sim) { sim.answers = {}; } }
+      else if (a === 'reset') { Object.assign(c, DEFAULT, { epoch: 'e' + Date.now().toString(36), rev: c.rev, kudosHidden: [] }); delete c.tug; delete c.film; delete c.game; delete c.clock; if (sim) { sim.answers = {}; } }
       else return;
       c.rev = (control.rev || 0) + 1;
       control = c;

@@ -39,8 +39,9 @@
             <span id="nvPos"></span>
             <span class="nv-sp"></span>
             <span id="nvStatus" class="nv-status"></span>
-            <span class="nv-clock" title="Time since you opened this view (click to restart)"><small>Running</small><b id="nvRun">0:00</b></span>
-            <span class="nv-clock"><small>Time</small><b id="nvNow"></b></span>
+            <span class="nv-clock nv-tk" id="nvTk" title="Time since you opened this view (click to restart)"><small id="nvTkK">Running</small><b id="nvRun">0:00</b></span>
+            <span class="nv-clock nv-sch" id="nvSch" hidden title="The meeting against the agenda"><small id="nvSchK"></small><b id="nvSchV"></b></span>
+            <span class="nv-clock nv-wall"><small>Time</small><b id="nvNow"></b></span>
             <button id="nvGuide" class="nv-ghost">Guide</button>
           </header>
           <!-- the controls stay at the top while you scroll, so the phone or laptop works as a clicker -->
@@ -66,10 +67,20 @@
         </div>
       </div>`;
     const $ = id => document.getElementById(id);
-    let latest = null, start = Date.now(), listKey = '';
+    let latest = null, start = Date.now(), listKey = '', clk = null, clockArmed = 0;
     const help = root.PulseHelp ? PulseHelp.mount({ T, getState: () => latest }) : null;
     $('nvGuide').onclick = () => help && help.toggle();
-    document.querySelector('.nv-clock').onclick = () => { start = Date.now(); tick(); };
+    // The timekeeper: the part on the clock and its time left, and the meeting against the agenda. Without a plan
+    // (no minutes in the agenda) it is the old stopwatch since this view opened.
+    $('nvTk').onclick = () => { if (latest && latest.clock) clockKey(); else { start = Date.now(); tick(); } };
+    function clockKey() {
+      const c = latest && latest.clock;
+      if (!c) return;
+      if (latest.chapter < 0) { $('nvStatus').textContent = 'The clock follows the main show'; return; }
+      if (!c.on) { act('clock', 'start'); return; }
+      if (Date.now() - clockArmed > 3000) { clockArmed = Date.now(); $('nvStatus').textContent = 'Press again to restart the clock from this part (on time from here)'; setTimeout(() => { if (Date.now() - clockArmed >= 2900) $('nvStatus').textContent = ''; }, 3000); return; }
+      clockArmed = 0; act('clock', 'restart'); $('nvStatus').textContent = 'Clock restarted';
+    }
 
     function act(a, arg) {
       if (!T.canControl) { $('nvStatus').textContent = T.controlHint || 'Enter the presenter key to control the show'; return; }
@@ -87,9 +98,36 @@
     $('nvList').onclick = e => { const li = e.target.closest('li[data-i]'); if (li) act('goto', Number(li.dataset.i)); };
 
     const two = n => String(n).padStart(2, '0');
+    const mmss = ms => { const t = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(t / 60)}:${two(t % 60)}`; };
+    function tickClock() {
+      const tk = $('nvTk'), sch = $('nvSch'), cv = latest && latest.clock;
+      if (!cv) {
+        // no plan: a stopwatch since this view opened
+        tk.className = 'nv-clock nv-tk'; tk.title = 'Time since you opened this view (click to restart)'; tk.hidden = false; sch.hidden = true;
+        $('nvTkK').textContent = 'Running'; $('nvRun').textContent = mmss(Date.now() - start);
+        return;
+      }
+      const checkin = latest.part === 'checkin', bonus = latest.part === 'bonus';
+      tk.hidden = checkin;
+      if (!cv.on) {
+        tk.className = 'nv-clock nv-tk idle'; tk.title = 'The clock starts by itself when you leave the first screen. Click (or T) to start it now.';
+        $('nvTkK').textContent = 'Clock'; $('nvRun').textContent = 'Start (T)'; sch.hidden = true;
+        return;
+      }
+      const info = PulseCore.clockInfo(cv, Date.now() - (clk ? clk.skew : 0));
+      const left = bonus ? info.hourLeft : info.left, over = left < 0, warn = !over && left < 120000;
+      tk.className = 'nv-clock nv-tk' + (over ? ' over' : warn ? ' warn' : '');
+      tk.title = `${bonus ? 'Time left of the planned meeting' : `Time left for ${info.name} (${cv.mins[info.k]} min planned)`}. Press twice (or T twice) to restart the clock from the part on screen.`;
+      $('nvTkK').textContent = bonus ? 'Planned time' : info.name;
+      $('nvRun').textContent = over ? `+${mmss(-left)} over` : `${mmss(left)} left`;
+      sch.hidden = checkin;
+      const dm = Math.floor(Math.abs(info.delay) / 60000);
+      $('nvSchK').innerHTML = `Meeting ${mmss(info.elapsed)}<span class="nv-of"> of ${cv.total} min</span>`;
+      $('nvSchV').textContent = bonus ? (info.hourLeft < 0 ? `${Math.floor(-info.hourLeft / 60000)} min over` : 'Bonus time') : dm < 1 ? 'On time' : `${dm} min ${info.delay > 0 ? 'behind' : 'ahead'}`;
+      sch.className = 'nv-clock nv-sch' + (!bonus && dm >= 1 ? (info.delay > 0 ? ' behind' : ' ahead') : '');
+    }
     function tick() {
-      const sec = Math.floor((Date.now() - start) / 1000);
-      $('nvRun').textContent = `${Math.floor(sec / 60)}:${two(sec % 60)}`;
+      tickClock();
       const d = new Date();
       $('nvNow').textContent = `${two(d.getHours())}:${two(d.getMinutes())}`;
       if (latest && latest.stage === 'question' && !latest.revealed && latest.timerTotal) liveInfo(latest);
@@ -173,6 +211,8 @@
 
     function render(s) {
       latest = s;
+      clk = s.clock ? { skew: Date.now() - (s.clock.now || Date.now()) } : null;
+      tickClock();
       if (s.stage === 'question') { timerBase = s.timeLeft || 0; timerAt = Date.now(); }
       $('nvPos').textContent = `Screen ${s.stepNo || s.index + 1} of ${s.stepTotal || s.stepCount}${s.extra ? ' · ' + (s.partLabel || 'February check-in') : ''}`;
       $('nvKind').textContent = kindOf(s);
@@ -209,6 +249,7 @@
       else if (['arrowleft', 'pageup'].includes(k)) act('prev');
       else if (k === 'h' && latest && (latest.stage === 'question' || latest.tug || latest.game || (latest.slide && latest.slide.type === 'film'))) act('reveal');
       else if (k === 'l' && latest && latest.game) act('lottery');
+      else if (k === 't') clockKey();
       else if (k === 'enter' && e.target.closest && e.target.closest('li[data-i]')) act('goto', Number(e.target.closest('li[data-i]').dataset.i));
     });
     // a slide loaded from this laptop (in the presenter screen) shows up here straight away

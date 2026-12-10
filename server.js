@@ -28,7 +28,7 @@ const PUBLIC_URL = (process.env.PUBLIC_URL || `http://${lanAddress()}:${PORT}`).
 
 // ---- state -------------------------------------------------------------
 // responses[questionIndex] = { anonymousDeviceToken: { option, word, ts } }. No names are collected.
-const fresh = () => ({ current: 0, revealedQ: {}, timerEnd: 0, responses: {}, hidden: [], qa: { done: [], hidden: [] }, tug: null, kudosHidden: [], game: null });
+const fresh = () => ({ current: 0, revealedQ: {}, timerEnd: 0, responses: {}, hidden: [], qa: { done: [], hidden: [] }, tug: null, kudosHidden: [], game: null, clock: null });
 let state = fresh();
 try { state = { ...state, ...JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')) }; } catch {}
 for (const r of Object.values(state.responses)) for (const a of Object.values(r || {})) delete a.name;
@@ -283,6 +283,11 @@ const server = http.createServer(async (req, res) => {
       const g = Core.gameAct(CONFIG, state, String(url.searchParams.get('word') || ''));
       if (g === undefined) return json(res, 200, { ok: false });
       state.game = g;
+    }
+    else if (action === 'clock') {
+      const c = Core.clockAct(CONFIG, state, String(url.searchParams.get('word') || ''));
+      if (c === undefined) return json(res, 200, { ok: false });
+      state.clock = c;
     }
     else if (action === 'kudos') {
       const [what, id] = String(url.searchParams.get('word') || '').split(':');

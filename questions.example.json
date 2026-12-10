@@ -8,6 +8,7 @@
     "after": "[Text once the date has passed]"
   },
   "timer": 25,
+  "schedule": [10, 15, 10, 20, 15, 20, 10],
   "reactions": [
     "👏",
     "🎉",

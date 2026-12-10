@@ -35,6 +35,7 @@
     <div class="foot">
       <span class="foot-k" id="source"></span>
       <div class="ticker"><div class="ticker-in" id="ticker"></div></div>
+      <span class="tk" id="tk" hidden></span>
       <span class="pager" id="pager"></span>
     </div>
   </div>
@@ -118,6 +119,7 @@
       $('event').textContent = s.event;
       $('holiday').innerHTML = countdownChip(s);
       renderChapters(s);
+      renderClock(s);
       const label = s.stage === 'question' ? (s.question.type === 'award' ? 'Award vote' : s.qtotal < 2 ? (s.group === 'checkin' ? 'Check-in' : s.group === 'ai' ? 'AI warm-up' : 'Poll') : s.group === 'checkin' ? `Check-in ${s.qn} of ${s.qtotal}` : s.group === 'ai' ? `AI ${s.qn} of ${s.qtotal}` : `Q${s.qn} of ${s.qtotal}`) : s.nav || LABELS[s.stage] || '';
       $('pager').textContent = `${s.stepNo || s.index + 1} / ${s.stepTotal || s.stepCount}`;
       $('ctlLabel').textContent = label;
@@ -143,12 +145,49 @@
     let chapKey = '';
     function renderChapters(s) {
       const list = s.chapters || [], cur = s.chapter ?? -1;
-      const key = list.join('|') + ':' + cur + ':' + (s.part || '');
+      // the part on the clock gets an underline that fills up as its planned time is used
+      const tk = s.clock && s.clock.on ? s.clock.k : -1;
+      const key = list.join('|') + ':' + cur + ':' + (s.part || '') + ':' + tk;
       if (key === chapKey) return;
       chapKey = key;
       $('chapters').innerHTML = cur < 0 ? (s.extra ? `<span class="ch on">${esc(s.partLabel || 'February check-in')}</span>` : '')
-        : list.map((n, i) => `<span class="ch ${i < cur ? 'done' : i === cur ? 'on' : ''}" ${i === cur ? 'aria-current="step"' : ''}>${esc(n)}</span>`).join('');
+        : list.map((n, i) => `<span class="ch ${i < cur ? 'done' : i === cur ? 'on' : ''}${i === tk ? ' timed' : ''}" ${i === cur ? 'aria-current="step"' : ''}>${esc(n)}</span>`).join('');
     }
+
+    // ---------- timekeeper ----------
+    // A quiet chip in the footer: the part on the clock and its time left (whole minutes, then m:ss in the last two),
+    // and whether the meeting runs behind or ahead of the agenda. In the bonus part: what is left of the planned time.
+    let clk = null, tkKey = '';
+    const TK_C = 2 * Math.PI * 9;
+    const mmss = ms => { const t = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+    function renderClock(s) {
+      clk = s.clock && s.clock.on && s.part !== 'checkin' ? { cv: s.clock, skew: Date.now() - (s.clock.now || Date.now()), bonus: s.part === 'bonus' } : null;
+      tickClock();
+    }
+    function tickClock() {
+      const el = $('tk'), info = clk && PulseCore.clockInfo(clk.cv, Date.now() - clk.skew);
+      if (!info) { if (!el.hidden) { el.hidden = true; tkKey = ''; } return; }
+      el.hidden = false;
+      const label = clk.bonus ? 'Planned time' : info.name, left = clk.bonus ? info.hourLeft : info.left;
+      const frac = clk.bonus ? info.elapsed / info.total : info.used / info.budget;
+      const over = left < 0, warn = !over && left < 120000;
+      const txt = over ? `${mmss(-left)} over` : warn ? `${mmss(left)} left` : `${Math.ceil(left / 60000)} min left`;
+      const d = clk.bonus ? 0 : info.delay, dm = Math.floor(Math.abs(d) / 60000);
+      const dTxt = dm >= 1 ? `${dm} min ${d > 0 ? 'behind' : 'ahead'}` : '';
+      const key = [label, txt, dTxt, over, warn].join('|');
+      if (key !== tkKey) {
+        tkKey = key;
+        el.className = 'tk' + (over ? ' over' : warn ? ' warn' : '');
+        el.title = clk.bonus ? 'Time left of the planned meeting' : `Time left for this part (${clk.cv.mins[info.k]} min planned)`;
+        el.innerHTML = `<svg class="tk-ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" class="tk-tr"/><circle cx="12" cy="12" r="9" class="tk-pr" stroke-dasharray="${TK_C.toFixed(2)}"/></svg>`
+          + `<span class="tk-n">${esc(label)}</span><span class="tk-l">${txt}</span>${dTxt ? `<span class="tk-d ${d > 0 ? 'behind' : 'ahead'}">${dTxt}</span>` : ''}`;
+      }
+      const pr = el.querySelector('.tk-pr');
+      if (pr) pr.setAttribute('stroke-dashoffset', (TK_C * (1 - Math.min(1, Math.max(0, frac)))).toFixed(2));
+      const ch = document.querySelector('#chapters .ch.timed');
+      if (ch) { ch.style.setProperty('--p', Math.min(1, Math.max(0, clk.bonus ? 1 : frac)).toFixed(4)); ch.classList.toggle('late', !clk.bonus && over); }
+    }
+    setInterval(tickClock, 1000);
 
     function build(s) {
       timers.forEach(clearTimeout); timers = []; gStop();
@@ -3043,7 +3082,7 @@
     function onReact(r) { if (!r) return; FX.floatReaction(r); pulse.spike(.45); if (view === 'finale') flashLights(); }
 
     // ---------- controls ----------
-    let resetArmed = 0, clearArmed = 0;
+    let resetArmed = 0, clearArmed = 0, clockArmed = 0;
     const help = root.PulseHelp ? PulseHelp.mount({ T, getState: () => latest }) : null;
     function control(a) {
       if (a === 'help') { if (help) help.toggle(); return; }
@@ -3063,6 +3102,15 @@
       if (a === 'clear') {
         if (Date.now() - clearArmed > 3000) { clearArmed = Date.now(); FX.toast($('toast'), 'Press C again to clear this question', 2800); return; }
         clearArmed = 0;
+      }
+      if (a === 'clock') {
+        const c = latest && latest.clock;
+        if (!c) { FX.toast($('toast'), 'No timekeeper: give the agenda items their minutes', 2800); return; }
+        if (latest.chapter < 0) { FX.toast($('toast'), 'The clock follows the main show', 2400); return; }
+        if (!c.on) { T.act('clock', 'start'); FX.toast($('toast'), 'Clock started', 1800); return; }
+        if (Date.now() - clockArmed > 3000) { clockArmed = Date.now(); FX.toast($('toast'), 'Press T again to restart the clock from this part', 2800); return; }
+        clockArmed = 0; T.act('clock', 'restart'); FX.toast($('toast'), 'Clock restarted: on time from here', 2200);
+        return;
       }
       T.act(a);
     }
@@ -3085,6 +3133,7 @@
       else if (k === 's') control('snow');
       else if (k === 'u') { control('unhide'); if (latest && latest.qa) T.act('qa', 'reset:'); if (latest && latest.kudos) T.act('kudos', 'reset:'); }
       else if (k === 'c') control('clear');
+      else if (k === 't') control('clock');
       else if (k === 'l' && latest && latest.game) control('lottery');
     });
     addEventListener('resize', () => {

@@ -489,6 +489,7 @@
       qa: qaList((state.responses || {}).ask, state.qa),
       kudos: kudosList((state.responses || {}).kudos, state.kudosHidden),
       game: state.game && state.game.hist ? { rounds: state.game.hist, players: state.game.roster, winner: state.game.phase === 'done' ? playerName(((((state.responses || {}).game) || {})[Object.keys((state.responses || {}).game || {}).find(t => gkey(t) === state.game.winner)] || {}).p) : null } : null,
+      timing: clockTiming(config, state),
       tug: state.tug && state.tug.final ? { teams: ((config.show || []).find(st => st.type === 'tug') || {}).teams || ['Debit', 'Credit'], final: state.tug.final } : null,
     };
   }
@@ -503,10 +504,91 @@
   // Timer: entering an unrevealed question starts a countdown (state.timerEnd); revealedQ marks revealed questions.
   const timerMs = (config, q) => 1000 * (q && q.timer != null ? q.timer : (config.timer || 0));
   function enter(config, state, index, now = Date.now()) {
+    const from = state.current;
     state.current = clampIndex(config, index);
     const qi = qiAt(config, state.current), q = config.questions[qi];
     const revealed = !!(state.revealedQ || {})[qi];
     state.timerEnd = q && !revealed && timerMs(config, q) ? now + timerMs(config, q) : 0;
+    clockMove(config, state, from, now);
+  }
+
+  // ---------- Timekeeper ----------
+  // The plan: minutes per chapter of the main show, taken from the agenda (one item per chapter, in order, with
+  // "10 min" in its time or "minutes": 10), or "schedule": [10, 5, ...] in the content. "timekeeper": false hides it.
+  // state.clock = { t0, at: { [chapter]: ms } }: t0 is when the show started, at[k] when chapter k was first reached.
+  // The clock starts when the show leaves its first screen (or with T). The part on the clock is the furthest chapter
+  // reached, so going back to show something again changes nothing, and a peek ahead of under a minute is forgotten.
+  const PEEK_MS = 60000, planCache = new WeakMap();
+  function plan(config) {
+    if (planCache.has(config)) return planCache.get(config);
+    const names = steps(config).chapters || [];
+    let mins = Array.isArray(config.schedule) ? config.schedule.map(Number) : null;
+    if (!mins) {
+      const ag = (config.show || []).find(st => st && st.type === 'agenda' && Array.isArray(st.items));
+      const m = it => Number(it && it.minutes) || Number((String((it && it.time) || '').match(/(\d+(?:[.,]\d+)?)\s*min/i) || [])[1]?.replace(',', '.'));
+      if (ag && ag.items.length === names.length) mins = ag.items.map(m);
+    }
+    let out = null;
+    if (config.timekeeper !== false && names.length && mins && mins.length === names.length && mins.every(x => x > 0)) {
+      let acc = 0;
+      const starts = mins.map(x => { const st = acc; acc += x; return st; });
+      out = { names, mins, starts, total: acc };
+    }
+    planCache.set(config, out);
+    return out;
+  }
+  // a fresh clock that says "on time" for chapter k right now
+  const clockAt = (p, k, now) => ({ t0: now - p.starts[k] * 60000, at: { [k]: now } });
+  function clockMove(config, state, from, now) {
+    const p = plan(config), ch = stepAt(config, state.current).chapter ?? -1;
+    if (!p || ch < 0) return;
+    if (!state.clock) {
+      if (from === 0 && state.current !== 0) state.clock = clockAt(p, ch, now);
+      return;
+    }
+    const at = { ...state.clock.at };
+    for (const k of Object.keys(at)) if (Number(k) > ch && now - at[k] < PEEK_MS) delete at[k];
+    const top = Math.max(-1, ...Object.keys(at).map(Number));
+    if (ch > top) at[ch] = now;
+    state.clock = { ...state.clock, at };
+  }
+  // The presenter's T: "start" (only when not running), "restart" (on time from the part on screen), "reset".
+  // Returns the new clock, null to remove it, or undefined when nothing changes.
+  function clockAct(config, state, word, now = Date.now()) {
+    const p = plan(config), ch = stepAt(config, state.current).chapter ?? -1;
+    if (!p) return undefined;
+    if (word === 'reset') return null;
+    if (ch < 0) return undefined;
+    if (word === 'start') return state.clock ? undefined : clockAt(p, ch, now);
+    if (word === 'restart') return clockAt(p, ch, now);
+    return undefined;
+  }
+  // What the screens need; they tick it themselves with clockInfo. "now" lets them correct for a clock that is off.
+  function clockView(config, state, now) {
+    const p = plan(config);
+    if (!p) return undefined;
+    const c = state.clock, base = { names: p.names, mins: p.mins, starts: p.starts, total: p.total, now };
+    if (!c || !c.at) return { ...base, on: false };
+    const k = Math.max(...Object.keys(c.at).map(Number));
+    return { ...base, on: true, t0: c.t0, at: c.at, k, start: c.at[k] };
+  }
+  // t: the current time on the state's clock. left < 0 means over; delay > 0 means behind the plan.
+  function clockInfo(cv, t) {
+    if (!cv || !cv.on) return null;
+    const k = cv.k, budget = cv.mins[k] * 60000, used = Math.max(0, t - cv.start), total = cv.total * 60000;
+    const delay = cv.start - (cv.t0 + cv.starts[k] * 60000) + Math.max(0, used - budget);
+    const elapsed = Math.max(0, t - cv.t0);
+    return { k, name: cv.names[k], budget, used, left: budget - used, delay, elapsed, total, hourLeft: total - elapsed };
+  }
+  // how long each part really took, for the results download
+  function clockTiming(config, state, now = Date.now()) {
+    const p = plan(config), c = state.clock;
+    if (!p || !c || !c.at) return null;
+    const ks = Object.keys(c.at).map(Number).sort((a, b) => a - b);
+    return { total: p.total, started: c.t0, parts: p.names.map((name, k) => {
+      const i = ks.indexOf(k), end = i < 0 ? null : i + 1 < ks.length ? c.at[ks[i + 1]] : now;
+      return { name, planned: p.mins[k], actual: i < 0 ? null : Math.round((end - c.at[k]) / 6000) / 10 };
+    }) };
   }
 
   function publicState(config, state, extra = {}) {
@@ -525,7 +607,7 @@
       qn: num.qn, qtotal: num.qtotal, group: num.group, extra: step.extra, part: step.part, partLabel: step.part ? partLabel(config, step.part) : '',
       notes: step.notes || '', next: nextStep ? navLabel(config, nextStep) : '',
       chapters: S.chapters || [], chapter: step.chapter ?? -1,
-      revealed,
+      revealed, clock: clockView(config, state, now),
       timeLeft: q && !revealed && state.timerEnd ? Math.max(0, state.timerEnd - now) : 0,
       timerTotal: timerMs(config, q),
       ...extra,
@@ -574,5 +656,5 @@
     };
   }
 
-  return { norm, clean, analyse, analyseRate, cleanRatings, criteriaOf, isPick, isCatAward, cleanPicks, presentersOf, faceKey, analyseCats, AWARD_STEP_MS, rateList, rateAwards, DEFAULT_CRITERIA, publicState, enter, steps, lastIndex, nextIndex, prevIndex, firstExtra, firstPart, partPos, partLabel, qiAt, navLabel, numbering, qaList, summary, teamOf, tugState, kudosList, gkey, gameCode, gameRounds, gameResolve, gameAct, gameNext, gameLottery, gameWinnerCode, GAME_INTRO, makePlayer, cleanPlayer, playerName, ADJ, NOUN };
+  return { norm, clean, analyse, analyseRate, cleanRatings, criteriaOf, isPick, isCatAward, cleanPicks, presentersOf, faceKey, analyseCats, AWARD_STEP_MS, rateList, rateAwards, DEFAULT_CRITERIA, publicState, enter, clockAct, clockInfo, clockPlan: plan, steps, lastIndex, nextIndex, prevIndex, firstExtra, firstPart, partPos, partLabel, qiAt, navLabel, numbering, qaList, summary, teamOf, tugState, kudosList, gkey, gameCode, gameRounds, gameResolve, gameAct, gameNext, gameLottery, gameWinnerCode, GAME_INTRO, makePlayer, cleanPlayer, playerName, ADJ, NOUN };
 });
