@@ -137,8 +137,9 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
       if (!T.config && T.loadConfig) await T.loadConfig();
       const s = getState() || {};
       const list = placeholders(T.config);
-      const inCheckin = s.part === 'checkin', inBonus = s.part === 'bonus';
+      const inCheckin = s.part === 'checkin', inBonus = s.part === 'bonus', inBackup = s.part === 'backup';
       const hasBonus = !!(T.config && PulseCore.firstPart(T.config, 'bonus') >= 0);
+      const hasBackup = !!(T.config && PulseCore.firstPart(T.config, 'backup') >= 0);
       el.innerHTML = `
         <div class="help-card">
           <div class="help-head"><h2 id="helpTitle">Presenter guide</h2><button class="help-x" data-h="close" aria-label="Close the guide">✕</button></div>
@@ -189,10 +190,11 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
                 ${T.notesUrl ? '<button data-h="notes">Open presenter view</button>' : ''}
                 ${T.summary ? '<button data-h="export">Download results</button>' : ''}
                 ${hasBonus ? `<button data-h="bonus">${inBonus ? 'Back to the finale' : 'Go to the bonus game'}</button>` : ''}
+                ${hasBackup ? `<button data-h="backup">${inBackup ? 'Back to the finale' : 'Go to the backup slides'}</button>` : ''}
                 ${T.config && PulseCore.firstPart(T.config, 'checkin') >= 0 ? `<button data-h="checkin">${inCheckin ? 'Back to the meeting' : 'Go to the February check-in'}</button>` : ''}
                 ${T.lock ? '<button data-h="lock">Lock this screen</button>' : ''}
               </div>
-              <p class="help-note">${hasBonus ? 'The bonus game and the' : 'The'} February check-in use the same QR code. They sit after the finale, so <i>Next</i> never runs into them by accident.</p>
+              <p class="help-note">${hasBonus ? 'The bonus game and the' : 'The'} February check-in use the same QR code. ${hasBackup ? 'They and the backup slides' : 'They'} sit after the finale, so <i>Next</i> never runs into them by accident.</p>
               <h3>Content check</h3>
               ${list == null ? '<p class="help-note">Available once the content is loaded.</p>'
                 : !list.length ? '<p class="help-ok">✓ Everything is filled in.</p>'
@@ -226,12 +228,12 @@ ${qa ? `<section><div class="k">Q&amp;A · ${sum.qa.length} question${sum.qa.len
         T.act('goto', s.part === 'checkin' ? 0 : PulseCore.firstPart(T.config, 'checkin'));
         api.close();
       }
-      else if (h === 'bonus') {
+      else if (h === 'bonus' || h === 'backup') {
         // back: the last screen of the meeting (the finale)
         const s = getState() || {}, S = PulseCore.steps(T.config);
         let end = S.length - 1;
         while (end > 0 && S[end].part) end--;
-        T.act('goto', s.part === 'bonus' ? end : PulseCore.firstPart(T.config, 'bonus'));
+        T.act('goto', s.part === h ? end : PulseCore.firstPart(T.config, h));
         api.close();
       }
     });

@@ -74,10 +74,11 @@
   // state.current is a position in this list; answers, reveals and clears are keyed by question index (qi).
   const SPECIAL = ['lobby', 'recap', 'roadmap', 'finale'];
   // Parts of the show: the meeting itself (part ''), and parts after it that "next" never runs into, each numbered
-  // from 1: "extra": true is the February check-in, "part": "bonus" a backup game. A step leaves the meeting's count
+  // from 1: "extra": true is the February check-in, "part": "bonus" a backup game, "part": "backup" spare slides
+  // (an alternative timeline, for example). A step leaves the meeting's count
   // by getting a part; remove the part (and move the step) to make it a normal screen of the meeting.
   const partOf = st => st && st.part ? String(st.part).slice(0, 24) : st && st.extra ? 'checkin' : '';
-  const PART_LABELS = { checkin: 'February check-in', bonus: 'Bonus game' };
+  const PART_LABELS = { checkin: 'February check-in', bonus: 'Bonus game', backup: 'Backup slides' };
   const partLabel = (config, part) => (config && config.parts && config.parts[part]) || PART_LABELS[part] || part;
   const cache = new WeakMap();
   function steps(config) {
@@ -88,7 +89,7 @@
     const list = Array.isArray(config.show)
       ? config.show.map(st => ({
         ...(st.type === 'question' ? { kind: 'question', qi: st.question in byId ? byId[st.question] : Number(st.question) }
-          : SPECIAL.includes(st.type) ? { kind: st.type }
+          : SPECIAL.includes(st.type) ? { kind: st.type, ...(st.type === 'roadmap' && st.style ? { style: String(st.style) } : {}) }
           : { kind: 'slide', slide: st }),
         nav: st.nav, notes: st.notes || '', part: partOf(st), extra: !!partOf(st),
       }))
@@ -636,7 +637,9 @@
     }
     if (step.kind !== 'question') {
       const items = Q.map((q, i) => groupOf(q) !== 'main' ? null : ({ title: q.title, options: q.options, pledge: q.pledge, ...analyse(q, state.responses[i], state.hidden) })).filter(Boolean);
-      return { ...base, stage: step.kind, recap: config.recap || {}, roadmap: config.roadmap || {}, finale: config.finale || {}, items, participants };
+      // a timeline step can show the same roadmap in another style ("style" on the step), to compare or swap the two
+      const roadmap = step.style ? { ...(config.roadmap || {}), style: step.style } : config.roadmap || {};
+      return { ...base, stage: step.kind, recap: config.recap || {}, roadmap, finale: config.finale || {}, items, participants };
     }
     const ci = q.compareWith ? Q.findIndex(x => x.id === q.compareWith) : -1;
     if (isCatAward(q)) {

@@ -355,6 +355,13 @@
       "notes": "A spare game after the finale: Next never runs into it. Open it from the presenter view or the guide. H opens the lobby, H starts each round, L skips to the lottery. The winner shows the check code on their phone: it must match the code here."
     },
     {
+      "type": "roadmap",
+      "style": "chevron",
+      "part": "backup",
+      "nav": "Timeline (alternative)",
+      "notes": "The same timeline in another look, to compare with the Timeline slide."
+    },
+    {
       "type": "section",
       "extra": true,
       "nav": "Check-in",

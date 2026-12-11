@@ -837,7 +837,45 @@ body.gm-winner #confetti { z-index: 0; } /* the winner's check code must stay re
 .gt-peak { position: absolute; width: 0; height: 0; animation: fadein .5s ease both 2.4s; }
 .gt-peak::before { content: ''; position: absolute; left: calc(var(--u) * -.35); top: calc(var(--u) * -.35); width: calc(var(--u) * .7); height: calc(var(--u) * .7); border-radius: 50%; background: var(--gold); }
 .gt-peak span { position: absolute; left: 0; bottom: calc(var(--u) * .6); transform: translateX(-50%); white-space: nowrap; font-weight: 600; font-size: calc(var(--u) * .92); color: var(--gold); text-shadow: 0 0 4px #110b6e, 0 0 8px #110b6e; }
-.gt.done * { animation: none !important; }
+.gt.gt-done * { animation: none !important; }
+
+/* ROADMAP style "chevron": a row of arrows (half a month each) that turn gold with the workload, the key dates as cards beneath */
+.road-box.cv { overflow: hidden; --cs: 1; }
+.cv-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cv-arrow { fill: rgba(255, 255, 255, .075); stroke: rgba(255, 255, 255, .16); stroke-width: 1; animation: cvin .5s var(--ease) both calc(.1s + var(--k) * .12s); }
+.cv-heat { fill: url(#cvGlow); opacity: var(--h); animation: cvheat .9s ease both calc(.9s + var(--k) * .12s); }
+.cv-head { position: absolute; display: flex; align-items: center; justify-content: center; gap: .5em; font-family: var(--display); white-space: nowrap; text-shadow: 0 1px 3px rgba(7, 6, 47, .7); animation: cvin .5s var(--ease) both calc(.1s + var(--k) * .12s); }
+.cv-head b { font-weight: 700; font-size: calc(var(--u) * 1.35); letter-spacing: .08em; text-transform: uppercase; }
+.cv-head span { font-weight: 500; font-size: calc(var(--u) * 1.15); color: var(--fg-2); }
+.cv-pin-line { stroke: rgba(255, 255, 255, .7); stroke-width: 2; animation: fadein .5s ease both 1.4s; }
+.cv-pin-line.key { stroke: var(--gold); stroke-width: 3; }
+.cv-pin { position: absolute; top: 0; white-space: nowrap; font-weight: 600; font-size: calc(var(--u) * 1); line-height: 1.2; animation: fadein .5s ease both 1.4s; }
+.cv-pin.key { color: var(--gold); }
+.cv-bracket { fill: none; stroke: var(--gold); stroke-width: 2; opacity: .75; stroke-dasharray: 1; animation: gtdraw .9s ease both 1.6s; }
+.cv-cols { position: absolute; left: 0; right: 0; bottom: 0; display: flex; }
+.cv-col { flex: none; display: flex; flex-direction: column; gap: calc(var(--u) * .65 * var(--cs)); height: 100%; overflow: hidden; padding: 0 calc(var(--u) * .45); }
+.cv-col:first-child { padding-left: 0; }
+.cv-col:last-child { padding-right: 0; }
+.cv-card { flex: none; padding: calc(var(--u) * .6 * var(--cs)) calc(var(--u) * .9 * var(--cs)) calc(var(--u) * .75 * var(--cs)); border-radius: calc(var(--r) * .55); background: rgba(255, 255, 255, .075); border: 1px solid rgba(255, 255, 255, .12); border-left: calc(var(--u) * .32) solid var(--c, var(--sky)); animation: cvcard .55s var(--ease) both var(--d); }
+.cv-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: .7em; min-width: 0; }
+.cv-when { flex: none; font-weight: 600; font-size: calc(var(--u) * 1 * var(--cs)); color: var(--ice); white-space: nowrap; }
+.cv-ws { margin-left: auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--display); font-weight: 600; font-size: calc(var(--u) * .78 * var(--cs)); letter-spacing: .08em; text-transform: uppercase; color: var(--c, var(--fg-3)); }
+.cv-card b { display: block; margin-top: .25em; font-family: var(--display); font-weight: 600; font-size: calc(var(--u) * 1.3 * var(--cs)); line-height: 1.15; }
+.cv-card.cv-key { border-color: rgba(255, 196, 0, .4); border-left-color: var(--gold); }
+.cv-card.cv-key b, .cv-card.cv-key .cv-when { color: var(--gold); }
+.cv-card.cv-hero { background: linear-gradient(135deg, rgba(255, 196, 0, .22), rgba(255, 196, 0, .06)); box-shadow: 0 0 calc(var(--u) * 2.2) rgba(255, 196, 0, .22); }
+.cv-card.cv-hero b { font-size: calc(var(--u) * 1.65 * var(--cs)); }
+.cv-card.cv-fade { background: linear-gradient(180deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .015)); border-top-style: dashed; border-right-style: dashed; border-bottom-style: dashed; }
+.cv-card.cv-hol { background: none; border: 1px dashed rgba(255, 255, 255, .25); }
+.cv-hol b { font-weight: 500; color: var(--fg-2); }
+.cv-hol .cv-when { color: var(--fg-3); }
+.cv-hol .cv-ws { color: var(--ice); line-height: 0; }
+.cv-hol .cv-ws svg { width: calc(var(--u) * 1.5); height: calc(var(--u) * 1.5); }
+@keyframes cvin { from { opacity: 0; transform: translateX(calc(var(--u) * -1.5)); } }
+@keyframes cvheat { from { opacity: 0; } }
+@keyframes cvcard { from { opacity: 0; transform: translateY(calc(var(--u) * .8)); } }
+.cv.cv-done * { animation: none !important; }
+.cv.cv-fit, .cv.cv-fit * { transition: none !important; }
 
 /* ---------- Improvement Award: nominee cards, secret vote, drumroll reveal ---------- */
 .aw { flex: 1; display: flex; flex-direction: column; gap: calc(var(--u) * 1.4); min-height: 0; }

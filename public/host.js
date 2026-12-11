@@ -127,7 +127,7 @@
       $('ctlReveal').textContent = s.game ? (PulseCore.gameNext(s) || {}).label || '' : s.tug ? (s.tug.phase === 'done' ? 'Rematch' : 'Start the tug of war') : s.revealed ? 'Hide results' : 'Reveal now';
       if (meta.pop) { pulse.spike(1); flashLights(); }
 
-      const v = s.stage === 'question' || s.stage === 'slide' ? s.stage + s.index : s.stage;
+      const v = s.stage + s.index;   // every screen builds afresh (two timelines in a row, for example)
       if (v !== view) {
         const first = view === null;
         view = v;
@@ -158,7 +158,7 @@
     // next segments in amber (behind); a gap before it means ahead. The words are only in the presenter view.
     let clk = null, tkKey = '';
     function renderClock(s) {
-      clk = s.clock && s.clock.on && s.part !== 'checkin' ? { cv: s.clock, skew: Date.now() - (s.clock.now || Date.now()), bonus: s.part === 'bonus' } : null;
+      clk = s.clock && s.clock.on && s.part !== 'checkin' ? { cv: s.clock, skew: Date.now() - (s.clock.now || Date.now()), bonus: !!s.part } : null;   // after the meeting: the whole bar
       tickClock();
     }
     function tickClock() {
@@ -2366,7 +2366,8 @@
     function buildRoadmap(s) {
       const R = s.roadmap || {};
       const head = `${bouncy(R.title || 'The road ahead', 'mid')}<p class="sub">${esc(R.subtitle || '')}</p>`;
-      $('titleblock').innerHTML = R.style === 'road' ? head : (!R.style || R.style === 'gantt') ? `
+      const statsHead = !R.style || R.style === 'gantt' || R.style === 'chevron';   // these two styles show the numbers beside the title
+      $('titleblock').innerHTML = R.style === 'road' ? head : statsHead ? `
         <div class="pk-head">
           <div>${head}</div>
           <div class="gt-stats st" style="--i:1" id="gtStats"></div>
@@ -2381,8 +2382,7 @@
         </div>`;
       $('content').innerHTML = `<div class="card roadmap st" style="--i:0"><div class="road-box" id="road"></div></div>`;
       $('source').textContent = R.source || 'Next few months';
-      const gantt = !R.style || R.style === 'gantt';
-      $('ticker').innerHTML = gantt ? '' : (R.steps || []).map(st => `<span>${esc(st.label)}: ${esc(st.when || '')}</span>`).join('');
+      $('ticker').innerHTML = statsHead ? '' : (R.steps || []).map(st => `<span>${esc(st.label)}: ${esc(st.when || '')}</span>`).join('');
       requestAnimationFrame(() => drawRoadmap(R));
     }
     function drawRoad(R) {
@@ -2782,26 +2782,17 @@
     // Thin flat bars on a month axis, three quiet markers (today, the holiday break, the gold cutover), and one workload
     // line underneath. On entry the bars grow in from left to right and the workload line draws along. H skips to the end.
     const fmtDay = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-    function drawGantt(R) {
-      const box = $('road'), rows = (R && R.rows) || [];
-      skipRoad = null;
-      if (!box || !rows.length || !R.start || !R.end) return;
-      const W = box.clientWidth, H = box.clientHeight, u = U();
+    // An item's dates as text: "17 Dec", "17–18 Dec" or "29 Jan – 1 Feb" (end dates are inclusive)
+    const fmtSpan = it => {
+      const a = new Date(it.a), b = new Date(it.b - DAY);
+      if (it.type === 'milestone' || it.b - it.a <= DAY) return fmtDay(it.a);
+      return a.getMonth() === b.getMonth() ? `${a.getDate()}–${fmtDay(b)}` : `${fmtDay(a)} – ${fmtDay(b)}`;
+    };
+    // What both timeline styles (gantt and chevron) read from the roadmap: its items, days off, and the team workload,
+    // where every active workstream adds its weight and the holiday break damps it, plus the peak weeks around the peak.
+    function roadModel(R) {
       const cl = (v, a, b) => Math.max(a, Math.min(b, v));
-      const t0 = day(R.start), t1 = day(R.end), span = t1 - t0;
-      const cx0 = u * 11, cx1 = W - u * 1;
-      const X = t => cx0 + (cl(t, t0, t1) - t0) / span * (cx1 - cx0);
-      const sweep = x => (.25 + 1.6 * (x - cx0) / (cx1 - cx0)).toFixed(2) + 's';   // entry delay: left to right
-      const headH = u * 4.4, gap = u * 1.6, loadH = Math.max(u * 6.5, H * .22);
-      const rowH = cl((H - headH - gap - loadH) / rows.length, u * 3.8, u * 5.4);
-      const rowsTop = headH, rowsBot = headH + rowH * rows.length;
-      const loadTop = rowsBot + gap, loadBot = H - u * .4;
-      const ly0 = loadTop + u * 1.6, ly1 = loadBot;
-      const yOf = v => ly1 - v / 100 * (ly1 - ly0);
-      const barY = ri => rowsTop + rowH * ri + rowH * .5;   // centre line of a row's bars
-      const barH = u * .85;
-
-      // ---- the workload: every active workstream adds its weight, the holiday break damps it ----
+      const t0 = day(R.start), t1 = day(R.end), rows = R.rows || [];
       const items = rows.flatMap((r, ri) => (r.items || []).map(it => {
         const a = day(it.start || it.date), b = (it.end ? day(it.end) : a) + DAY;   // end dates are inclusive
         return { ...it, ri, a, b, mid: (a + b) / 2 };
@@ -2824,45 +2815,66 @@
       const raw = days.map(t => rawAt(t + DAY / 2));
       const sm = raw.map((_, k) => { let s = 0, ws = 0; for (let j = -4; j <= 4; j++) { const w = Math.exp(-(j * j) / 6); s += raw[cl(k + j, 0, raw.length - 1)] * w; ws += w; } return s / ws; });
       const top = Math.max(...sm), vals = sm.map(v => v / top * 100);
-      const curve = smoothCurve(days.map(X), vals);
-      const pts = [];
-      for (let x = cx0; x < cx1; x += 3) pts.push([x, yOf(curve(x))]);
-      pts.push([cx1, yOf(curve(cx1))]);
-      const line = pts.map(([x, y], k) => `${k ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
-      const peakT = days[vals.indexOf(100)];
       // the peak weeks: the stretch around the peak where the workload stays high
       const pk = vals.indexOf(100), thr = R.peakZone ?? 55;
       let z0 = pk, z1 = pk;
       while (z0 > 0 && vals[z0 - 1] >= thr) z0--;
       while (z1 < vals.length - 1 && vals[z1 + 1] >= thr) z1++;
-      const zone = { a: days[z0], b: days[z1] + DAY };
-
-      // ---- the numbers beside the title: how much, how soon, who ----
       const keyMs = items.find(it => it.key && it.type === 'milestone');
-      const todayT = R.today ? day(R.today) : new Date(new Date().toDateString()).getTime();
-      const weeks = keyMs ? Math.round((keyMs.a - todayT) / (7 * DAY)) : 0;
-      const stats = (R.stats || [{ value: '{items}', label: 'key moments' }, { value: '{weeks}', label: `weeks to ${keyMs ? keyMs.label.split(' ')[0].toLowerCase() : 'go'}` }, { value: '1', label: 'team' }])
-        .map(st => ({ ...st, value: String(st.value).replace('{items}', items.length).replace('{weeks}', weeks) }))
+      const today = R.today ? day(R.today) : new Date(new Date().toDateString()).getTime();
+      return { t0, t1, rows, items, hols, days, vals, peakT: days[pk], zone: { a: days[z0], b: days[z1] + DAY }, keyMs, today };
+    }
+    // the numbers beside the title: how much, how soon, who
+    function roadStats(R, M) {
+      const el = $('gtStats');
+      if (!el) return;
+      const weeks = M.keyMs ? Math.round((M.keyMs.a - M.today) / (7 * DAY)) : 0;
+      const stats = (R.stats || [{ value: '{items}', label: 'key moments' }, { value: '{weeks}', label: `weeks to ${M.keyMs ? M.keyMs.label.split(' ')[0].toLowerCase() : 'go'}` }, { value: '1', label: 'team' }])
+        .map(st => ({ ...st, value: String(st.value).replace('{items}', M.items.length).replace('{weeks}', weeks) }))
         .filter(st => !/^-|^0$/.test(st.value));
-      if ($('gtStats')) $('gtStats').innerHTML = stats.map((st, k) => `<div style="--k:${k}"><b data-v="0">${esc(st.value)}</b><span>${esc(st.label)}</span></div>`).join('');
-      if ($('gtStats')) $('gtStats').querySelectorAll('b').forEach((el, k) => { const v = Number(el.textContent); if (v > 1) { el.textContent = '0'; later(() => FX.tween(el, v, x => Math.round(x), 1200), 500 + k * 200); } });
+      el.innerHTML = stats.map((st, k) => `<div style="--k:${k}"><b data-v="0">${esc(st.value)}</b><span>${esc(st.label)}</span></div>`).join('');
+      el.querySelectorAll('b').forEach((b, k) => { const v = Number(b.textContent); if (v > 1) { b.textContent = '0'; later(() => FX.tween(b, v, x => Math.round(x), 1200), 500 + k * 200); } });
+    }
+    function drawGantt(R) {
+      const box = $('road'), rows = (R && R.rows) || [];
+      skipRoad = null;
+      if (!box || !rows.length || !R.start || !R.end) return;
+      const W = box.clientWidth, H = box.clientHeight, u = U();
+      const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+      const t0 = day(R.start), t1 = day(R.end), span = t1 - t0;
+      const cx0 = u * 11, cx1 = W - u * 1;
+      const X = t => cx0 + (cl(t, t0, t1) - t0) / span * (cx1 - cx0);
+      const sweep = x => (.25 + 1.6 * (x - cx0) / (cx1 - cx0)).toFixed(2) + 's';   // entry delay: left to right
+      const headH = u * 4.4, gap = u * 1.6, loadH = Math.max(u * 6.5, H * .22);
+      const rowH = cl((H - headH - gap - loadH) / rows.length, u * 3.8, u * 5.4);
+      const rowsTop = headH, rowsBot = headH + rowH * rows.length;
+      const loadTop = rowsBot + gap, loadBot = H - u * .4;
+      const ly0 = loadTop + u * 1.6, ly1 = loadBot;
+      const yOf = v => ly1 - v / 100 * (ly1 - ly0);
+      const barY = ri => rowsTop + rowH * ri + rowH * .5;   // centre line of a row's bars
+      const barH = u * .85;
+
+      // ---- the workload (shared with the chevron style) ----
+      const M = roadModel(R), { items, hols, days, vals, zone, peakT } = M;
+      const curve = smoothCurve(days.map(X), vals);
+      const pts = [];
+      for (let x = cx0; x < cx1; x += 3) pts.push([x, yOf(curve(x))]);
+      pts.push([cx1, yOf(curve(cx1))]);
+      const line = pts.map(([x, y], k) => `${k ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+
+      roadStats(R, M);
 
       // ---- grid and markers ----
       const months = [];
       for (let m = new Date(t0); m.getTime() < t1; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) months.push(Math.max(t0, new Date(m.getFullYear(), m.getMonth(), 1).getTime()));
-      const today = R.today ? day(R.today) : new Date(new Date().toDateString()).getTime();
-      const when = it => {
-        const a = new Date(it.a), b = new Date(it.b - DAY);
-        if (it.type === 'milestone' || it.b - it.a <= DAY) return fmtDay(it.a);
-        return a.getMonth() === b.getMonth() ? `${a.getDate()}–${fmtDay(b)}` : `${fmtDay(a)} – ${fmtDay(b)}`;
-      };
+      const today = M.today, when = fmtSpan;
       const marks = [];
       if (today >= t0 && today <= t1) marks.push({ cls: 'today', x: X(today), text: 'Today' });
       hols.forEach(h => marks.push({ cls: 'hol', x: (X(h.a) + X(h.b)) / 2, text: h.label || 'Holiday' }));
       marks.sort((p, q) => p.x - q.x);
       items.forEach(it => { if (it.key && it.type === 'milestone') marks.push({ cls: 'key', x: X(it.mid), text: `${it.label} · ${it.when || when(it)}` }); });
       box.classList.add('gt');
-      box.classList.remove('done');
+      box.classList.remove('gt-done');
       box.innerHTML = `
         <svg class="gt-svg" viewBox="0 0 ${W} ${H}" aria-hidden="true">
           <defs>
@@ -2942,12 +2954,110 @@
         el.style.left = left + 'px';
         edge = left + w;
       });
-      const done = () => box.classList.add('done');
+      const done = () => box.classList.add('gt-done');
       skipRoad = done;
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) done();
     }
 
-    const drawRoadmap = R => ({ road: drawRoad, peak: drawPeak }[(R && R.style)] || drawGantt)(R || {});
+    // ---------- ROADMAP style "chevron": the weeks ahead as a row of arrows, with the key dates as cards beneath ----------
+    // Each arrow is half a month (a whole month for a long timeline) and turns gold as the workload builds. A white pin marks
+    // today, a gold pin the key milestone, a gold bracket the peak weeks. Each card gives the date, what happens and its
+    // workstream (in that workstream's colour; a row's "color" overrides it). Same data as the gantt style: only the look differs.
+    const WS_COLORS = ['#7cc4ff', '#39c08f', '#ff8fb1', '#9f86ff', '#8fd3ff', '#d9b8ff'];
+    function drawChevron(R) {
+      const box = $('road');
+      skipRoad = null;
+      if (!box || !(R.rows || []).length || !R.start || !R.end) return;
+      const M = roadModel(R), u = U(), W = box.clientWidth, H = box.clientHeight;
+      roadStats(R, M);
+      // the periods: half months, or whole months for a timeline longer than four months
+      const whole = M.t1 - M.t0 > 120 * DAY, periods = [];
+      for (let a = M.t0; a <= M.t1;) {
+        const d = new Date(a), y = d.getFullYear(), m = d.getMonth();
+        const mid = new Date(y, m, 16).getTime(), next = new Date(y, m + 1, 1).getTime();
+        const b = whole || a >= mid ? next : mid;
+        periods.push({ a, b: Math.min(b, M.t1 + DAY), cards: [] });
+        a = b;
+      }
+      const at = t => periods.findIndex(p => t >= p.a && t < p.b);
+      // every item goes to the period it starts in (one that started before the timeline goes to the first)
+      M.items.forEach(it => { const k = at(it.a); if (k >= 0) periods[k].cards.push({ it, t: it.a }); else if (it.a < M.t0 && it.b > M.t0) periods[0].cards.push({ it, t: M.t0 }); });
+      M.hols.forEach(h => { const k = at(h.a); if (k >= 0) periods[k].cards.push({ hol: h, t: h.a }); });
+      while (periods.length > 1 && !periods[periods.length - 1].cards.length) periods.pop();
+      const n = periods.length, colW = W / n, end = periods[n - 1].b;
+      periods.forEach((p, k) => {
+        p.cards.sort((x, y) => x.t - y.t || (y.it && y.it.key ? 1 : 0) - (x.it && x.it.key ? 1 : 0));
+        let s = 0, c = 0;
+        M.days.forEach((t, j) => { if (t >= p.a && t < p.b) { s += M.vals[j]; c++; } });
+        p.load = c ? s / c : 0;
+        const a = new Date(p.a), z = new Date(p.b - DAY), mon = a.toLocaleDateString('en-GB', { month: whole ? 'long' : 'short' });
+        p.name = mon;
+        p.range = whole ? '' : `${a.getDate()}–${z.getDate()}`;
+      });
+      // a date's place along the arrows (each arrow covers its own period)
+      const xAt = t => { const k = Math.max(0, Math.min(n - 1, at(t) < 0 ? (t < M.t0 ? 0 : n - 1) : at(t))), p = periods[k]; return k * colW + Math.max(0, Math.min(1, (t - p.a) / (p.b - p.a))) * colW; };
+      const pinH = u * 2.4, bandH = u * 3.2, brH = u * 2.2, bandTop = pinH, bandBot = pinH + bandH, notch = Math.min(u * 1.2, colW * .12), g = u * .35;
+      const arrow = k => {
+        const x0 = k * colW + (k ? g / 2 : 0), x1 = (k + 1) * colW - g / 2, ym = (bandTop + bandBot) / 2;
+        return [[x0, bandTop], [x1 - notch, bandTop], [x1, ym], [x1 - notch, bandBot], [x0, bandBot], ...(k ? [[x0 + notch, ym]] : [])].map(q => q.map(v => v.toFixed(1)).join(',')).join(' ');
+      };
+      const pins = [];
+      if (M.today >= M.t0 && M.today < end) pins.push({ cls: 'today', x: xAt(M.today), text: 'Today' });
+      if (M.keyMs && M.keyMs.a < end) pins.push({ cls: 'key', x: xAt(M.keyMs.a), text: `${M.keyMs.label} · ${M.keyMs.when || fmtSpan(M.keyMs)}` });
+      const zx0 = xAt(M.zone.a), zx1 = Math.max(zx0 + u * 2, xAt(M.zone.b));
+      const color = it => (M.rows[it.ri] && M.rows[it.ri].color) || WS_COLORS[it.ri % WS_COLORS.length];
+      const card = (c, k, j) => {
+        const d = `--d:${(.55 + k * .14 + j * .09).toFixed(2)}s`;
+        if (c.hol) return `<div class="cv-card cv-hol" style="${d}"><div class="cv-top"><span class="cv-when">${esc(fmtSpan({ ...c.hol, type: 'bar' }))}</span><span class="cv-ws">${icon('help:snow')}</span></div><b>${esc(c.hol.label || 'Holiday')}</b></div>`;
+        const it = c.it, ws = (M.rows[it.ri] && M.rows[it.ri].label) || '';
+        return `<div class="cv-card ${it.key ? 'cv-key' : ''} ${it.key && it.type === 'milestone' ? 'cv-hero' : ''} ${it.fade ? 'cv-fade' : ''}" style="--c:${color(it)};${d}">
+          <div class="cv-top"><span class="cv-when">${esc(it.when || fmtSpan(it))}</span><span class="cv-ws">${esc(ws)}</span></div>
+          <b>${esc(it.label || '')}</b></div>`;
+      };
+      box.classList.add('cv');
+      box.classList.remove('cv-done');
+      box.style.setProperty('--cs', 1);
+      box.innerHTML = `
+        <svg class="cv-svg" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+          <defs><linearGradient id="cvGlow" x1="0" x2="0" y1="${bandTop}" y2="${bandBot}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffc400" stop-opacity="0"/><stop offset="1" stop-color="#ffc400" stop-opacity=".9"/></linearGradient></defs>
+          ${periods.map((p, k) => `<polygon class="cv-arrow" style="--k:${k}" points="${arrow(k)}"/><polygon class="cv-heat" style="--k:${k};--h:${(Math.pow(p.load / 100, 2) * .5).toFixed(3)}" points="${arrow(k)}"/>`).join('')}
+          ${pins.map(m => `<line class="cv-pin-line ${m.cls}" x1="${m.x}" x2="${m.x}" y1="${pinH - u * .5}" y2="${bandBot}"/>`).join('')}
+          <path class="cv-bracket" pathLength="1" d="M${zx0} ${bandBot + u * .55} v${u * .5} H${zx1} v${-u * .5}"/>
+        </svg>
+        ${periods.map((p, k) => `<div class="cv-head" style="left:${k * colW + (k ? notch : 0)}px;width:${colW - notch * (k ? 2 : 1)}px;top:${bandTop}px;height:${bandH}px;--k:${k}"><b>${esc(p.name)}</b>${p.range ? `<span>${p.range}</span>` : ''}</div>`).join('')}
+        ${pins.map((m, k) => `<div class="cv-pin ${m.cls}" id="cvPin${k}" style="left:${m.x}px">${esc(m.text)}</div>`).join('')}
+        <div class="gt-zlab" id="cvZlab" style="left:${zx0}px;top:${bandBot + u * 1.15}px"><b>${esc(R.peakZoneLabel || 'Peak weeks')}</b>${R.placeholder ? '' : ` ${fmtDay(M.zone.a)} – ${fmtDay(M.zone.b - DAY)}`}${R.peakZoneNote ? ` · ${esc(R.peakZoneNote)}` : ''}</div>
+        <div class="cv-cols" style="top:${bandBot + brH + u * .6}px">
+          ${periods.map((p, k) => `<div class="cv-col" style="width:${colW}px">${p.cards.map((c, j) => card(c, k, j)).join('')}</div>`).join('')}
+        </div>`;
+      // keep the pin labels apart and inside the box; the key pin's label sits to the left of its pin near the right edge
+      let edge = -Infinity;
+      pins.map((m, k) => ({ m, el: $('cvPin' + k) })).sort((p, q) => p.m.x - q.m.x).forEach(({ m, el }) => {
+        const w = el.offsetWidth, left = Math.max(edge + u * .8, Math.min(m.x - u * .5, W - w));
+        el.style.left = left + 'px';
+        edge = left + w;
+      });
+      { const zl = $('cvZlab'); zl.style.left = Math.max(0, Math.min(zx0, W - zl.offsetWidth)) + 'px'; }
+      // the cards fill the room: as large as fits (up to 15% larger), smaller when one column is too full
+      // (again once the fonts have loaded: the first screen of a fresh page can be measured with a fallback font)
+      const cols = box.querySelector('.cv-cols'), over = () => [...cols.children].some(c => c.scrollHeight > c.clientHeight + 1);
+      // (no transitions while measuring: with reduced motion every property gets a tiny one, and a read would see the old size)
+      const fit = () => {
+        let cs = 1.15;
+        box.classList.add('cv-fit');
+        box.style.setProperty('--cs', cs);
+        while (cs > .6 && over()) { cs -= .05; box.style.setProperty('--cs', cs.toFixed(2)); }
+        box.classList.remove('cv-fit');
+      };
+      fit();
+      const refit = () => { if (cols.isConnected) fit(); else document.fonts.removeEventListener('loadingdone', refit); };
+      if (document.fonts) { document.fonts.addEventListener('loadingdone', refit); document.fonts.ready.then(() => requestAnimationFrame(refit)); }
+      const done = () => box.classList.add('cv-done');
+      skipRoad = done;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) done();
+    }
+
+    const drawRoadmap = R => ({ road: drawRoad, peak: drawPeak, chevron: drawChevron }[(R && R.style)] || drawGantt)(R || {});
 
     // ---------- FINALE: yes we can! Then happy holidays ----------
     // Act 1: the rally lines one by one, then YES WE CAN! with fireworks and confetti.
@@ -3057,7 +3167,7 @@
     }
 
     // ---------- reactions ----------
-    function onReact(r) { if (!r) return; FX.floatReaction(r); pulse.spike(.45); if (view === 'finale') flashLights(); }
+    function onReact(r) { if (!r) return; FX.floatReaction(r); pulse.spike(.45); if (latest && latest.stage === 'finale') flashLights(); }
 
     // ---------- controls ----------
     let resetArmed = 0, clearArmed = 0, clockArmed = 0;

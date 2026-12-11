@@ -107,7 +107,8 @@
         $('nvTkK').textContent = 'Running'; $('nvRun').textContent = mmss(Date.now() - start);
         return;
       }
-      const checkin = latest.part === 'checkin', bonus = latest.part === 'bonus';
+      // after the meeting (bonus game, backup slides) the clock shows the time left of the planned hour
+      const checkin = latest.part === 'checkin', bonus = !!latest.part && !checkin;
       tk.hidden = checkin;
       if (!cv.on) {
         tk.className = 'nv-clock nv-tk idle'; tk.title = 'The clock starts by itself when you leave the first screen. Click (or T) to start it now.';
@@ -123,7 +124,7 @@
       sch.hidden = checkin;
       const dm = Math.floor(Math.abs(info.delay) / 60000);
       $('nvSchK').innerHTML = `Meeting ${mmss(info.elapsed)}<span class="nv-of"> of ${cv.total} min</span>`;
-      $('nvSchV').textContent = bonus ? (info.hourLeft < 0 ? `${Math.floor(-info.hourLeft / 60000)} min over` : 'Bonus time') : dm < 1 ? 'On time' : `${dm} min ${info.delay > 0 ? 'behind' : 'ahead'}`;
+      $('nvSchV').textContent = bonus ? (info.hourLeft < 0 ? `${Math.floor(-info.hourLeft / 60000)} min over` : latest.part === 'bonus' ? 'Bonus time' : 'Extra time') : dm < 1 ? 'On time' : `${dm} min ${info.delay > 0 ? 'behind' : 'ahead'}`;
       sch.className = 'nv-clock nv-sch' + (!bonus && dm >= 1 ? (info.delay > 0 ? ' behind' : ' ahead') : '');
     }
     function tick() {
