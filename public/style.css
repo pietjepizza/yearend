@@ -298,23 +298,14 @@ body.presenting { height: 100vh; overflow: hidden; background: #03021a; }
 .ticker span.joke::before { content: '▸'; color: var(--gold); font-style: normal; }
 @keyframes tick { to { transform: translateX(-100%); } }
 .pager { font-family: var(--display); color: var(--fg); }
-/* timekeeper: quiet until the last two minutes of a part */
-.tk { --tk: var(--ice); display: inline-flex; align-items: center; gap: .45em; padding: .22em .8em .22em .4em; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); font-family: var(--display); font-weight: 600; white-space: nowrap; color: var(--fg-2); transition: color .6s, border-color .6s, background .6s; }
+/* timekeeper: a small, wordless agenda bar (one segment per part, as wide as its planned time) */
+.tk { display: flex; align-items: center; gap: calc(var(--u) * .2); width: calc(var(--u) * 10); height: calc(var(--u) * .6); opacity: .85; }
 .tk[hidden] { display: none; }
-.tk-ring { width: 1.25em; height: 1.25em; transform: rotate(-90deg); flex: none; }
-.tk-ring circle { fill: none; stroke-width: 3; }
-.tk-tr { stroke: rgba(255, 255, 255, .16); }
-.tk-pr { stroke: var(--tk); stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke .6s; }
-.tk-n { color: var(--fg-3); font-weight: 600; }
-.tk-l { color: var(--fg); font-variant-numeric: tabular-nums; }
-.tk-d { font-size: .86em; color: var(--fg-3); }
-.tk-d::before { content: '·'; margin-right: .45em; color: var(--fg-3); }
-.tk-d.behind { color: #ffb547; }
-.tk-d.ahead { color: #6fe3b0; }
-.tk.warn { --tk: #ffb547; border-color: rgba(255, 181, 71, .55); }
-.tk.warn .tk-l { color: #ffcf85; }
-.tk.over { --tk: #ff6b7d; border-color: rgba(255, 107, 125, .6); background: rgba(255, 107, 125, .12); }
-.tk.over .tk-l { color: #ff9aa6; }
+.tk i { position: relative; height: calc(var(--u) * .22); border-radius: 99px; background: rgba(255, 255, 255, .16); overflow: hidden; transition: height .5s var(--ease), background .5s; }
+.tk i.tk-on { height: calc(var(--u) * .45); background: rgba(255, 255, 255, .24); }
+.tk i b { position: absolute; inset: 0; border-radius: inherit; background: var(--ice); transform-origin: left center; transform: scaleX(0); transition: transform 1s linear, background .6s; }
+.tk i.tk-done b { background: rgba(143, 211, 255, .5); }
+.tk i.tk-spill b, .tk.tk-over i b { background: #ffb547; }
 
 /* ---------- recap ---------- */
 .final { display: grid; grid-template-columns: repeat(var(--cols, 4), 1fr); gap: calc(var(--u) * 1.6); flex: 1; min-height: 0; }
@@ -1205,11 +1196,6 @@ body.notes-mode { background: #07062f; overflow: auto; }
 .chapters .ch.done::after { background: rgba(95, 184, 255, .5); }
 .chapters .ch.on { color: var(--fg); }
 .chapters .ch.on::after { background: var(--sky); box-shadow: 0 0 calc(var(--u) * .6) var(--sky); }
-/* the part on the clock: its underline fills up as its planned time is used, and turns coral when it runs over */
-.chapters .ch.timed::after { background: rgba(255, 255, 255, .16); box-shadow: none; }
-.chapters .ch.timed::before { content: ''; position: absolute; z-index: 1; left: calc(var(--u) * .7); right: calc(var(--u) * .7); bottom: calc(var(--u) * -.25); height: 2px; border-radius: 2px; background: var(--sky); box-shadow: 0 0 calc(var(--u) * .6) var(--sky); transform-origin: left center; transform: scaleX(var(--p, 0)); transition: transform 1s linear, background .6s, box-shadow .6s; }
-.chapters .ch.timed.late::before { background: #ff6b7d; box-shadow: 0 0 calc(var(--u) * .6) #ff6b7d; animation: tklate 2.4s ease-in-out infinite; }
-@keyframes tklate { 50% { opacity: .45; } }
 
 /* ---------- revealed polls: a ranked bar chart ---------- */
 .race .runner, .race .track .flag { transition: opacity .5s, left .9s var(--spring); }

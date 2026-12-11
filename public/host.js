@@ -145,21 +145,18 @@
     let chapKey = '';
     function renderChapters(s) {
       const list = s.chapters || [], cur = s.chapter ?? -1;
-      // the part on the clock gets an underline that fills up as its planned time is used
-      const tk = s.clock && s.clock.on ? s.clock.k : -1;
-      const key = list.join('|') + ':' + cur + ':' + (s.part || '') + ':' + tk;
+      const key = list.join('|') + ':' + cur + ':' + (s.part || '');
       if (key === chapKey) return;
       chapKey = key;
       $('chapters').innerHTML = cur < 0 ? (s.extra ? `<span class="ch on">${esc(s.partLabel || 'February check-in')}</span>` : '')
-        : list.map((n, i) => `<span class="ch ${i < cur ? 'done' : i === cur ? 'on' : ''}${i === tk ? ' timed' : ''}" ${i === cur ? 'aria-current="step"' : ''}>${esc(n)}</span>`).join('');
+        : list.map((n, i) => `<span class="ch ${i < cur ? 'done' : i === cur ? 'on' : ''}" ${i === cur ? 'aria-current="step"' : ''}>${esc(n)}</span>`).join('');
     }
 
     // ---------- timekeeper ----------
-    // A quiet chip in the footer: the part on the clock and its time left (whole minutes, then m:ss in the last two),
-    // and whether the meeting runs behind or ahead of the agenda. In the bonus part: what is left of the planned time.
+    // A small, wordless agenda bar in the footer: one segment per part, as wide as its planned minutes. The light fill
+    // is the clock; the thicker segment is the part we are in. Time that runs past the end of that part spills into the
+    // next segments in amber (behind); a gap before it means ahead. The words are only in the presenter view.
     let clk = null, tkKey = '';
-    const TK_C = 2 * Math.PI * 9;
-    const mmss = ms => { const t = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
     function renderClock(s) {
       clk = s.clock && s.clock.on && s.part !== 'checkin' ? { cv: s.clock, skew: Date.now() - (s.clock.now || Date.now()), bonus: s.part === 'bonus' } : null;
       tickClock();
@@ -168,24 +165,18 @@
       const el = $('tk'), info = clk && PulseCore.clockInfo(clk.cv, Date.now() - clk.skew);
       if (!info) { if (!el.hidden) { el.hidden = true; tkKey = ''; } return; }
       el.hidden = false;
-      const label = clk.bonus ? 'Planned time' : info.name, left = clk.bonus ? info.hourLeft : info.left;
-      const frac = clk.bonus ? info.elapsed / info.total : info.used / info.budget;
-      const over = left < 0, warn = !over && left < 120000;
-      const txt = over ? `${mmss(-left)} over` : warn ? `${mmss(left)} left` : `${Math.ceil(left / 60000)} min left`;
-      const d = clk.bonus ? 0 : info.delay, dm = Math.floor(Math.abs(d) / 60000);
-      const dTxt = dm >= 1 ? `${dm} min ${d > 0 ? 'behind' : 'ahead'}` : '';
-      const key = [label, txt, dTxt, over, warn].join('|');
+      const cv = clk.cv, cur = clk.bonus ? -1 : info.k, key = cv.mins.join(',') + ':' + cur;
       if (key !== tkKey) {
         tkKey = key;
-        el.className = 'tk' + (over ? ' over' : warn ? ' warn' : '');
-        el.title = clk.bonus ? 'Time left of the planned meeting' : `Time left for this part (${clk.cv.mins[info.k]} min planned)`;
-        el.innerHTML = `<svg class="tk-ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" class="tk-tr"/><circle cx="12" cy="12" r="9" class="tk-pr" stroke-dasharray="${TK_C.toFixed(2)}"/></svg>`
-          + `<span class="tk-n">${esc(label)}</span><span class="tk-l">${txt}</span>${dTxt ? `<span class="tk-d ${d > 0 ? 'behind' : 'ahead'}">${dTxt}</span>` : ''}`;
+        el.innerHTML = cv.mins.map((m, i) => `<i class="${i < cur ? 'tk-done' : i === cur ? 'tk-on' : ''}" style="flex:${m} 1 0"><b></b></i>`).join('');
       }
-      const pr = el.querySelector('.tk-pr');
-      if (pr) pr.setAttribute('stroke-dashoffset', (TK_C * (1 - Math.min(1, Math.max(0, frac)))).toFixed(2));
-      const ch = document.querySelector('#chapters .ch.timed');
-      if (ch) { ch.style.setProperty('--p', Math.min(1, Math.max(0, clk.bonus ? 1 : frac)).toFixed(4)); ch.classList.toggle('late', !clk.bonus && over); }
+      const em = info.elapsed / 60000;
+      [...el.children].forEach((seg, i) => {
+        const f = Math.min(1, Math.max(0, (em - cv.starts[i]) / cv.mins[i]));
+        seg.firstChild.style.transform = `scaleX(${f.toFixed(4)})`;
+        seg.classList.toggle('tk-spill', cur >= 0 && i > cur && f > 0);
+      });
+      el.classList.toggle('tk-over', em > cv.total);
     }
     setInterval(tickClock, 1000);
 
